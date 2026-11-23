@@ -36,6 +36,7 @@ yarn-error.log*
 
 # Go build artifacts
 backend/bin/
+backend/backend
 *.exe
 *.test
 *.out

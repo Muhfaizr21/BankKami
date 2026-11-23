@@ -127,9 +127,9 @@ cd backend
 go mod tidy
 
 # Jalankan server API
-go run cmd/server/main.go
+go run main.go
 ```
-API backend akan aktif dan melayani permintaan di `http://localhost:8080/api/v1`.
+API backend akan aktif dan melayani permintaan di `http://localhost:8080`.
 
 ---
 
@@ -137,12 +137,18 @@ API backend akan aktif dan melayani permintaan di `http://localhost:8080/api/v1`
 
 ```text
 bankami/
-├── backend/                # Layanan REST API Go
-│   ├── cmd/server/         # Entrypoint aplikasi server
-│   ├── internal/           # Logika bisnis, model, dan akses data
-│   │   ├── dao/            # Data Access Object (PostgreSQL queries)
-│   │   ├── model/          # Definisi entitas data & status antrean
-│   │   └── service/        # Layanan aturan bisnis (deposit, ledger, audit)
+├── backend/                # Layanan REST API Go (Pola MVC Layered)
+│   ├── main.go             # Entrypoint server API
+│   ├── internal/           # Logika internal aplikasi
+│   │   ├── config/         # Konfigurasi aplikasi & .env loader
+│   │   ├── controller/     # [C] HTTP Controllers / Handlers
+│   │   ├── model/          # [M] Struct domain & database entities
+│   │   ├── view/           # [V] Format response JSON terstandarisasi
+│   │   ├── service/        # Logika bisnis & aturan ledger
+│   │   ├── repository/     # Data Access Layer & koneksi database
+│   │   └── middleware/     # Auth, logging, recovery
+│   ├── .env.example        # Template konfigurasi environment
+│   └── go.mod              # Konfigurasi dependensi Go
 │   ├── web/                # Handler rute HTTP dan middleware otentikasi
 │   └── go.mod              # Konfigurasi dependensi Go
 ├── frontend/               # Aplikasi web antarmuka pengguna (React)

@@ -1,10 +1,10 @@
 package service
 
-import "bankami/backend/model"
+import "bankami/backend/internal/model"
 
-// DepositService defines the interface for deposit operations
+// DepositService mendefinisikan kontrak logika bisnis untuk setoran
 type DepositService interface {
-	Create(*model.Deposit) error
-	GetByID(string) (*model.Deposit, error)
-	ListByUser(string) ([]model.Deposit, error)
+	Create(deposit *model.Deposit) error
+	GetByID(id string) (*model.Deposit, error)
+	ListByUser(userID string) ([]model.Deposit, error)
 }
