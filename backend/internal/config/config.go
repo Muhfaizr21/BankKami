@@ -1,7 +1,6 @@
 package config
 
 import (
-	"log"
 	"os"
 	"strconv"
 
@@ -23,10 +22,11 @@ type Config struct {
 
 // LoadConfig memuat konfigurasi dari .env dan environment variables
 func LoadConfig() *Config {
-	// Muat file .env jika ada
-	if err := godotenv.Load(); err != nil {
-		// Bukan error fatal jika .env tidak ada di environment container/production
-		log.Println("[INFO] File .env tidak ditemukan, menggunakan environment variable sistem")
+	// Cari file .env di lokasi saat ini atau direktori induk
+	for _, path := range []string{".env", "../.env", "../../.env"} {
+		if err := godotenv.Load(path); err == nil {
+			break
+		}
 	}
 
 	port := getEnv("PORT", "8080")
