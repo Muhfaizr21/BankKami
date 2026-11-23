@@ -1,8 +1,9 @@
 import React from 'react';
+import { DepositPhotoPreview } from '../components/StaffVisuals';
 
 /**
  * StaffVerificationQueuePage - Halaman 2: Antrean Verifikasi (/staff/queue)
- * 100% Sesuai FITUR.md Bab 3.2.2 (FR-30..FR-35, Bab 7.2)
+ * Terhubung sinkron dengan Controller: backend/internal/controller/pengurus/antrean_verifikasi/verifikasi_setoran.go
  */
 export const StaffVerificationQueuePage = ({
   queue,
@@ -23,14 +24,24 @@ export const StaffVerificationQueuePage = ({
   setSecondaryWeight,
   reasonText,
   setReasonText,
+  physicalInspected,
+  setPhysicalInspected,
   errorMsg,
   setErrorMsg,
   handleDecision,
   setActiveTab,
 }) => {
+  const countPerluPerhatian = queue.filter((q) => q.priorityGroup === 'PERLU_PERHATIAN').length;
+  const countDuplikat = queue.filter((q) => q.priorityGroup === 'INDIKASI_DUPLIKAT').length;
+  const countSiapTimbang = queue.filter((q) => q.priorityGroup === 'SIAP_TIMBANG').length;
+
+  const currentKgNum = parseFloat(physicalWeight) || (activeItem ? activeItem.estimatedWeightKg : 0);
+  const diffFromAI = activeItem ? parseFloat((currentKgNum - activeItem.estimatedWeightKg).toFixed(1)) : 0;
+  const isConfirmLocked = activeItem?.isDuplicate && !physicalInspected;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* 4 Kartu Filter Urutan Prioritas Otomatis (FR-30) */}
+    <div className="stf-page">
+      {/* 4 Kartu Filter Urutan Prioritas Otomatis */}
       <div className="flw-stat-row" style={{ padding: 0, backgroundColor: 'transparent' }}>
         <div
           className="flw-stat-pill is-green"
@@ -38,10 +49,10 @@ export const StaffVerificationQueuePage = ({
           style={{
             cursor: 'pointer',
             backgroundColor: '#ffffff',
-            borderColor: queueFilter === 'ALL' ? '#237443' : '#e6eee8',
+            border: queueFilter === 'ALL' ? '2px solid #1f7a46' : '1px solid #e3ece6',
           }}
         >
-          <div className="flw-stat-icon" style={{ backgroundColor: '#2ea866' }}>
+          <div className="flw-stat-icon" style={{ backgroundColor: '#228b4e' }}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <rect width="18" height="18" x="3" y="3" rx="4" />
               <path d="m9 12 2 2 4-4" />
@@ -50,8 +61,8 @@ export const StaffVerificationQueuePage = ({
           <div>
             <div className="flw-stat-label">Total Antrean Pos</div>
             <div className="flw-stat-val">{queue.length} Setoran</div>
-            <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-              Urutan Prioritas FR-30
+            <div className="flw-stat-sub" style={{ color: '#1f7a46' }}>
+              Urutan Prioritas Otomatis
             </div>
           </div>
         </div>
@@ -62,7 +73,7 @@ export const StaffVerificationQueuePage = ({
           style={{
             cursor: 'pointer',
             backgroundColor: '#ffffff',
-            borderColor: queueFilter === 'PERLU_PERHATIAN' ? '#d97706' : '#e6eee8',
+            border: queueFilter === 'PERLU_PERHATIAN' ? '2px solid #d97706' : '1px solid #e3ece6',
           }}
         >
           <div className="flw-stat-icon" style={{ backgroundColor: '#d97706' }}>
@@ -74,11 +85,9 @@ export const StaffVerificationQueuePage = ({
           </div>
           <div>
             <div className="flw-stat-label">1. Perlu Perhatian</div>
-            <div className="flw-stat-val">
-              {queue.filter((q) => q.priorityGroup === 'PERLU_PERHATIAN').length} Setoran
-            </div>
+            <div className="flw-stat-val">{countPerluPerhatian} Setoran</div>
             <div className="flw-stat-sub" style={{ color: '#b45309' }}>
-              Skor AI &lt; 0.70 / Timeout (FR-22)
+              Skor AI &lt; 0.70 / Timeout
             </div>
           </div>
         </div>
@@ -89,7 +98,7 @@ export const StaffVerificationQueuePage = ({
           style={{
             cursor: 'pointer',
             backgroundColor: '#ffffff',
-            borderColor: queueFilter === 'INDIKASI_DUPLIKAT' ? '#dc2626' : '#e6eee8',
+            border: queueFilter === 'INDIKASI_DUPLIKAT' ? '2px solid #dc2626' : '1px solid #e3ece6',
           }}
         >
           <div className="flw-stat-icon" style={{ backgroundColor: '#dc2626' }}>
@@ -100,11 +109,9 @@ export const StaffVerificationQueuePage = ({
           </div>
           <div>
             <div className="flw-stat-label">2. Indikasi Duplikat</div>
-            <div className="flw-stat-val">
-              {queue.filter((q) => q.priorityGroup === 'INDIKASI_DUPLIKAT').length} Setoran
-            </div>
+            <div className="flw-stat-val">{countDuplikat} Setoran</div>
             <div className="flw-stat-sub" style={{ color: '#dc2626' }}>
-              Kemiripan pHash (FR-35)
+              Forensik pHash / SHA-256
             </div>
           </div>
         </div>
@@ -115,35 +122,33 @@ export const StaffVerificationQueuePage = ({
           style={{
             cursor: 'pointer',
             backgroundColor: '#ffffff',
-            borderColor: queueFilter === 'SIAP_TIMBANG' ? '#2e9e6b' : '#e6eee8',
+            border: queueFilter === 'SIAP_TIMBANG' ? '2px solid #1f8a5c' : '1px solid #e3ece6',
           }}
         >
-          <div className="flw-stat-icon" style={{ backgroundColor: '#2e9e6b' }}>
+          <div className="flw-stat-icon" style={{ backgroundColor: '#1f8a5c' }}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <polyline points="20 6 9 17 4 12" />
             </svg>
           </div>
           <div>
             <div className="flw-stat-label">3. Siap Timbang</div>
-            <div className="flw-stat-val">
-              {queue.filter((q) => q.priorityGroup === 'SIAP_TIMBANG').length} Setoran
-            </div>
-            <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
+            <div className="flw-stat-val">{countSiapTimbang} Setoran</div>
+            <div className="flw-stat-sub" style={{ color: '#186b46' }}>
               Confidence AI &gt;= 0.70
             </div>
           </div>
         </div>
       </div>
 
-      {/* Filter Bar & Concurrency Guard Banner */}
-      <section className="flw-card" style={{ padding: '12px 16px' }}>
+      {/* Filter Bar & Concurrency Guard Info */}
+      <section className="flw-card" style={{ padding: '10px 16px' }}>
         <div className="flw-filter-bar">
           <div className="flw-filter-pills">
             {[
               { id: 'ALL', label: `Semua Antrean (${queue.length})` },
-              { id: 'PERLU_PERHATIAN', label: '1. Perlu Perhatian (< 0.70)' },
-              { id: 'INDIKASI_DUPLIKAT', label: '2. Indikasi Duplikat (pHash)' },
-              { id: 'SIAP_TIMBANG', label: '3. Siap Timbang (>= 0.70)' },
+              { id: 'PERLU_PERHATIAN', label: `1. Perlu Perhatian (${countPerluPerhatian})` },
+              { id: 'INDIKASI_DUPLIKAT', label: `2. Indikasi Duplikat (${countDuplikat})` },
+              { id: 'SIAP_TIMBANG', label: `3. Siap Timbang (${countSiapTimbang})` },
             ].map((f) => (
               <button
                 key={f.id}
@@ -155,8 +160,11 @@ export const StaffVerificationQueuePage = ({
               </button>
             ))}
           </div>
-          <div style={{ fontSize: 11.5, color: '#5c6b61', fontWeight: 600 }}>
-            🛡️ Optimistic Locking (ARCHITECTURE Bab 4.3): Mengirim parameter version untuk mencegah kredit ganda (HTTP 409).
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: '#4c5d52', fontWeight: 600 }}>
+            <span style={{ padding: '3px 8px', borderRadius: 6, backgroundColor: '#eef8f1', color: '#1e5e36', fontWeight: 700 }}>
+              OCC Guard Aktif
+            </span>
+            <span>Mengirim parameter version untuk mencegah verifikasi ganda (HTTP 409 Conflict)</span>
           </div>
         </div>
       </section>
@@ -164,10 +172,10 @@ export const StaffVerificationQueuePage = ({
       {errorMsg && (
         <div
           style={{
-            backgroundColor: '#fee2e2',
-            border: '1px solid #fca5a5',
+            backgroundColor: '#fef2f2',
+            border: '1.5px solid #fca5a5',
             color: '#991b1b',
-            padding: '11px 16px',
+            padding: '12px 16px',
             borderRadius: 14,
             fontSize: 12.5,
             fontWeight: 600,
@@ -188,65 +196,97 @@ export const StaffVerificationQueuePage = ({
       )}
 
       {filteredQueue.length === 0 ? (
-        <section className="flw-card" style={{ padding: 36, textAlign: 'center', color: '#495a4f' }}>
-          <div style={{ fontSize: 16, fontWeight: 800, color: '#16221a', marginBottom: 4 }}>
-            Tidak Ada Antrean pada Kategori Ini
+        <section className="flw-card" style={{ padding: 40, textAlign: 'center', color: '#495a4f' }}>
+          <div style={{ fontSize: 16, fontWeight: 800, color: '#16221a', marginBottom: 6 }}>
+            Antrean Verifikasi pada Filter Ini Kosong
           </div>
-          <div style={{ fontSize: 12.5 }}>
-            Seluruh setoran warga pada filter ini telah selesai ditimbang dan diverifikasi.
+          <div style={{ fontSize: 12.5, marginBottom: 14 }}>
+            Seluruh setoran warga pada kategori prioritas ini telah selesai ditimbang dan dicatat ke ledger mutasi_saldo.
+          </div>
+          <div>
+            <button type="button" className="flw-promo-btn" onClick={() => setQueueFilter('ALL')}>
+              Tampilkan Semua Antrean ({queue.length})
+            </button>
           </div>
         </section>
       ) : (
-        <div className="flw-subpage-grid">
-          {/* LEFT COLUMN: DAFTAR ANTREAN PRIORITAS */}
+        <div className="stf-workbench-grid">
+          {/* KOLOM KIRI: DAFTAR ANTREAN PRIORITAS */}
           <section className="flw-card">
             <div className="flw-card-header">
-              <h2 className="flw-card-title">Daftar Antrean Meja Timbang Pos RW 04</h2>
+              <div>
+                <h2 className="flw-card-title">Daftar Antrean Meja Timbang Pos RW 04</h2>
+                <div style={{ fontSize: 11, color: '#68776d', marginTop: 2 }}>
+                  Pilih kartu setoran untuk memeriksa bukti foto dan menetapkan berat timbangan fisik
+                </div>
+              </div>
               <button type="button" className="flw-promo-btn" onClick={() => setActiveTab('manual')}>
-                + Input Setoran Manual
+                + Setoran Manual
               </button>
             </div>
 
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="stf-queue-list">
               {filteredQueue.map((item) => {
                 const isSel = item.id === activeItem?.id;
+                const accentClass =
+                  item.priorityGroup === 'INDIKASI_DUPLIKAT'
+                    ? 'stf-queue-accent is-danger'
+                    : item.priorityGroup === 'PERLU_PERHATIAN'
+                    ? 'stf-queue-accent is-warn'
+                    : 'stf-queue-accent is-ok';
+
                 const badgeStyle =
                   item.priorityGroup === 'INDIKASI_DUPLIKAT'
-                    ? { bg: '#fee2e2', color: '#dc2626' }
+                    ? { bg: '#fee2e2', color: '#b91c1c' }
                     : item.priorityGroup === 'PERLU_PERHATIAN'
-                    ? { bg: '#fef3c7', color: '#b45309' }
+                    ? { bg: '#fef3c7', color: '#92400e' }
                     : { bg: '#dcfce7', color: '#15803d' };
+
+                const confPct = Math.round((item.confidence || 0) * 100);
 
                 return (
                   <div
                     key={item.id}
+                    className={`stf-queue-card ${isSel ? 'is-selected' : ''}`}
                     onClick={() => {
                       setSelectedQueueId(item.id);
                       setPhysicalWeight(String(item.estimatedWeightKg));
                       setPhysicalCategory(item.category);
+                      if (setPhysicalInspected) setPhysicalInspected(false);
                       setErrorMsg('');
                     }}
-                    style={{
-                      padding: 14,
-                      borderRadius: 14,
-                      backgroundColor: isSel ? '#eef9f2' : '#f7faf8',
-                      border: isSel ? '2px solid #237443' : '1px solid #e3ece6',
-                      cursor: 'pointer',
-                      transition: 'all 140ms ease',
-                    }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <strong style={{ fontSize: 14, color: '#16221a' }}>{item.id}</strong>
-                        <code style={{ fontSize: 10.5, color: '#5c6b61', backgroundColor: '#ffffff', padding: '1px 6px', borderRadius: 5, border: '1px solid #dce6df' }}>
+                    <div className={accentClass} />
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <strong style={{ fontSize: 13.5, color: '#142018' }}>{item.id}</strong>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 700,
+                            color: '#4e5f54',
+                            backgroundColor: '#f1f6f3',
+                            padding: '1px 6px',
+                            borderRadius: 5,
+                            border: '1px solid #d9e5dd',
+                            fontFamily: 'monospace',
+                          }}
+                        >
                           v{item.version}
-                        </code>
+                        </span>
+                        {item.isManual && (
+                          <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 5, backgroundColor: '#ede9fe', color: '#5b21b6' }}>
+                            Manual Pos
+                          </span>
+                        )}
                       </div>
+
                       <span
                         style={{
                           fontSize: 10.5,
                           fontWeight: 700,
-                          padding: '3px 9px',
+                          padding: '2.5px 9px',
                           borderRadius: 9999,
                           backgroundColor: badgeStyle.bg,
                           color: badgeStyle.color,
@@ -256,34 +296,39 @@ export const StaffVerificationQueuePage = ({
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#18241c' }}>
-                      {item.memberName} ({item.memberCode})
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#1b2a20' }}>
+                        {item.memberName} <span style={{ color: '#617267', fontWeight: 600 }}>({item.memberCode})</span>
+                      </div>
+                      <span style={{ fontSize: 11, color: '#68786e', fontWeight: 600 }}>{item.submittedAt}</span>
                     </div>
 
                     <div
                       style={{
-                        marginTop: 8,
                         paddingTop: 8,
-                        borderTop: '1px solid rgba(0,0,0,0.06)',
+                        borderTop: '1px solid #ebf1ed',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         fontSize: 11.5,
-                        color: '#4a5950',
-                        flexWrap: 'wrap',
-                        gap: 6,
+                        color: '#46574c',
                       }}
                     >
                       <span>
-                        Prediksi AI: <strong>{item.category}</strong> ({item.estimatedWeightKg} kg)
+                        Material: <strong style={{ color: '#16221a' }}>{item.category}</strong> ({item.estimatedWeightKg} kg)
                       </span>
-                      <span>
-                        Confidence:{' '}
-                        <strong style={{ color: item.confidence < 0.7 ? '#b45309' : '#1f7a4c' }}>
-                          {(item.confidence * 100).toFixed(0)}%
-                        </strong>{' '}
-                        • {item.submittedAt}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ width: 44, height: 5, borderRadius: 99, backgroundColor: '#e5ede8', overflow: 'hidden' }}>
+                          <div
+                            style={{
+                              width: `${confPct}%`,
+                              height: '100%',
+                              backgroundColor: confPct < 70 ? '#f59e0b' : '#16a34a',
+                            }}
+                          />
+                        </div>
+                        <strong style={{ color: confPct < 70 ? '#b45309' : '#15803d' }}>{confPct}%</strong>
+                      </div>
                     </div>
                   </div>
                 );
@@ -291,94 +336,89 @@ export const StaffVerificationQueuePage = ({
             </div>
           </section>
 
-          {/* RIGHT COLUMN: PANEL PEMERIKSAAN & 4 TOMBOL KEPUTUSAN PENGURUS (FR-31..FR-35) */}
+          {/* KOLOM KANAN: WORKBENCH PEMERIKSAAN FOTO AI & KEPUTUSAN MEJA TIMBANG */}
           {activeItem && (
             <section className="flw-card">
-              <div className="flw-card-header">
+              <div className="flw-card-header" style={{ marginBottom: 12 }}>
                 <div>
-                  <h2 className="flw-card-title">
-                    Panel Pemeriksaan & Keputusan: {activeItem.id} ({activeItem.memberName})
-                  </h2>
-                  <div style={{ fontSize: 11, color: '#68776d', marginTop: 2 }}>
-                    Berkas Foto: <code>{activeItem.photoName}</code> • Concurrency Version: <code>v{activeItem.version}</code>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <h2 className="flw-card-title" style={{ fontSize: 15 }}>
+                      Workbench Verifikasi: {activeItem.id}
+                    </h2>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                        backgroundColor: '#eef8f1',
+                        color: '#1e5e36',
+                      }}
+                    >
+                      {activeItem.memberName}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#64756a', marginTop: 2 }}>
+                    Periksa kecocokan visual foto, masukkan berat timbangan duduk fisik, dan tetapkan keputusan
                   </div>
                 </div>
               </div>
 
-              {/* Kartu Bukti Foto & Sidik pHash */}
+              {/* Studio Bukti Foto & Forensik pHash */}
+              <DepositPhotoPreview item={activeItem} />
+
+              {/* Peringatan Sistem & Kunci Konfirmasi Duplikat (FR-35) */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #102a20 0%, #194432 100%)',
-                  borderRadius: 15,
-                  padding: 15,
-                  color: '#ffffff',
-                  marginBottom: 12,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-                  <span style={{ fontSize: 11, color: '#9ee6b8', fontWeight: 700 }}>
-                    ● Hasil Bacaan Kamera AI: {activeItem.category}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 800,
-                      padding: '2px 8px',
-                      borderRadius: 9999,
-                      backgroundColor: activeItem.confidence < 0.7 ? 'rgba(245, 158, 11, 0.28)' : 'rgba(46, 168, 102, 0.3)',
-                      color: activeItem.confidence < 0.7 ? '#fde68a' : '#7ef2a9',
-                    }}
-                  >
-                    Skor Kepercayaan: {(activeItem.confidence * 100).toFixed(0)}% (Threshold 70%)
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 11.5, color: '#d2e8dc' }}>
-                  <div>
-                    Estimasi Berat AI: <strong style={{ color: '#ffffff' }}>{activeItem.estimatedWeightKg} kg</strong>
-                  </div>
-                  <div>
-                    Cek pHash (FR-35):{' '}
-                    <strong style={{ color: activeItem.isDuplicate ? '#fca5a5' : '#86efac' }}>
-                      {activeItem.pHashDistance}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Detail Peringatan Sistem */}
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 11,
-                  backgroundColor: activeItem.isDuplicate ? '#fee2e2' : '#fef3c7',
-                  border: `1px solid ${activeItem.isDuplicate ? '#fecaca' : '#fde68a'}`,
-                  color: activeItem.isDuplicate ? '#991b1b' : '#854d0e',
+                  padding: '10px 13px',
+                  borderRadius: 12,
+                  backgroundColor: activeItem.isDuplicate ? '#fef2f2' : activeItem.confidence < 0.7 ? '#fffbeb' : '#f2fbf5',
+                  border: `1px solid ${activeItem.isDuplicate ? '#fecaca' : activeItem.confidence < 0.7 ? '#fde68a' : '#cce8d6'}`,
+                  color: activeItem.isDuplicate ? '#991b1b' : activeItem.confidence < 0.7 ? '#854d0e' : '#194d2e',
                   fontSize: 11.5,
                   fontWeight: 600,
                   marginBottom: 12,
                 }}
               >
-                {activeItem.warningDetail}
+                <div>{activeItem.warningDetail}</div>
+
+                {activeItem.isDuplicate && (
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginTop: 8,
+                      paddingTop: 8,
+                      borderTop: '1px solid rgba(185, 28, 28, 0.16)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      color: '#7f1d1d',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(physicalInspected)}
+                      onChange={(e) => setPhysicalInspected && setPhysicalInspected(e.target.checked)}
+                    />
+                    <span>
+                      Saya telah memeriksa fisik barang di meja timbang (Buka kunci tombol Konfirmasi - FR-35)
+                    </span>
+                  </label>
+                )}
               </div>
 
-              {/* Form Input Berat Timbangan Duduk Fisik & Kategori Material */}
-              <div className="flw-form-row-2" style={{ marginBottom: 10 }}>
+              {/* Input Kategori Aktual & Berat Timbangan Duduk Fisik */}
+              <div className="flw-form-row-2" style={{ marginBottom: 12 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, marginBottom: 4 }}>
-                    Kategori Material Aktual (FR-32):
+                  <label className="stf-field-label">
+                    <span>Kategori Material Aktual</span>
+                    <span style={{ fontSize: 10.5, color: '#617267', fontWeight: 600 }}>FR-32</span>
                   </label>
                   <select
+                    className="stf-select"
                     value={physicalCategory}
                     onChange={(e) => setPhysicalCategory(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 11px',
-                      borderRadius: 10,
-                      border: '1px solid #cbd8cf',
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                    }}
                   >
                     <option value="Plastik PET (Bening)">Plastik PET (Bening)</option>
                     <option value="Kertas & Kardus">Kertas & Kardus</option>
@@ -388,57 +428,46 @@ export const StaffVerificationQueuePage = ({
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, marginBottom: 4 }}>
-                    Berat Timbangan Duduk Fisik (kg):
-                  </label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPhysicalWeight((w) => Math.max(0.1, parseFloat((parseFloat(w || 1) - 0.2).toFixed(1))).toString())
-                      }
+                  <label className="stf-field-label">
+                    <span>Berat Timbangan Fisik (kg)</span>
+                    <span
                       style={{
-                        width: 34,
-                        height: 36,
-                        borderRadius: 9,
-                        border: '1px solid #cbd8cf',
-                        backgroundColor: '#f7faf8',
-                        fontWeight: 800,
-                        cursor: 'pointer',
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        color: diffFromAI === 0 ? '#15803d' : '#2563eb',
                       }}
                     >
-                      -
+                      {diffFromAI === 0
+                        ? 'Sesuai estimasi AI'
+                        : `Selisih ${diffFromAI > 0 ? '+' : ''}${diffFromAI} kg vs AI`}
+                    </span>
+                  </label>
+                  <div className="stf-scale-box">
+                    <button
+                      type="button"
+                      className="stf-scale-btn"
+                      onClick={() =>
+                        setPhysicalWeight((w) => Math.max(0.1, parseFloat((parseFloat(w || 1) - 0.1).toFixed(1))).toString())
+                      }
+                      title="Kurangi 0.1 kg"
+                    >
+                      −
                     </button>
                     <input
                       type="number"
                       step="0.1"
+                      min="0.1"
+                      className="stf-scale-readout"
                       value={physicalWeight}
                       onChange={(e) => setPhysicalWeight(e.target.value)}
-                      style={{
-                        flex: 1,
-                        padding: '7px 10px',
-                        borderRadius: 9,
-                        border: '1.5px solid #237443',
-                        fontSize: 14,
-                        fontWeight: 800,
-                        textAlign: 'center',
-                        minWidth: 0,
-                      }}
                     />
                     <button
                       type="button"
+                      className="stf-scale-btn"
                       onClick={() =>
-                        setPhysicalWeight((w) => parseFloat((parseFloat(w || 1) + 0.2).toFixed(1)).toString())
+                        setPhysicalWeight((w) => parseFloat((parseFloat(w || 1) + 0.1).toFixed(1)).toString())
                       }
-                      style={{
-                        width: 34,
-                        height: 36,
-                        borderRadius: 9,
-                        border: '1px solid #cbd8cf',
-                        backgroundColor: '#f7faf8',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
+                      title="Tambah 0.1 kg"
                     >
                       +
                     </button>
@@ -446,27 +475,44 @@ export const StaffVerificationQueuePage = ({
                 </div>
               </div>
 
-              {/* Opsi Pecah Baris Material Campur ke setoran_baris (FITUR.md Bab 3.2.2) */}
-              <div style={{ marginBottom: 10 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 11.5, fontWeight: 700, color: '#1e5e36', cursor: 'pointer' }}>
+              {/* Opsi Pecah Baris Material Campur */}
+              <div style={{ marginBottom: 12 }}>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    color: '#1e5e36',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={splitMixedMaterial}
                     onChange={(e) => setSplitMixedMaterial(e.target.checked)}
                   />
-                  Pecah baris material campur ke tabel setoran_baris (Opsional)
+                  <span>Pecah baris material campur (Multi-item setoran_baris)</span>
                 </label>
 
                 {splitMixedMaterial && (
-                  <div className="flw-form-row-2" style={{ marginTop: 8, padding: 10, borderRadius: 10, backgroundColor: '#f3f7f4', border: '1px solid #dce6df' }}>
+                  <div
+                    className="flw-form-row-2"
+                    style={{
+                      marginTop: 8,
+                      padding: 12,
+                      borderRadius: 12,
+                      backgroundColor: '#f5f9f6',
+                      border: '1px solid #d9e6dd',
+                    }}
+                  >
                     <div>
-                      <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
-                        Material Baris ke-2:
-                      </label>
+                      <label className="stf-field-label">Material Baris ke-2:</label>
                       <select
+                        className="stf-select"
                         value={secondaryCategory}
                         onChange={(e) => setSecondaryCategory(e.target.value)}
-                        style={{ width: '100%', padding: '7px 9px', borderRadius: 8, border: '1px solid #cbd8cf', fontSize: 12 }}
                       >
                         <option value="Plastik PET (Bening)">Plastik PET (Bening)</option>
                         <option value="Kertas & Kardus">Kertas & Kardus</option>
@@ -475,15 +521,14 @@ export const StaffVerificationQueuePage = ({
                       </select>
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
-                        Berat Fisik Baris ke-2 (kg):
-                      </label>
+                      <label className="stf-field-label">Berat Fisik Baris ke-2 (kg):</label>
                       <input
                         type="number"
                         step="0.1"
+                        min="0.1"
+                        className="stf-input"
                         value={secondaryWeight}
                         onChange={(e) => setSecondaryWeight(e.target.value)}
-                        style={{ width: '100%', padding: '7px 9px', borderRadius: 8, border: '1px solid #cbd8cf', fontSize: 12, fontWeight: 700, boxSizing: 'border-box' }}
                       />
                     </div>
                   </div>
@@ -491,128 +536,106 @@ export const StaffVerificationQueuePage = ({
               </div>
 
               {/* Alasan Tertulis Wajib Minimal 10 Karakter (FR-32) */}
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 4 }}>
-                  <label style={{ fontSize: 11.5, fontWeight: 700 }}>
-                    Alasan Tertulis (Wajib &gt;= 10 Karakter untuk Koreksi/Tolak - FR-32):
-                  </label>
+              <div style={{ marginBottom: 14 }}>
+                <div className="stf-field-label">
+                  <span>Catatan / Alasan Keputusan (Wajib &gt;= 10 Karakter untuk Koreksi/Tolak)</span>
                   <span
                     style={{
                       fontSize: 10.5,
                       fontWeight: 800,
+                      padding: '1px 7px',
+                      borderRadius: 999,
+                      backgroundColor: reasonText.trim().length >= 10 ? '#dcfce7' : '#fef3c7',
                       color: reasonText.trim().length >= 10 ? '#15803d' : '#b45309',
                     }}
                   >
-                    {reasonText.trim().length} / 10 karakter minimum
+                    {reasonText.trim().length} / 10 karakter
                   </span>
                 </div>
                 <textarea
                   rows={2}
+                  className="stf-textarea"
                   value={reasonText}
                   onChange={(e) => setReasonText(e.target.value)}
                   placeholder="Tulis alasan koreksi berat/kategori atau alasan penolakan setoran..."
-                  style={{
-                    width: '100%',
-                    padding: 9,
-                    borderRadius: 10,
-                    border: '1px solid #cbd8cf',
-                    fontSize: 12,
-                    boxSizing: 'border-box',
-                  }}
                 />
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
                   {[
                     'Selisih tara kantong dan ikatan tali rafia 0.3 kg.',
-                    'Sebagian kardus lembap sehingga berat dikoreksi.',
+                    'Sebagian kardus lembap sehingga berat fisik dikoreksi.',
                     'Sampah basah dan tercampur residu dapur (ditolak).',
                   ].map((preset, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setReasonText(preset)}
-                      style={{
-                        padding: '2px 8px',
-                        borderRadius: 6,
-                        border: '1px solid #dce6df',
-                        backgroundColor: '#f7faf8',
-                        color: '#4a5950',
-                        fontSize: 10,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
+                      className="stf-ghost-btn"
+                      style={{ fontSize: 10.5, padding: '3px 9px' }}
                     >
-                      + "{preset.slice(0, 28)}..."
+                      + "{preset.slice(0, 30)}..."
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* 4 Tombol Keputusan Pengurus Sesuai FITUR.md Bab 3.2.2 */}
-              <div className="flw-form-row-2">
+              {/* 4 Tombol Keputusan Pengurus Berstandar Enterprise */}
+              <div className="stf-decision-grid">
                 <button
                   type="button"
-                  disabled={activeItem.isDuplicate}
+                  disabled={isConfirmLocked}
                   onClick={() => handleDecision('KONFIRMASI')}
-                  className="flw-promo-btn"
-                  style={{
-                    justifyContent: 'center',
-                    padding: '10px 14px',
-                    fontSize: 12,
-                    opacity: activeItem.isDuplicate ? 0.4 : 1,
-                  }}
+                  className="stf-act-btn is-confirm"
+                  title={isConfirmLocked ? 'Centang pemeriksaan fisik terlebih dahulu (FR-35)' : 'Setujui setoran'}
                 >
-                  1. Konfirmasi Sesuai Hasil (FR-33)
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800 }}>1. Konfirmasi Setoran</div>
+                    <div style={{ fontSize: 10, opacity: 0.88, fontWeight: 500 }}>
+                      {isConfirmLocked ? 'Terkunci (Cek Fisik Duplikat)' : `Kredit +${currentKgNum} kg ke Saldo`}
+                    </div>
+                  </div>
+                  <span>✓</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDecision('KOREKSI')}
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 9999,
-                    border: 'none',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  className="stf-act-btn is-correct"
                 >
-                  2. Koreksi Kategori / Berat (FR-32)
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800 }}>2. Koreksi & Simpan</div>
+                    <div style={{ fontSize: 10, opacity: 0.85, fontWeight: 600 }}>
+                      Ubah Kategori / Berat (Wajib Alasan)
+                    </div>
+                  </div>
+                  <span>✎</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDecision('TOLAK')}
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 9999,
-                    border: 'none',
-                    backgroundColor: '#dc2626',
-                    color: '#ffffff',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  className="stf-act-btn is-reject"
                 >
-                  3. Tolak Setoran (FR-32)
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800 }}>3. Tolak Setoran</div>
+                    <div style={{ fontSize: 10, opacity: 0.85, fontWeight: 600 }}>
+                      Tidak Layak • Saldo +0 kg
+                    </div>
+                  </div>
+                  <span>✕</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDecision('DUPLIKAT')}
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 9999,
-                    border: 'none',
-                    backgroundColor: '#7c2d12',
-                    color: '#ffffff',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  className="stf-act-btn is-duplicate"
                 >
-                  4. Tetapkan Duplikat (FR-35)
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800 }}>4. Tetapkan Duplikat</div>
+                    <div style={{ fontSize: 10, opacity: 0.85, fontWeight: 600 }}>
+                      Foto Berulang (FR-35) • Saldo +0 kg
+                    </div>
+                  </div>
+                  <span>⊘</span>
                 </button>
               </div>
             </section>

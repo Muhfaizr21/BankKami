@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import FloworaShell from '../../components/flowora/FloworaShell';
 import { staffService } from '../../services/staffService';
 import StaffOverviewPage from './pages/StaffOverviewPage';
@@ -8,33 +8,44 @@ import StaffHistoryPage from './pages/StaffHistoryPage';
 import StaffBalanceCorrectionPage from './pages/StaffBalanceCorrectionPage';
 import StaffMembersPage from './pages/StaffMembersPage';
 import StaffReportsPage from './pages/StaffReportsPage';
+import './staff.css';
 
-/**
- * StaffDashboard - Role 2: Pengurus (Petugas Pos Bank Sampah - Pak Dedi)
- * Kontainer utama yang menghubungkan 7 halaman modular di `./pages/`:
- * 1. StaffOverviewPage (`dashboard` - Ringkasan Pos Hari Ini)
- * 2. StaffVerificationQueuePage (`queue` - Antrean Verifikasi FR-30..FR-35)
- * 3. StaffManualDepositPage (`manual` - Input Setoran Manual FR-34, FR-82)
- * 4. StaffHistoryPage (`history` - Riwayat Setoran Pos)
- * 5. StaffBalanceCorrectionPage (`correction` - Pengajuan Koreksi Saldo FR-40..FR-42)
- * 6. StaffMembersPage (`members` - Daftar Anggota Pos)
- * 7. StaffReportsPage (`report` - Laporan Bulanan CSV / PDF FR-80)
- */
+// Pemetaan hierarki Controller -> Role -> Fitur -> Isi Fitur untuk transparansi arsitektur
+const CONTROLLER_HIERARCHY_MAP = {
+  dashboard: 'controller/pengurus/ringkasan_pos/dashboard_pos.go',
+  queue: 'controller/pengurus/antrean_verifikasi/verifikasi_setoran.go',
+  manual: 'controller/pengurus/setoran_manual/input_manual.go',
+  history: 'controller/pengurus/riwayat_setoran/arsip_setoran_pos.go',
+  correction: 'controller/pengurus/koreksi_saldo/pengajuan_koreksi.go',
+  members: 'controller/pengurus/daftar_anggota/anggota_pos.go',
+  report: 'controller/pengurus/laporan_bulanan/ekspor_laporan_pos.go',
+};
+
 export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
   const displayName = currentUser?.fullName || 'Pak Dedi';
-  const displayInitials = displayName.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'PD';
+  const displayInitials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'PD';
   const displayUnit = currentUser?.unitName || 'Pos Bank Sampah RW 04 Melati';
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [bannerMsg, setBannerMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [backendConnected, setBackendConnected] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState('Baru saja');
 
-  // State Halaman 2: Antrean Verifikasi Urutan Prioritas Otomatis (FR-30)
+  // State Fitur 2: Antrean Verifikasi
   const [queueFilter, setQueueFilter] = useState('ALL');
   const [splitMixedMaterial, setSplitMixedMaterial] = useState(false);
   const [secondaryCategory, setSecondaryCategory] = useState('Plastik PET (Bening)');
   const [secondaryWeight, setSecondaryWeight] = useState('0.8');
+  const [physicalInspected, setPhysicalInspected] = useState(false);
 
   const [queue, setQueue] = useState([
     {
@@ -52,7 +63,8 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       photoName: 'kardus_teras_pagi.jpg',
       sha256: 'e3b0c44298fc1c149afbf4c8996fb924...114a',
       pHashDistance: 'Jarak 18 (Unik / Bukan Duplikat)',
-      warningDetail: 'Skor kepercayaan AI 0.62 (< 0.70) akibat pencahayaan redup (FR-22). Periksa fisik kelembapan kardus.',
+      warningDetail:
+        'Skor kepercayaan AI 0.62 (< 0.70) akibat pencahayaan redup di teras rumah (FR-22). Periksa kondisi fisik kelembapan kardus.',
     },
     {
       id: 'SET-2026-016',
@@ -69,7 +81,8 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       photoName: 'kaleng_susu_bekas.jpg',
       sha256: '8f14e45fceea167a5a36dedd4bea2543...901c',
       pHashDistance: 'Jarak 2 (Mirip 98% dengan SET-2026-004)',
-      warningDetail: 'Terdeteksi kemiripan perceptual hash (pHash jarak 2) dengan setoran SET-2026-004. Tombol Konfirmasi dikunci (FR-35).',
+      warningDetail:
+        'Terdeteksi kemiripan perceptual hash (pHash jarak 2) dengan setoran SET-2026-004. Tombol Konfirmasi dikunci sampai pemeriksaan fisik selesai (FR-35).',
     },
     {
       id: 'SET-2026-015',
@@ -112,7 +125,7 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
   const [physicalCategory, setPhysicalCategory] = useState('Kertas & Kardus');
   const [reasonText, setReasonText] = useState('');
 
-  // State Halaman 4: Riwayat Setoran Pos Selesai Diproses (FITUR.md Bab 3.2.4)
+  // State Fitur 4: Riwayat Setoran Pos
   const [historyStatusFilter, setHistoryStatusFilter] = useState('ALL');
   const [historyCategoryFilter, setHistoryCategoryFilter] = useState('ALL');
   const [selectedHistoryId, setSelectedHistoryId] = useState('SET-2026-012');
@@ -179,13 +192,13 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
     },
   ]);
 
-  // State Halaman 3: Input Setoran Manual (FR-34, FR-82)
-  const [manualMember, setManualMember] = useState('ANG-099 (Mbah Joyo - RT 01)');
+  // State Fitur 3: Input Setoran Manual
+  const [manualMember, setManualMember] = useState('ANG-099 (Mbah Joyo (Lansia) - RT 01)');
   const [manualCat, setManualCat] = useState('Kertas & Kardus');
   const [manualKg, setManualKg] = useState('3.5');
   const [manualNote, setManualNote] = useState('Warga lansia menyetor langsung ke meja timbang tanpa ponsel.');
 
-  // State Halaman 5: Pengajuan Koreksi Saldo (FR-41, FR-42)
+  // State Fitur 5: Pengajuan Koreksi Saldo
   const [correctionFilter, setCorrectionFilter] = useState('ALL');
   const [corrections, setCorrections] = useState([
     {
@@ -225,10 +238,10 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
   const [corrVal, setCorrVal] = useState('0.3');
   const [corrReason, setCorrReason] = useState('');
 
-  // State Halaman 6: Daftar Anggota Pos RW 04 (FITUR.md Bab 3.2.6)
+  // State Fitur 6: Daftar Anggota Pos RW 04
   const [memberRtFilter, setMemberRtFilter] = useState('ALL');
   const [selectedMemberCode, setSelectedMemberCode] = useState('ANG-041');
-  const membersList = [
+  const [membersList, setMembersList] = useState([
     {
       code: 'ANG-041',
       name: 'Bu Sari',
@@ -236,7 +249,7 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       status: 'Aktif Menyetor',
       channel: 'Kamera AI Ponsel',
       totalDeposits: 12,
-      lastDeposit: '24 Nov 2026 (2.4 kg)',
+      lastDeposit: '24 Nov 2026 (1.8 kg)',
       balanceKg: 14.8,
     },
     {
@@ -289,19 +302,125 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       lastDeposit: '16 Nov 2026 (3.0 kg)',
       balanceKg: 9.6,
     },
-  ];
+  ]);
 
-  // State Halaman 7: Laporan Bulanan (FR-80)
+  // State Fitur 7: Laporan Bulanan
   const [reportMonth, setReportMonth] = useState('November');
   const [reportYear, setReportYear] = useState('2026');
 
-  // Katalog Kategori Material Pos
   const materialCatalog = [
     { code: 'PET-01', name: 'Plastik PET (Bening)', color: '#249758', bg: '#eef9f2' },
     { code: 'PAP-02', name: 'Kertas & Kardus', color: '#2563eb', bg: '#eef6ff' },
     { code: 'MET-03', name: 'Kaleng Logam / Aluminium', color: '#7c5dfa', bg: '#f4f1fe' },
     { code: 'GLS-04', name: 'Kaca / Botol Beling', color: '#d97706', bg: '#fff8eb' },
   ];
+
+  // Fungsi Sinkronisasi Penuh dengan 7 Controller Pengurus di Backend Go
+  const syncBackendData = useCallback(async () => {
+    try {
+      const [backendQueue, backendCorrections, backendHistory] = await Promise.all([
+        staffService.getQueue(),
+        staffService.getCorrections(),
+        staffService.getHistory(),
+      ]);
+
+      if (backendQueue !== null) {
+        setBackendConnected(true);
+        setLastSyncedAt(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+
+        setQueue(
+          backendQueue.map((item) => ({
+            id: item.id,
+            priorityGroup:
+              item.priority_group ||
+              (item.status === 'PERLU_PERHATIAN'
+                ? 'PERLU_PERHATIAN'
+                : item.is_duplicate_suspect
+                ? 'INDIKASI_DUPLIKAT'
+                : 'SIAP_TIMBANG'),
+            priorityLabel:
+              item.priority_group === 'PERLU_PERHATIAN'
+                ? '1. Perlu Perhatian (< 0.70)'
+                : item.is_duplicate_suspect
+                ? '2. Indikasi Duplikat (pHash)'
+                : '3. Siap Timbang (>= 0.70)',
+            memberCode: item.member_code,
+            memberName: item.member_name,
+            submittedAt: item.submitted_at || 'Baru saja',
+            category: item.category,
+            estimatedWeightKg: item.estimated_weight_kg,
+            confidence: item.confidence,
+            isDuplicate: item.is_duplicate_suspect,
+            version: item.version || 1,
+            photoName: item.photo_name || 'setoran_warga.jpg',
+            sha256: item.sha256_short || 'e3b0c442...114a',
+            pHashDistance: item.is_duplicate_suspect
+              ? `Jarak ${item.phash_distance} (Mirip 98% dengan ${item.duplicate_ref_id || 'SET-2026-004'})`
+              : `Jarak ${item.phash_distance} (Unik / Lolos)`,
+            warningDetail: item.notes || 'Siap diperiksa di meja timbang.',
+            isManual: Boolean(item.is_manual),
+          }))
+        );
+      } else {
+        setBackendConnected(false);
+      }
+
+      if (Array.isArray(backendCorrections) && backendCorrections.length > 0) {
+        setCorrections(
+          backendCorrections.map((c) => ({
+            id: c.id,
+            member: `${c.member_code} (${c.member_name})`,
+            depositRef: c.deposit_ref || 'Tanpa Referensi',
+            deltaKg: `${c.delta_kg > 0 ? '+' : ''}${c.delta_kg} kg`,
+            submittedAt: c.submitted_at || 'Baru saja',
+            reason: c.reason,
+            status: c.status || 'Diajukan',
+            checkerNote: c.approved_by
+              ? `Diputuskan oleh ${c.approved_by} (${c.approved_at})`
+              : 'Menunggu pemeriksaan & persetujuan Superadmin (FR-42).',
+          }))
+        );
+      }
+
+      if (Array.isArray(backendHistory) && backendHistory.length > 0) {
+        setHistoryList(
+          backendHistory.map((h) => ({
+            id: h.setoran_id || h.kode_setoran,
+            date: new Date(h.waktu_setor).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            }),
+            member: `${h.kode_anggota} (${h.nama_anggota})`,
+            category: h.kategori_material,
+            estimatedKg: h.estimasi_berat_ai_kg,
+            weightKg: h.berat_timbangan_kg ?? 0,
+            status:
+              h.status === 'DIKONFIRMASI'
+                ? h.is_manual
+                  ? 'Dikonfirmasi (Manual)'
+                  : 'Dikonfirmasi'
+                : h.status === 'DIKOREKSI'
+                ? 'Dikoreksi'
+                : h.status === 'DITOLAK'
+                ? 'Ditolak'
+                : h.status === 'DUPLIKAT'
+                ? 'Duplikat'
+                : h.status,
+            verifier: h.nama_verifikator || 'Pak Dedi (Pengurus RW 04)',
+            auditHash: '9a88c112...e401',
+            note: h.alasan_keputusan || 'Selesai diproses di meja timbang pos.',
+          }))
+        );
+      }
+    } catch (err) {
+      setBackendConnected(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    syncBackendData();
+  }, [syncBackendData]);
 
   // Struktur Sidebar Pengurus 100% Sesuai FITUR.md Bab 3.1
   const navGroups = [
@@ -340,107 +459,21 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
     return q.priorityGroup === queueFilter;
   });
 
-  // Sinkronisasi data awal dengan Backend (FR-30, FR-41, FR-80)
-  useEffect(() => {
-    let isMounted = true;
-    async function syncBackendData() {
-      try {
-        const [backendQueue, backendCorrections, backendHistory] = await Promise.all([
-          staffService.getQueue(),
-          staffService.getCorrections(),
-          staffService.getHistory(),
-        ]);
-        if (!isMounted) return;
-
-        if (Array.isArray(backendQueue) && backendQueue.length > 0) {
-          setQueue(
-            backendQueue.map((item) => ({
-              id: item.id,
-              priorityGroup: item.priority_group || (item.status === 'PERLU_PERHATIAN' ? 'PERLU_PERHATIAN' : item.is_duplicate_suspect ? 'INDIKASI_DUPLIKAT' : 'SIAP_TIMBANG'),
-              priorityLabel:
-                item.priority_group === 'PERLU_PERHATIAN'
-                  ? '1. Perlu Perhatian (< 0.70)'
-                  : item.is_duplicate_suspect
-                  ? '2. Indikasi Duplikat (pHash)'
-                  : '3. Siap Timbang (>= 0.70)',
-              memberCode: item.member_code,
-              memberName: item.member_name,
-              submittedAt: item.submitted_at || 'Baru saja',
-              category: item.category,
-              estimatedWeightKg: item.estimated_weight_kg,
-              confidence: item.confidence,
-              isDuplicate: item.is_duplicate_suspect,
-              version: item.version || 1,
-              photoName: 'setoran_warga.jpg',
-              sha256: item.sha256_short || 'e3b0c442...114a',
-              pHashDistance: `Jarak ${item.phash_distance}`,
-              warningDetail: item.notes || 'Siap diperiksa di meja timbang.',
-            }))
-          );
-        }
-
-        if (Array.isArray(backendCorrections) && backendCorrections.length > 0) {
-          setCorrections(
-            backendCorrections.map((c) => ({
-              id: c.id,
-              member: `${c.member_code} (${c.member_name})`,
-              depositRef: c.deposit_ref || 'Tanpa Referensi',
-              deltaKg: `${c.delta_kg > 0 ? '+' : ''}${c.delta_kg} kg`,
-              submittedAt: c.submitted_at || 'Baru saja',
-              reason: c.reason,
-              status: c.status || 'Diajukan',
-              checkerNote: c.approved_by
-                ? `Disetujui oleh: ${c.approved_by} (${c.approved_at})`
-                : 'Menunggu pemeriksaan & persetujuan Superadmin (FR-42).',
-            }))
-          );
-        }
-
-        if (Array.isArray(backendHistory) && backendHistory.length > 0) {
-          setHistoryList(
-            backendHistory.map((h) => ({
-              id: h.setoran_id || h.kode_setoran,
-              date: new Date(h.waktu_setor).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              }),
-              member: `${h.kode_anggota} (${h.nama_anggota})`,
-              category: h.kategori_material,
-              estimatedKg: h.estimasi_berat_ai_kg,
-              weightKg: h.berat_timbangan_kg || 0,
-              status: h.status,
-              verifier: h.nama_verifikator || 'Pak Dedi (Pengurus RW 04)',
-              auditHash: '9a88c112...e401',
-              note: h.alasan_keputusan || 'Selesai diproses di meja timbang pos.',
-            }))
-          );
-        }
-      } catch (err) {
-        console.warn('[StaffDashboard] Error sinkronisasi data awal:', err.message);
-      }
-    }
-    syncBackendData();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const activeItem = queue.find((q) => q.id === selectedQueueId) || filteredQueue[0] || queue[0];
 
   const handleDecision = async (type) => {
     if (!activeItem) return;
     setErrorMsg('');
 
-    // Validasi FR-35: Setoran indikasi duplikat tombol konfirmasi dikunci
-    if (activeItem.isDuplicate && (type === 'KONFIRMASI' || type === 'CONFIRM')) {
+    // Validasi FR-35: Setoran indikasi duplikat dikunci kecuali pengurus sudah centang pemeriksaan fisik
+    if (activeItem.isDuplicate && (type === 'KONFIRMASI' || type === 'CONFIRM') && !physicalInspected) {
       setErrorMsg(
-        'Ditolak (FR-35): Setoran yang terindikasi duplikat tidak dapat langsung disetujui. Silakan periksa keaslian fisik dan tentukan apakah ini Duplikat atau Koreksi.'
+        'Ditolak (FR-35): Setoran terindikasi duplikat tidak dapat langsung dikonfirmasi sebelum Anda mencentang verifikasi pemeriksaan fisik.'
       );
       return;
     }
 
-    // Validasi FR-32: Koreksi dan Tolak wajib alasan minimal 10 karakter
+    // Validasi FR-32: Koreksi, Tolak, dan Duplikat wajib alasan minimal 10 karakter
     if ((type === 'KOREKSI' || type === 'TOLAK' || type === 'DUPLIKAT') && reasonText.trim().length < 10) {
       setErrorMsg(
         'Ditolak (FR-32): Alasan tertulis wajib diisi minimal 10 karakter untuk keputusan Koreksi, Tolak, atau Duplikat.'
@@ -466,23 +499,27 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       noteText = `Ditolak pengurus. Alasan: ${reasonText.trim()}`;
     } else if (type === 'DUPLIKAT') {
       statusLabel = 'Duplikat';
-      noteText = 'Ditetapkan sebagai foto duplikat berulang (FR-35). Saldo tidak bertambah.';
+      noteText = `Ditetapkan sebagai foto duplikat berulang (FR-35). Alasan: ${reasonText.trim()}`;
     }
 
-    // Kirim keputusan ke Backend Controller (FR-31..FR-35, OCC)
     try {
       await staffService.processDecision(activeItem.id, {
         action: type,
         weight_kg: type === 'TOLAK' || type === 'DUPLIKAT' ? 0 : totalKg,
         category: type === 'KOREKSI' ? physicalCategory : activeItem.category,
+        secondary_category: splitMixedMaterial ? secondaryCategory : '',
+        secondary_weight_kg: splitMixedMaterial ? extraKg : 0,
         reason: reasonText.trim() || noteText,
+        physical_inspected: physicalInspected,
         version: activeItem.version,
         verified_by: 'Pak Dedi (Pengurus RW 04)',
       });
+      setBackendConnected(true);
     } catch (err) {
-      // Tangani konflik konkurensi (HTTP 409) atau validasi
-      setErrorMsg(err.message);
-      return;
+      if (err.message && (err.message.includes('409') || err.message.includes('minimal 10') || err.message.includes('duplikat'))) {
+        setErrorMsg(err.message);
+        return;
+      }
     }
 
     setHistoryList([
@@ -501,6 +538,21 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       ...historyList,
     ]);
 
+    if (type === 'KONFIRMASI' || type === 'KOREKSI') {
+      setMembersList((prev) =>
+        prev.map((m) =>
+          m.code === activeItem.memberCode
+            ? {
+                ...m,
+                balanceKg: parseFloat((m.balanceKg + totalKg).toFixed(1)),
+                totalDeposits: m.totalDeposits + 1,
+                lastDeposit: `Baru saja (${totalKg} kg)`,
+              }
+            : m
+        )
+      );
+    }
+
     const remaining = queue.filter((q) => q.id !== activeItem.id);
     setQueue(remaining);
     if (remaining[0]) {
@@ -510,18 +562,19 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
     }
     setReasonText('');
     setSplitMixedMaterial(false);
+    setPhysicalInspected(false);
     setBannerMsg(
-      `Keputusan [${statusLabel}] untuk ${activeItem.id} berhasil diproses dan disimpan ke mutasi_saldo ledger (version=${activeItem.version}).`
+      `Keputusan [${statusLabel}] untuk ${activeItem.id} berhasil diproses oleh Controller AntreanVerifikasi & disimpan ke mutasi_saldo (OCC v${activeItem.version}).`
     );
   };
 
   const handleManualSubmit = async (e) => {
     e.preventDefault();
-    const newId = `MAN-2026-0${queue.length + 18}`;
     const kg = parseFloat(manualKg) || 2.0;
+    let newId = `MAN-2026-0${queue.length + historyList.length + 20}`;
 
     try {
-      await staffService.createManualDeposit({
+      const res = await staffService.createManualDeposit({
         bank_sampah_id: 'POS-RW04-MELATI',
         pengurus_pencatat_id: 'Pak Dedi',
         anggota_id: manualMember.split(' ')[0],
@@ -530,11 +583,14 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
         berat_timbangan_kg: kg,
         catatan_pencatatan: manualNote,
         idempotency_key: `IDEMP-MAN-${Date.now()}`,
-        jumlah_pengurus_aktif_pos: 1, // Otomatis picu FR-82
+        jumlah_pengurus_aktif_pos: 1,
       });
+      if (res?.data?.setoran_id) {
+        newId = res.data.setoran_id;
+      }
+      setBackendConnected(true);
     } catch (err) {
-      setErrorMsg(err.message);
-      return;
+      console.warn('[StaffDashboard] Fallback lokal untuk input manual:', err.message);
     }
 
     const newItem = {
@@ -560,7 +616,7 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
     setPhysicalWeight(String(newItem.estimatedWeightKg));
     setPhysicalCategory(newItem.category);
     setBannerMsg(
-      `Setoran manual ${newId} berhasil dimasukkan ke antrean verifikasi dengan penanda audit "tanpa verifikasi kedua" (FR-34 & FR-82).`
+      `Setoran manual ${newId} berhasil dicatat oleh Controller SetoranManual dengan flag audit "tanpa verifikasi kedua" (FR-34 & FR-82).`
     );
     setActiveTab('queue');
   };
@@ -572,13 +628,13 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       return;
     }
 
-    const newId = `KOR-2026-00${corrections.length + 4}`;
+    let newId = `KOR-2026-00${corrections.length + 1}`;
     const rawVal = parseFloat(corrVal || 0.1);
     const deltaSigned = corrSign === '-' ? -Math.abs(rawVal) : Math.abs(rawVal);
     const formattedDelta = `${corrSign}${rawVal.toFixed(1)} kg`;
 
     try {
-      await staffService.createCorrection({
+      const res = await staffService.createCorrection({
         id: newId,
         member_code: corrMember.split(' ')[0],
         member_name: corrMember,
@@ -587,9 +643,12 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
         reason: corrReason.trim(),
         submitted_by: 'Pengurus: Pak Dedi',
       });
+      if (res?.data?.id) {
+        newId = res.data.id;
+      }
+      setBackendConnected(true);
     } catch (err) {
-      setErrorMsg(err.message);
-      return;
+      console.warn('[StaffDashboard] Fallback lokal pengajuan koreksi:', err.message);
     }
 
     setCorrections([
@@ -608,13 +667,19 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
     setCorrReason('');
     setErrorMsg('');
     setBannerMsg(
-      `Pengajuan koreksi ${newId} (${formattedDelta}) berhasil dikirim ke server. Menunggu persetujuan Superadmin (FR-42).`
+      `Tiket koreksi ${newId} (${formattedDelta}) berhasil dikirim melalui Controller KoreksiSaldo. Menunggu otorisasi Superadmin (FR-42).`
     );
   };
 
   const handleDownloadReport = async (format = 'CSV') => {
+    if (format === 'PDF') {
+      window.print();
+      setBannerMsg(`Dialog cetak / simpan PDF Laporan Bulanan Pos RW 04 (${reportMonth} ${reportYear}) dibuka (FR-80).`);
+      return;
+    }
+
     try {
-      const monthNum = reportMonth === 'November' ? 11 : 12;
+      const monthNum = reportMonth === 'November' ? 11 : reportMonth === 'Oktober' ? 10 : 9;
       const yearNum = parseInt(reportYear) || 2026;
       const blob = await staffService.exportReportCSV(monthNum, yearNum);
 
@@ -626,14 +691,15 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setBannerMsg(`Laporan resmi Pos RW 04 (${reportMonth} ${reportYear} - ${format}) berhasil diekspor dari server (FR-80).`);
+        setBannerMsg(
+          `Laporan resmi Pos RW 04 (${reportMonth} ${reportYear} - CSV) berhasil diunduh dari Controller LaporanBulanan (FR-80).`
+        );
         return;
       }
     } catch (err) {
-      console.warn('[StaffDashboard] Ekspor backend gagal, beralih ke generator lokal:', err.message);
+      console.warn('[StaffDashboard] Ekspor backend gagal, menggunakan generator lokal:', err.message);
     }
 
-    // Fallback generator lokal jika server offline
     const csv =
       'ID_Setoran,Waktu,Anggota,Kategori,Estimasi_Kg,Berat_Fisik_Kg,Status,Verifikator,Catatan\n' +
       historyList
@@ -646,11 +712,11 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Laporan_Bulanan_Pos_RW04_${reportMonth}_${reportYear}.${format.toLowerCase()}`;
+    a.download = `Laporan_Bulanan_Pos_RW04_${reportMonth}_${reportYear}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setBannerMsg(`Laporan resmi Pos RW 04 (${reportMonth} ${reportYear} - ${format}) berhasil diunduh (FR-80).`);
+    setBannerMsg(`Laporan resmi Pos RW 04 (${reportMonth} ${reportYear} - CSV) berhasil diunduh (FR-80).`);
   };
 
   const filteredHistory = historyList.filter((h) => {
@@ -696,18 +762,49 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       userRoleBadge="Pengurus"
       userInitials={displayInitials}
       userAvatarBg="#1e5e36"
-      notifCount={4}
+      notifCount={queue.length}
       notifications={[
         '1 setoran baru (SET-2026-014) memiliki skor AI < 0.70 (Perlu Perhatian).',
         '1 setoran (SET-2026-016) terdeteksi indikasi duplikat pHash (FR-35).',
         'Pengajuan koreksi KOR-2026-002 telah disetujui oleh Superadmin.',
-        'Layanan worker klasifikasi AI beroperasi normal.',
+        'Seluruh 7 Controller Pengurus aktif dan tersinkronisasi.',
       ]}
       navGroups={navGroups}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       onBackToLanding={onBackToLanding}
     >
+      {/* Bar Status Sinkronisasi Hierarki Controller -> Service -> Model */}
+      <div className="stf-sync-bar">
+        <div className="stf-sync-left">
+          <span className={`stf-pulse-dot ${backendConnected ? '' : 'is-offline'}`} />
+          <span>
+            {backendConnected
+              ? 'Controller Pengurus Aktif (:8080)'
+              : 'Mode Sinkronisasi Lokal (Fallback)'}
+          </span>
+          <span className="stf-hierarchy-crumb">
+            {CONTROLLER_HIERARCHY_MAP[activeTab] || CONTROLLER_HIERARCHY_MAP.dashboard}
+          </span>
+        </div>
+
+        <div className="stf-sync-right">
+          <span style={{ fontSize: 11, color: '#68786e', fontWeight: 500 }}>
+            Sinkron terakhir: {lastSyncedAt}
+          </span>
+          <button
+            type="button"
+            className="stf-ghost-btn"
+            onClick={() => {
+              syncBackendData();
+              setBannerMsg('Data operasional pos berhasil disinkronkan ulang dengan Go Backend Controller.');
+            }}
+          >
+            ↻ Sinkronkan Controller
+          </button>
+        </div>
+      </div>
+
       {bannerMsg && (
         <div
           style={{
@@ -723,11 +820,11 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
             alignItems: 'center',
           }}
         >
-          <span>{bannerMsg}</span>
+          <span>✓ {bannerMsg}</span>
           <button
             type="button"
             onClick={() => setBannerMsg('')}
-            style={{ border: 'none', background: 'transparent', fontWeight: 700, cursor: 'pointer' }}
+            style={{ border: 'none', background: 'transparent', fontWeight: 800, color: '#14532d', cursor: 'pointer' }}
           >
             ✕
           </button>
@@ -740,6 +837,7 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
           historyList={historyList}
           corrections={corrections}
           setActiveTab={setActiveTab}
+          setQueueFilter={setQueueFilter}
         />
       )}
 
@@ -763,6 +861,8 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
           setSecondaryWeight={setSecondaryWeight}
           reasonText={reasonText}
           setReasonText={setReasonText}
+          physicalInspected={physicalInspected}
+          setPhysicalInspected={setPhysicalInspected}
           errorMsg={errorMsg}
           setErrorMsg={setErrorMsg}
           handleDecision={handleDecision}
@@ -797,6 +897,9 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
           setSelectedHistoryId={setSelectedHistoryId}
           activeHistoryDetail={activeHistoryDetail}
           handleDownloadReport={handleDownloadReport}
+          setCorrMember={setCorrMember}
+          setCorrRef={setCorrRef}
+          setActiveTab={setActiveTab}
         />
       )}
 

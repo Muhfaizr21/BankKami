@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * StaffReportsPage - Halaman 7: Laporan Bulanan CSV / PDF (/staff/reports)
- * 100% Sesuai FITUR.md Bab 3.2.7 (FR-80)
+ * Terhubung sinkron dengan Controller: backend/internal/controller/pengurus/laporan_bulanan/ekspor_laporan_pos.go
  */
 export const StaffReportsPage = ({
   reportMonth,
@@ -11,17 +11,24 @@ export const StaffReportsPage = ({
   setReportYear,
   handleDownloadReport,
 }) => {
+  const reportRows = [
+    { cat: 'Kertas & Kardus Lipat', code: 'PAP-02', tx: 42, kg: 268.4, pct: 43.8, color: '#1f8a4c' },
+    { cat: 'Plastik PET (Bening)', code: 'PET-01', tx: 51, kg: 234.0, pct: 38.2, color: '#2563eb' },
+    { cat: 'Kaleng Logam / Aluminium', code: 'MET-03', tx: 19, kg: 72.5, pct: 11.8, color: '#7c3aed' },
+    { cat: 'Kaca / Botol Beling', code: 'GLS-04', tx: 12, kg: 37.5, pct: 6.2, color: '#d97706' },
+  ];
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="stf-page">
       <section className="flw-hero-card">
-        <div className="flw-hero-banner" style={{ minHeight: 90, padding: '14px 20px' }}>
+        <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px' }}>
           <div>
             <div className="flw-hero-hello">Pelaporan Operasional & Pembukuan Pos • FR-80</div>
-            <div className="flw-hero-name" style={{ fontSize: 21 }}>
+            <div className="flw-hero-name" style={{ fontSize: 20 }}>
               <span>Laporan Bulanan Pos Bank Sampah RW 04 Melati ({reportMonth} {reportYear})</span>
             </div>
             <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
-              Pratinjau rekapitulasi setoran terverifikasi, rincian per kategori material, dan ekspor berkas resmi CSV / PDF.
+              Rekapitulasi setoran terverifikasi, rincian tonase per kategori material, dan ekspor berkas resmi CSV / PDF.
             </div>
           </div>
 
@@ -29,7 +36,8 @@ export const StaffReportsPage = ({
             <select
               value={reportMonth}
               onChange={(e) => setReportMonth(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #cce8d6', backgroundColor: '#ffffff', fontSize: 12, fontWeight: 700 }}
+              className="stf-select"
+              style={{ width: 'auto', padding: '7px 12px' }}
             >
               <option value="November">November</option>
               <option value="Oktober">Oktober</option>
@@ -38,7 +46,8 @@ export const StaffReportsPage = ({
             <select
               value={reportYear}
               onChange={(e) => setReportYear(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #cce8d6', backgroundColor: '#ffffff', fontSize: 12, fontWeight: 700 }}
+              className="stf-select"
+              style={{ width: 'auto', padding: '7px 12px' }}
             >
               <option value="2026">2026</option>
             </select>
@@ -47,69 +56,75 @@ export const StaffReportsPage = ({
       </section>
 
       <div className="flw-subpage-grid">
-        {/* LEFT: PRATINJAU REKAPITULASI PER KATEGORI MATERIAL */}
+        {/* KIRI: TABEL REKAPITULASI PER KATEGORI MATERIAL */}
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">1. Pratinjau Rekapitulasi Material Pos ({reportMonth} {reportYear})</h2>
+            <h2 className="flw-card-title">1. Rekapitulasi Material Terverifikasi ({reportMonth} {reportYear})</h2>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#15803d' }}>Total: 612.4 kg</span>
           </div>
 
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
+            <table className="stf-table">
               <thead>
-                <tr style={{ backgroundColor: '#f3f7f4', borderBottom: '2px solid #e1ebe4' }}>
-                  <th style={{ padding: 10 }}>Kategori Material</th>
-                  <th style={{ padding: 10, textAlign: 'right' }}>Transaksi</th>
-                  <th style={{ padding: 10, textAlign: 'right' }}>Berat Fisik (kg)</th>
-                  <th style={{ padding: 10, textAlign: 'right' }}>Proporsi</th>
+                <tr>
+                  <th>Kode & Kategori Material</th>
+                  <th style={{ textAlign: 'right' }}>Transaksi</th>
+                  <th style={{ textAlign: 'right' }}>Tonase Fisik</th>
+                  <th>Proporsi Visual</th>
                 </tr>
               </thead>
               <tbody>
-                {[
-                  { cat: 'Kertas & Kardus Lipat', tx: 42, kg: '268.4 kg', pct: '43.8%' },
-                  { cat: 'Plastik PET (Bening)', tx: 51, kg: '234.0 kg', pct: '38.2%' },
-                  { cat: 'Kaleng Logam / Aluminium', tx: 19, kg: '72.5 kg', pct: '11.8%' },
-                  { cat: 'Kaca / Botol Beling', tx: 12, kg: '37.5 kg', pct: '6.2%' },
-                ].map((r) => (
-                  <tr key={r.cat} style={{ borderBottom: '1px solid #edf3ef' }}>
-                    <td style={{ padding: 10, fontWeight: 700 }}>{r.cat}</td>
-                    <td style={{ padding: 10, textAlign: 'right' }}>{r.tx} Setoran</td>
-                    <td style={{ padding: 10, textAlign: 'right', fontWeight: 800, color: '#1f7a4c' }}>{r.kg}</td>
-                    <td style={{ padding: 10, textAlign: 'right', fontWeight: 600 }}>{r.pct}</td>
+                {reportRows.map((r) => (
+                  <tr key={r.cat}>
+                    <td>
+                      <div style={{ fontWeight: 700, color: '#142018' }}>{r.cat}</div>
+                      <div style={{ fontSize: 10.5, color: '#68786e', fontFamily: 'monospace' }}>{r.code}</div>
+                    </td>
+                    <td style={{ textAlign: 'right', fontWeight: 600 }}>{r.tx} Setoran</td>
+                    <td style={{ textAlign: 'right', fontWeight: 800, color: '#15803d' }}>{r.kg.toFixed(1)} kg</td>
+                    <td style={{ width: 150 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: '#edf3ef', overflow: 'hidden' }}>
+                          <div style={{ width: `${r.pct}%`, height: '100%', backgroundColor: r.color }} />
+                        </div>
+                        <span style={{ fontSize: 11, fontWeight: 700, minWidth: 38, textAlign: 'right' }}>{r.pct}%</span>
+                      </div>
+                    </td>
                   </tr>
                 ))}
                 <tr style={{ backgroundColor: '#eef9f2', fontWeight: 800 }}>
-                  <td style={{ padding: 10 }}>TOTAL AKUMULASI POS RW 04</td>
-                  <td style={{ padding: 10, textAlign: 'right' }}>124 Setoran</td>
-                  <td style={{ padding: 10, textAlign: 'right', color: '#194d2e' }}>612.4 kg</td>
-                  <td style={{ padding: 10, textAlign: 'right' }}>100%</td>
+                  <td>TOTAL AKUMULASI POS RW 04</td>
+                  <td style={{ textAlign: 'right' }}>124 Setoran</td>
+                  <td style={{ textAlign: 'right', color: '#14532d', fontSize: 13.5 }}>612.4 kg</td>
+                  <td style={{ textAlign: 'right', fontWeight: 800 }}>100.0%</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </section>
 
-        {/* RIGHT: PANEL UNDUH LAPORAN RESMI CSV / PDF (FR-80) */}
+        {/* KANAN: PANEL EKSPOR BERKAS LAPORAN RESMI CSV / PDF (FR-80) */}
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">2. Ekspor Berkas Laporan Resmi (FR-80)</h2>
+            <h2 className="flw-card-title">2. Ekspor Dokumen Laporan Resmi (FR-80)</h2>
           </div>
 
           <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Unit Bank Sampah:</span>
               <strong>Pos Bank Sampah RW 04 Melati</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Periode Rekapitulasi:</span>
               <strong>{reportMonth} {reportYear}</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-              <span style={{ color: '#5c6b61' }}>Penanggung Jawab Pos:</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+              <span style={{ color: '#5c6b61' }}>Petugas Verifikator Pos:</span>
               <strong>Pak Dedi (Pengurus RW 04)</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
-              <span style={{ color: '#194d2e' }}>Status Rekonsiliasi Ledger:</span>
-              <strong style={{ color: '#1f7a4c' }}>100% Sesuai mutasi_saldo</strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#eef9f2', border: '1px solid #cce8d6' }}>
+              <span style={{ color: '#194d2e', fontWeight: 700 }}>Status Rekonsiliasi Ledger:</span>
+              <strong style={{ color: '#15803d' }}>✓ 100% Sinkron mutasi_saldo</strong>
             </div>
           </div>
 
@@ -118,25 +133,24 @@ export const StaffReportsPage = ({
               type="button"
               className="flw-promo-btn"
               onClick={() => handleDownloadReport('CSV')}
-              style={{ justifyContent: 'center', padding: '11px 18px', fontSize: 13 }}
+              style={{ justifyContent: 'center', padding: '12px 18px', fontSize: 13 }}
             >
               Unduh Laporan Bulanan Resmi (Format CSV) →
             </button>
             <button
               type="button"
+              className="stf-ghost-btn"
               onClick={() => handleDownloadReport('PDF')}
               style={{
+                justifyContent: 'center',
                 padding: '11px 18px',
-                borderRadius: 9999,
-                border: '1.5px solid #237443',
-                backgroundColor: '#ffffff',
-                color: '#237443',
-                fontWeight: 700,
                 fontSize: 12.5,
-                cursor: 'pointer',
+                color: '#1e5e36',
+                borderColor: '#1f7a46',
+                backgroundColor: '#ffffff',
               }}
             >
-              Unduh Laporan Bulanan Resmi (Format PDF) →
+              Unduh / Cetak Dokumen Resmi (Format PDF) →
             </button>
           </div>
         </section>

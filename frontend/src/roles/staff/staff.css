@@ -1,0 +1,485 @@
+/* ==========================================================================
+   BANKAMI ENTERPRISE WORKBENCH - ROLE 2: PENGURUS POS RW
+   High-Craft Operational UI, AI Vision Studio, & Ledger Controls
+   ========================================================================== */
+
+.stf-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Live Controller Sync Subbar */
+.stf-sync-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 16px;
+  background-color: #ffffff;
+  border: 1px solid #e2ece5;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(17, 42, 26, 0.025);
+  flex-wrap: wrap;
+}
+
+.stf-sync-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #3b4a40;
+  font-weight: 600;
+}
+
+.stf-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+  flex-shrink: 0;
+}
+
+.stf-pulse-dot.is-offline {
+  background-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+}
+
+.stf-hierarchy-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 11px;
+  color: #1e5e36;
+  background-color: #eef8f1;
+  border: 1px solid #cfe7d7;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-weight: 600;
+}
+
+.stf-sync-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stf-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #d8e4dc;
+  background-color: #f8fbf9;
+  color: #2b3b30;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.stf-ghost-btn:hover {
+  background-color: #edf5f0;
+  border-color: #bdd3c4;
+}
+
+/* Queue Master-Detail Layout */
+.stf-workbench-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1.25fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .stf-workbench-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Queue Item Card */
+.stf-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stf-queue-card {
+  position: relative;
+  padding: 14px 15px 14px 18px;
+  border-radius: 14px;
+  background-color: #ffffff;
+  border: 1.5px solid #e4ede7;
+  cursor: pointer;
+  transition: all 150ms ease;
+  overflow: hidden;
+}
+
+.stf-queue-card:hover {
+  border-color: #b7d4c1;
+  box-shadow: 0 5px 14px rgba(18, 46, 28, 0.05);
+  transform: translateY(-1px);
+}
+
+.stf-queue-card.is-selected {
+  background-color: #f3fbf6;
+  border-color: #1f7a46;
+  box-shadow: 0 6px 18px rgba(31, 122, 70, 0.11);
+}
+
+.stf-queue-accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+}
+
+.stf-queue-accent.is-warn {
+  background-color: #f59e0b;
+}
+
+.stf-queue-accent.is-danger {
+  background-color: #ef4444;
+}
+
+.stf-queue-accent.is-ok {
+  background-color: #10b981;
+}
+
+/* AI Photo Inspection Viewport */
+.stf-vision-studio {
+  background: linear-gradient(145deg, #0f241a 0%, #163828 100%);
+  border-radius: 16px;
+  padding: 14px;
+  color: #ffffff;
+  border: 1px solid #234f3a;
+  margin-bottom: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.stf-vision-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.stf-vision-canvas {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (max-width: 680px) {
+  .stf-vision-canvas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stf-photo-frame {
+  position: relative;
+  background-color: #0b1b13;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stf-bbox-overlay {
+  position: absolute;
+  inset: 14px 18px;
+  border: 1.5px dashed #4ade80;
+  border-radius: 8px;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.stf-bbox-overlay.is-warn {
+  border-color: #fbbf24;
+}
+
+.stf-bbox-overlay.is-danger {
+  border-color: #f87171;
+}
+
+.stf-bbox-tag {
+  background-color: rgba(15, 36, 26, 0.88);
+  color: #86efac;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin: 4px;
+  letter-spacing: 0.02em;
+}
+
+.stf-vision-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stf-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.stf-meta-box {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.stf-meta-label {
+  font-size: 10px;
+  color: #9bb8a8;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.stf-meta-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* Enterprise Form Controls */
+.stf-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #243329;
+  margin-bottom: 5px;
+}
+
+.stf-select,
+.stf-input,
+.stf-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #d4e0d8;
+  background-color: #ffffff;
+  color: #16221a;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 140ms ease;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.stf-select:focus,
+.stf-input:focus,
+.stf-textarea:focus {
+  outline: none;
+  border-color: #217645;
+  box-shadow: 0 0 0 3px rgba(33, 118, 69, 0.12);
+}
+
+/* Digital Scale Stepper */
+.stf-scale-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stf-scale-btn {
+  width: 36px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1.5px solid #d4e0d8;
+  background-color: #f6faf7;
+  color: #1c2e22;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 120ms ease;
+  flex-shrink: 0;
+}
+
+.stf-scale-btn:hover {
+  background-color: #e6f2ea;
+  border-color: #217645;
+}
+
+.stf-scale-readout {
+  flex: 1;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px solid #217645;
+  background-color: #f2faf5;
+  color: #113a21;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* 4 Enterprise Decision Action Buttons */
+.stf-decision-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.stf-act-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 150ms ease;
+  text-align: left;
+}
+
+.stf-act-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.stf-act-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.stf-act-btn.is-confirm {
+  background: linear-gradient(135deg, #23834b 0%, #186136 100%);
+  color: #ffffff;
+  border: 1px solid #165831;
+  box-shadow: 0 4px 12px rgba(24, 97, 54, 0.22);
+}
+
+.stf-act-btn.is-correct {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1.5px solid #bfdbfe;
+}
+
+.stf-act-btn.is-correct:hover {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.stf-act-btn.is-reject {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1.5px solid #fecaca;
+}
+
+.stf-act-btn.is-reject:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.stf-act-btn.is-duplicate {
+  background-color: #fffbeb;
+  color: #92400e;
+  border: 1.5px solid #fde68a;
+}
+
+.stf-act-btn.is-duplicate:hover {
+  background-color: #fef3c7;
+  border-color: #fcd34d;
+}
+
+/* Enterprise Data Table */
+.stf-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.stf-table th {
+  background-color: #f4f8f5;
+  color: #46574c;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1.5px solid #e1ece4;
+}
+
+.stf-table th:first-child {
+  border-top-left-radius: 10px;
+}
+
+.stf-table th:last-child {
+  border-top-right-radius: 10px;
+}
+
+.stf-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #eef3f0;
+  color: #1c2a21;
+  vertical-align: middle;
+}
+
+.stf-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.stf-table tbody tr:hover {
+  background-color: #f7fbf8;
+}
+
+.stf-table tbody tr.is-selected {
+  background-color: #ecf8f0;
+}
+
+/* Dual-Control Workflow Stepper */
+.stf-workflow-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: #f7faf8;
+  border: 1px solid #e2ece5;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+
+.stf-workflow-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stf-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}

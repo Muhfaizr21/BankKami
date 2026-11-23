@@ -14,6 +14,8 @@ type StaffQueueItem struct {
 	IsDuplicateSuspect bool    `json:"is_duplicate_suspect"`
 	PHashDistance      int     `json:"phash_distance"`
 	SHA256Short        string  `json:"sha256_short"`
+	PhotoName          string  `json:"photo_name"`
+	DuplicateRefID     string  `json:"duplicate_ref_id,omitempty"`
 	Version            int     `json:"version"` // Optimistic locking version
 	Notes              string  `json:"notes"`
 	IsManual           bool    `json:"is_manual"`
@@ -21,12 +23,15 @@ type StaffQueueItem struct {
 
 // DecisionPayload merepresentasikan keputusan verifikasi pengurus di meja timbang
 type DecisionPayload struct {
-	Action     string  `json:"action"` // CONFIRM, CORRECT, REJECT, MARK_DUPLICATE
-	WeightKg   float64 `json:"weight_kg"`
-	Category   string  `json:"category"`
-	Reason     string  `json:"reason"` // Wajib min 10 karakter jika CORRECT/REJECT
-	Version    int     `json:"version"`
-	VerifiedBy string  `json:"verified_by"`
+	Action            string  `json:"action"` // CONFIRM/KONFIRMASI, CORRECT/KOREKSI, REJECT/TOLAK, MARK_DUPLICATE/DUPLIKAT
+	WeightKg          float64 `json:"weight_kg"`
+	Category          string  `json:"category"`
+	SecondaryCategory string  `json:"secondary_category,omitempty"`
+	SecondaryWeightKg float64 `json:"secondary_weight_kg,omitempty"`
+	Reason            string  `json:"reason"` // Wajib min 10 karakter jika CORRECT/REJECT
+	PhysicalInspected bool    `json:"physical_inspected"`
+	Version           int     `json:"version"`
+	VerifiedBy        string  `json:"verified_by"`
 }
 
 // BalanceCorrectionRequest merepresentasikan pengajuan koreksi saldo dua akun (FR-41)
