@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ func InitDB(databaseURL string) (*sql.DB, error) {
 	db.SetMaxIdleConns(5)
 	db.SetConnMaxLifetime(15 * time.Minute)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := db.PingContext(ctx); err != nil {
@@ -39,4 +40,22 @@ func InitDB(databaseURL string) (*sql.DB, error) {
 	log.Println("[SUCCESS] Terhubung ke Supabase PostgreSQL!")
 	DB = db
 	return db, nil
+}
+
+// RunMigrationFile mengeksekusi berkas skema SQL ke database PostgreSQL
+func RunMigrationFile(db *sql.DB, migrationPath string) error {
+	sqlBytes, err := os.ReadFile(migrationPath)
+	if err != nil {
+		return fmt.Errorf("gagal membaca file migrasi %s: %w", migrationPath, err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if _, err := db.ExecContext(ctx, string(sqlBytes)); err != nil {
+		return fmt.Errorf("gagal menjalankan migrasi SQL: %w", err)
+	}
+
+	log.Printf("[SUCCESS] Skema database berhasil dimigrasikan dari %s", migrationPath)
+	return nil
 }

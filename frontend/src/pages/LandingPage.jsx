@@ -11,6 +11,7 @@ import MindMarketRails from '../components/MindMarketRails';
 import MindMarketFooter from '../components/MindMarketFooter';
 import PilotWorkbench from '../components/PilotWorkbench';
 import QuickDepositModal from '../components/QuickDepositModal';
+import AuthPage from './AuthPage';
 import {
   INITIAL_LEDGER,
   INITIAL_QUEUE,
@@ -19,6 +20,18 @@ import {
 
 const LandingPage = () => {
   const motionPaused = false;
+  const [authViewOpen, setAuthViewOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.location.hash === '#login' || window.location.hash === '#register';
+    }
+    return false;
+  });
+  const [authInitialMode, setAuthInitialMode] = useState(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#login') {
+      return 'login';
+    }
+    return 'register';
+  });
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [workbenchModalOpen, setWorkbenchModalOpen] = useState(false);
   const [workbenchTab, setWorkbenchTab] = useState('verifikasi');
@@ -168,19 +181,35 @@ const LandingPage = () => {
 
   return (
     <div>
-      {/* 1. Preloader */}
-      <MindMarketPreloader />
+      {authViewOpen ? (
+        <AuthPage
+          initialMode={authInitialMode}
+          onBackToLanding={() => {
+            setAuthViewOpen(false);
+            if (typeof window !== 'undefined' && (window.location.hash === '#login' || window.location.hash === '#register')) {
+              window.history.replaceState(null, '', window.location.pathname);
+            }
+          }}
+          onOpenQuickDeposit={() => setQuickModalOpen(true)}
+        />
+      ) : (
+        <>
+          {/* 1. Preloader */}
+          <MindMarketPreloader />
 
-      {/* 2. Accessible Skip Link */}
-      <a href="#konten-utama" className="skip-link">
-        Lewati ke konten utama
-      </a>
+          {/* 2. Accessible Skip Link */}
+          <a href="#konten-utama" className="skip-link">
+            Lewati ke konten utama
+          </a>
 
-      {/* 3. Desktop & Mobile 2-Pill Navbar */}
-      <MindMarketNavbar
-        onOpenQuickDeposit={() => setQuickModalOpen(true)}
-        motionPaused={motionPaused}
-      />
+          {/* 3. Desktop & Mobile 2-Pill Navbar */}
+          <MindMarketNavbar
+            onOpenQuickDeposit={() => {
+              setAuthInitialMode('register');
+              setAuthViewOpen(true);
+            }}
+            motionPaused={motionPaused}
+          />
 
       {/* 5. Main Content: 100% Pure MindMarket Layout & Scroll Animations */}
       <main id="konten-utama">
@@ -259,10 +288,17 @@ const LandingPage = () => {
             </div>
 
             {/* Yellow Animated Wave Footer */}
-            <MindMarketFooter onOpenQuickDeposit={() => setQuickModalOpen(true)} />
+            <MindMarketFooter
+              onOpenQuickDeposit={() => {
+                setAuthInitialMode('register');
+                setAuthViewOpen(true);
+              }}
+            />
           </div>
         </div>
       </main>
+        </>
+      )}
 
       {/* Interactive Pilot Workbench & Integrity Simulator Modal (On-Demand) */}
       {workbenchModalOpen && (
