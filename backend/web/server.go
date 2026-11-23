@@ -115,10 +115,22 @@ func Start() {
 	mux.HandleFunc("/api/v1/member/dashboard", memberHdl.GetDashboard())
 	mux.HandleFunc("/api/v1/member/deposits", memberHdl.CreateDeposit())
 
-	// Rute Pengurus Pos RW (FR-30 s/d FR-35, FR-41)
+	// Rute Pengurus Pos RW (FR-30 s/d FR-35, FR-41, FR-80, FR-82)
+	mux.HandleFunc("/api/v1/staff/dashboard", staffHdl.GetDashboard())
 	mux.HandleFunc("/api/v1/staff/queue", staffHdl.GetQueue())
 	mux.HandleFunc("/api/v1/staff/decision", staffHdl.ProcessDecision())
-	mux.HandleFunc("/api/v1/staff/corrections", staffHdl.GetCorrections())
+	mux.HandleFunc("/api/v1/staff/deposits/manual", staffHdl.CreateManualDeposit())
+	mux.HandleFunc("/api/v1/staff/history", staffHdl.GetHistory())
+	mux.HandleFunc("/api/v1/staff/corrections", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			staffHdl.CreateCorrection()(w, r)
+		} else {
+			staffHdl.GetCorrections()(w, r)
+		}
+	})
+	mux.HandleFunc("/api/v1/staff/members", staffHdl.GetMembers())
+	mux.HandleFunc("/api/v1/staff/reports", staffHdl.GetMonthlyReport())
+	mux.HandleFunc("/api/v1/staff/reports/export", staffHdl.ExportReportCSV())
 
 	// Rute Superadmin / Pengelola (FR-70 s/d FR-75)
 	mux.HandleFunc("/api/v1/admin/dashboard", adminHdl.GetDashboard())
