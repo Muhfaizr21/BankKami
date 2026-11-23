@@ -13,6 +13,12 @@ import PilotWorkbench from '../components/PilotWorkbench';
 import QuickDepositModal from '../components/QuickDepositModal';
 import AuthPage from './AuthPage';
 import {
+  MemberDashboard,
+  StaffDashboard,
+  CoordinatorDashboard,
+  AdminDashboard,
+} from '../roles';
+import {
   INITIAL_LEDGER,
   INITIAL_QUEUE,
   ROLES_DATA,
@@ -38,6 +44,27 @@ const LandingPage = () => {
   const [queue, setQueue] = useState(INITIAL_QUEUE);
   const [ledger, setLedger] = useState(INITIAL_LEDGER);
   const [activeRoleIndex, setActiveRoleIndex] = useState(0);
+  const [activeRoleView, setActiveRoleView] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('bankami_session');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const checkHash = () => {
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      if (['anggota', 'pengurus', 'koordinator', 'superadmin'].includes(hash)) {
+        setActiveRoleView(hash);
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, []);
 
   const [correctionActor, setCorrectionActor] = useState('superadmin');
   const [correctionStatus, setCorrectionStatus] = useState('DIAJUKAN');
@@ -46,6 +73,30 @@ const LandingPage = () => {
   useMindMarketScroll(motionPaused);
 
   const activeRole = ROLES_DATA[activeRoleIndex] || ROLES_DATA[0];
+
+  const handleBackToLanding = () => {
+    try {
+      localStorage.removeItem('bankami_session');
+    } catch {
+      // Abaikan
+    }
+    setCurrentUser(null);
+    setActiveRoleView(null);
+    window.location.hash = '';
+  };
+
+  if (activeRoleView === 'anggota') {
+    return <MemberDashboard onBackToLanding={handleBackToLanding} currentUser={currentUser} />;
+  }
+  if (activeRoleView === 'pengurus') {
+    return <StaffDashboard onBackToLanding={handleBackToLanding} currentUser={currentUser} />;
+  }
+  if (activeRoleView === 'koordinator') {
+    return <CoordinatorDashboard onBackToLanding={handleBackToLanding} currentUser={currentUser} />;
+  }
+  if (activeRoleView === 'superadmin') {
+    return <AdminDashboard onBackToLanding={handleBackToLanding} currentUser={currentUser} />;
+  }
 
   const openWorkbenchModal = (tab = 'verifikasi') => {
     if (tab === 'setoran') {
@@ -191,6 +242,14 @@ const LandingPage = () => {
             }
           }}
           onOpenQuickDeposit={() => setQuickModalOpen(true)}
+          onLoginSuccess={(role, session) => {
+            if (session) {
+              setCurrentUser(session);
+            }
+            setAuthViewOpen(false);
+            setActiveRoleView(role);
+            window.location.hash = role;
+          }}
         />
       ) : (
         <>
@@ -211,92 +270,92 @@ const LandingPage = () => {
             motionPaused={motionPaused}
           />
 
-      {/* 5. Main Content: 100% Pure MindMarket Layout & Scroll Animations */}
-      <main id="konten-utama">
-        <div className="transition-slide">
-          <div className="transition-inner">
-            {/* Hero: Sticky Scaling Green Stage */}
-            <div
-              className="c-hero-home"
-              id="beranda"
-              data-scroll
-              data-scroll-css-progress
-            >
-              <div className="c-hero-home_inner -sticky">
-                <div className="c-hero-home_container container">
-                  <div className="c-hero-home_content">
-                    <div className="anim-first-hit -delay-2">
-                      <h1 className="c-hero-home_title">
-                        Pilah dari rumah.
-                        <br />
-                        Timbang jujur.
-                      </h1>
-                    </div>
-                    <div className="anim-first-hit -delay-1">
-                      <p className="c-hero-home_tagline">
-                        Catatan bank sampah kelurahan yang terbuka bagi warga dan pengurus
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Duplicate layer for 3D scroll depth */}
-              <div className="c-hero-home_inner" aria-hidden="true">
-                <div className="c-hero-home_container container">
-                  <div className="c-hero-home_content">
-                    <div className="sm:anim-first-hit -delay-2">
-                      <div className="c-hero-home_title">
-                        Pilah dari rumah.
-                        <br />
-                        Timbang jujur.
-                      </div>
-                    </div>
-                    <div className="sm:anim-first-hit -delay-1">
-                      <div className="c-hero-home_tagline">
-                        Catatan bank sampah kelurahan yang terbuka bagi warga dan pengurus
+          {/* 5. Main Content: 100% Pure MindMarket Layout & Scroll Animations */}
+          <main id="konten-utama">
+            <div className="transition-slide">
+              <div className="transition-inner">
+                {/* Hero: Sticky Scaling Green Stage */}
+                <div
+                  className="c-hero-home"
+                  id="beranda"
+                  data-scroll
+                  data-scroll-css-progress
+                >
+                  <div className="c-hero-home_inner -sticky">
+                    <div className="c-hero-home_container container">
+                      <div className="c-hero-home_content">
+                        <div className="anim-first-hit -delay-2">
+                          <h1 className="c-hero-home_title">
+                            Pilah dari rumah.
+                            <br />
+                            Timbang jujur.
+                          </h1>
+                        </div>
+                        <div className="anim-first-hit -delay-1">
+                          <p className="c-hero-home_tagline">
+                            Catatan bank sampah kelurahan yang terbuka bagi warga dan pengurus
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
+
+                  {/* Duplicate layer for 3D scroll depth */}
+                  <div className="c-hero-home_inner" aria-hidden="true">
+                    <div className="c-hero-home_container container">
+                      <div className="c-hero-home_content">
+                        <div className="sm:anim-first-hit -delay-2">
+                          <div className="c-hero-home_title">
+                            Pilah dari rumah.
+                            <br />
+                            Timbang jujur.
+                          </div>
+                        </div>
+                        <div className="sm:anim-first-hit -delay-1">
+                          <div className="c-hero-home_tagline">
+                            Catatan bank sampah kelurahan yang terbuka bagi warga dan pengurus
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
+
+                {/* Timeline River + 4 Animated Cards + 8 Characters + 21 Props */}
+                <MindMarketTimeline
+                  onOpenQuickDeposit={() => setQuickModalOpen(true)}
+                  onOpenWorkbench={openWorkbenchModal}
+                  motionPaused={motionPaused}
+                />
+
+                {/* Deluxe Callout (Green CTA with Pop-up Girl) */}
+                <MindMarketDeluxeCallout
+                  onOpenQuickDeposit={() => openWorkbenchModal('verifikasi')}
+                  motionPaused={motionPaused}
+                />
+
+                {/* Ribbon Showcase Banner (Parallax Audience + 3D Yellow Ribbon) */}
+                <MindMarketShowcaseRibbon />
+
+                {/* Numbers Stack (Sticky Left + 4 Tilted Metric Cards) */}
+                <MindMarketNumbersStack />
+
+                {/* Rounded Beige Section: Featured Bento Cards + Counter-Scrolling Rails */}
+                <div className="rounded-lg bg-beige-500">
+                  <MindMarketScopeCards onOpenWorkbench={openWorkbenchModal} />
+                  <MindMarketRails motionPaused={motionPaused} />
+                </div>
+
+                {/* Yellow Animated Wave Footer */}
+                <MindMarketFooter
+                  onOpenQuickDeposit={() => {
+                    setAuthInitialMode('register');
+                    setAuthViewOpen(true);
+                  }}
+                />
               </div>
             </div>
-
-            {/* Timeline River + 4 Animated Cards + 8 Characters + 21 Props */}
-            <MindMarketTimeline
-              onOpenQuickDeposit={() => setQuickModalOpen(true)}
-              onOpenWorkbench={openWorkbenchModal}
-              motionPaused={motionPaused}
-            />
-
-            {/* Deluxe Callout (Green CTA with Pop-up Girl) */}
-            <MindMarketDeluxeCallout
-              onOpenQuickDeposit={() => openWorkbenchModal('verifikasi')}
-              motionPaused={motionPaused}
-            />
-
-            {/* Ribbon Showcase Banner (Parallax Audience + 3D Yellow Ribbon) */}
-            <MindMarketShowcaseRibbon />
-
-            {/* Numbers Stack (Sticky Left + 4 Tilted Metric Cards) */}
-            <MindMarketNumbersStack />
-
-            {/* Rounded Beige Section: Featured Bento Cards + Counter-Scrolling Rails */}
-            <div className="rounded-lg bg-beige-500">
-              <MindMarketScopeCards onOpenWorkbench={openWorkbenchModal} />
-              <MindMarketRails motionPaused={motionPaused} />
-            </div>
-
-            {/* Yellow Animated Wave Footer */}
-            <MindMarketFooter
-              onOpenQuickDeposit={() => {
-                setAuthInitialMode('register');
-                setAuthViewOpen(true);
-              }}
-            />
-          </div>
-        </div>
-      </main>
+          </main>
         </>
       )}
 
@@ -437,9 +496,8 @@ const LandingPage = () => {
                     >
                       <span className="bk-stamp bk-stamp-white">PERMOHONAN REVISI KOR-2026-009</span>
                       <span
-                        className={`bk-stamp ${
-                          correctionStatus === 'DISETUJUI' ? 'bk-stamp-grass' : 'bk-stamp-white'
-                        }`}
+                        className={`bk-stamp ${correctionStatus === 'DISETUJUI' ? 'bk-stamp-grass' : 'bk-stamp-white'
+                          }`}
                       >
                         Status: {correctionStatus}
                       </span>
@@ -607,6 +665,27 @@ const LandingPage = () => {
                         ))}
                       </ul>
                     </div>
+                  </div>
+
+                  <div style={{ marginTop: 24, textAlign: 'right' }}>
+                    <button
+                      type="button"
+                      className="bk-btn-secondary"
+                      onClick={() => {
+                        setActiveRoleView(activeRole.id);
+                        window.location.hash = activeRole.id;
+                      }}
+                      style={{
+                        backgroundColor: '#1E201D',
+                        color: '#fff',
+                        borderColor: '#1E201D',
+                        padding: '12px 24px',
+                        fontSize: 15,
+                        fontWeight: 600,
+                      }}
+                    >
+                      🚀 Buka Antarmuka {activeRole.title} (Interaktif) →
+                    </button>
                   </div>
                 </div>
               </div>

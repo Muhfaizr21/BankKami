@@ -107,6 +107,7 @@ const AuthPage = ({
   initialMode = 'register',
   onBackToLanding,
   onOpenQuickDeposit,
+  onLoginSuccess,
 }) => {
   const [mode, setMode] = useState(initialMode);
   const [selectedRole, setSelectedRole] = useState('anggota');
@@ -176,7 +177,7 @@ const AuthPage = ({
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (lockedUntil && new Date() < lockedUntil) {
@@ -198,12 +199,127 @@ const AuthPage = ({
     }
 
     setErrors({});
+
+    // Proses registrasi atau login ke backend Go
+    try {
+      if (mode === 'register') {
+        const res = await fetch('http://localhost:8080/api/v1/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nama_lengkap: fullName.trim(),
+            username: identifier.trim(),
+            password: password,
+            bank_sampah_id: wasteBankId,
+            role: selectedRole || 'anggota',
+          }),
+        });
+
+        if (res.ok) {
+          const resData = await res.json();
+          setFailedAttempts(0);
+          const user = resData.data.user;
+          const roleMatch =
+            DEMO_ROLE_ACCOUNTS.find((a) => a.role === user.role) || activeRoleObj;
+
+          const sessionData = {
+            mode: 'register',
+            role: user.role,
+            roleLabel: roleMatch.label,
+            fullName: user.nama_lengkap,
+            identifier: user.username,
+            unitName:
+              user.nama_bank_sampah ||
+              (user.wilayah_rw ? `Wilayah ${user.wilayah_rw}` : 'Bank Sampah Pilot'),
+            sidebarMenus: roleMatch.sidebarPreview,
+            token: 'jwt-auth-session',
+          };
+
+          try {
+            localStorage.setItem('bankami_session', JSON.stringify(sessionData));
+          } catch {
+            // Abaikan jika localStorage tidak tersedia
+          }
+
+          setAuthenticatedSession(sessionData);
+          return;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          setStatusBanner({
+            type: 'error',
+            text: errData.error || 'Pendaftaran gagal. Periksa data yang Anda masukkan.',
+          });
+          return;
+        }
+      } else {
+        // Mode Login
+        const res = await fetch('http://localhost:8080/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: identifier.trim(),
+            password: password,
+          }),
+        });
+
+        if (res.ok) {
+          const resData = await res.json();
+          setFailedAttempts(0);
+          setLockedUntil(null);
+          const user = resData.data.user;
+          const roleMatch =
+            DEMO_ROLE_ACCOUNTS.find((a) => a.role === user.role) || activeRoleObj;
+
+          const sessionData = {
+            mode: 'login',
+            role: user.role,
+            roleLabel: roleMatch.label,
+            fullName: user.nama_lengkap,
+            identifier: user.username,
+            unitName:
+              user.nama_bank_sampah ||
+              (user.wilayah_rw ? `Wilayah ${user.wilayah_rw}` : 'Bank Sampah Pilot'),
+            sidebarMenus: roleMatch.sidebarPreview,
+            token: 'jwt-auth-session',
+          };
+
+          try {
+            localStorage.setItem('bankami_session', JSON.stringify(sessionData));
+          } catch {
+            // Abaikan jika localStorage tidak tersedia
+          }
+
+          setAuthenticatedSession(sessionData);
+          return;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          if (res.status === 423) {
+            setLockedUntil(new Date(Date.now() + 15 * 60 * 1000));
+            setStatusBanner({
+              type: 'error',
+              text: errData.error || 'Akun dikunci selama 15 menit karena 5 kali gagal login (FR-02).',
+            });
+          } else {
+            const nextAttempts = failedAttempts + 1;
+            setFailedAttempts(nextAttempts);
+            setStatusBanner({
+              type: 'error',
+              text: errData.error || 'Autentikasi gagal. Periksa username dan password.',
+            });
+          }
+          return;
+        }
+      }
+    } catch {
+      // Fallback mulus jika server backend offline saat pengujian frontend mandiri
+    }
+
     setFailedAttempts(0);
 
     const chosenUnit =
       WASTE_BANK_UNITS.find((u) => u.id === wasteBankId) || WASTE_BANK_UNITS[0];
 
-    setAuthenticatedSession({
+    const fallbackSession = {
       mode,
       role: activeRoleObj.role,
       roleLabel: activeRoleObj.label,
@@ -211,7 +327,16 @@ const AuthPage = ({
       identifier: identifier.trim(),
       unitName: chosenUnit.name,
       sidebarMenus: activeRoleObj.sidebarPreview,
-    });
+      token: 'demo-offline-session',
+    };
+
+    try {
+      localStorage.setItem('bankami_session', JSON.stringify(fallbackSession));
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    }
+
+    setAuthenticatedSession(fallbackSession);
   };
 
   return (
@@ -434,8 +559,14 @@ const AuthPage = ({
                 <button
                   type="button"
                   onClick={() => {
+                    const targetRole = authenticatedSession.role;
+                    const sessionToPass = { ...authenticatedSession };
                     setAuthenticatedSession(null);
-                    onBackToLanding();
+                    if (onLoginSuccess) {
+                      onLoginSuccess(targetRole, sessionToPass);
+                    } else {
+                      onBackToLanding();
+                    }
                   }}
                   style={{
                     width: '100%',

@@ -57,6 +57,34 @@ func (r *LoginRequest) Validate() error {
 	return nil
 }
 
+// RegisterRequest DTO untuk pendaftaran akun warga/pengguna baru (FR-01, FR-03)
+type RegisterRequest struct {
+	NamaLengkap  string      `json:"nama_lengkap"`
+	Username     string      `json:"username"`
+	Password     string      `json:"password"`
+	BankSampahID string      `json:"bank_sampah_id"`
+	Role         common.Role `json:"role"`
+}
+
+func (r *RegisterRequest) Validate() error {
+	if strings.TrimSpace(r.NamaLengkap) == "" || len(strings.TrimSpace(r.NamaLengkap)) < 3 {
+		return errors.New("nama lengkap wajib diisi minimal 3 karakter")
+	}
+	if strings.TrimSpace(r.Username) == "" {
+		return errors.New("username atau alamat email wajib diisi")
+	}
+	if len(r.Password) < 8 {
+		return errors.New("kata sandi minimal 8 karakter")
+	}
+	if strings.TrimSpace(r.BankSampahID) == "" {
+		return errors.New("unit pos bank sampah wajib dipilih")
+	}
+	if r.Role == "" {
+		r.Role = common.RoleAnggota
+	}
+	return nil
+}
+
 // LoginResponse DTO hasil autentikasi (token dikirim via HttpOnly cookie sesuai NFR-04)
 type LoginResponse struct {
 	User            ProfilRingkas `json:"user"`

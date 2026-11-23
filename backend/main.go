@@ -7,7 +7,9 @@ import (
 
 	"bankami/backend/internal/config"
 	"bankami/backend/internal/repository"
+	"bankami/backend/internal/service"
 	"bankami/backend/internal/view"
+	"bankami/backend/web/handler"
 )
 
 func main() {
@@ -34,10 +36,54 @@ func main() {
 		})
 	})
 
+	// Inisialisasi Auth & 4 Role Handlers (Anggota, Pengurus, Koordinator, Superadmin)
+	authSvc := service.NewAuthService()
+	authHdl := handler.NewAuthHandler(authSvc)
+
+	coordinatorSvc := service.NewCoordinatorService()
+	coordinatorHdl := handler.NewCoordinatorHandler(coordinatorSvc)
+
+	memberSvc := service.NewMemberService()
+	memberHdl := handler.NewMemberHandler(memberSvc)
+
+	staffSvc := service.NewStaffService()
+	staffHdl := handler.NewStaffHandler(staffSvc)
+
+	adminSvc := service.NewAdminService()
+	adminHdl := handler.NewAdminHandler(adminSvc)
+
+	// Rute Autentikasi & Akun Demo (FR-01 s/d FR-04)
+	mux.HandleFunc("/api/v1/auth/login", authHdl.Login())
+	mux.HandleFunc("/api/v1/auth/register", authHdl.Register())
+	mux.HandleFunc("/api/v1/auth/accounts", authHdl.GetDemoAccounts())
+
+	// Rute Koordinator RT/RW (FR-60 s/d FR-63)
+	mux.HandleFunc("/api/v1/coordinator/stats", coordinatorHdl.GetStats())
+	mux.HandleFunc("/api/v1/coordinator/waste-banks", coordinatorHdl.GetWasteBanks())
+	mux.HandleFunc("/api/v1/coordinator/analytics", coordinatorHdl.GetAnalytics())
+	mux.HandleFunc("/api/v1/coordinator/reports/export", coordinatorHdl.ExportReport())
+
+	// Rute Warga / Anggota (FR-10 s/d FR-15)
+	mux.HandleFunc("/api/v1/member/dashboard", memberHdl.GetDashboard())
+	mux.HandleFunc("/api/v1/member/deposits", memberHdl.CreateDeposit())
+
+	// Rute Pengurus Pos RW (FR-30 s/d FR-35, FR-41)
+	mux.HandleFunc("/api/v1/staff/queue", staffHdl.GetQueue())
+	mux.HandleFunc("/api/v1/staff/decision", staffHdl.ProcessDecision())
+	mux.HandleFunc("/api/v1/staff/corrections", staffHdl.GetCorrections())
+
+	// Rute Superadmin / Pengelola (FR-70 s/d FR-75)
+	mux.HandleFunc("/api/v1/admin/dashboard", adminHdl.GetDashboard())
+	mux.HandleFunc("/api/v1/admin/audit-logs", adminHdl.GetAuditLogs())
+	mux.HandleFunc("/api/v1/admin/ai-monitoring", adminHdl.GetAIMonitoring())
+	mux.HandleFunc("/api/v1/admin/settings", adminHdl.GetSystemConfig())
+
 	serverAddr := fmt.Sprintf(":%s", cfg.Port)
 	log.Printf("Server Bankami berjalan di http://localhost%s", serverAddr)
+	log.Printf("Health check: http://localhost%s/healthz", serverAddr)
 
 	if err := http.ListenAndServe(serverAddr, mux); err != nil {
 		log.Fatalf("Gagal menjalankan server: %v", err)
 	}
 }
+
