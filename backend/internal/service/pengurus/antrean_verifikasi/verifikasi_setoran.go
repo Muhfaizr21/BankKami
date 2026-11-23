@@ -148,5 +148,17 @@ func (s *verifikasiSetoranServiceImpl) ProsesKeputusanMejaTimbang(depositID stri
 	target.Version++
 	target.Notes = payload.Reason
 
+	// 7. Simpan permanen ke PostgreSQL Supabase (setoran, setoran_baris, mutasi_saldo, log_audit)
+	servicepengurus.PersistVerificationToSupabase(
+		depositID,
+		string(statusLabel),
+		finalCat,
+		beratFinal,
+		payload.SecondaryCategory,
+		payload.SecondaryWeightKg,
+		payload.Reason,
+		target.Version,
+	)
+
 	return &target, nil
 }

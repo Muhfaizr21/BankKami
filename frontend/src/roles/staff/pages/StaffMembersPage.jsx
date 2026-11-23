@@ -113,7 +113,7 @@ export const StaffMembersPage = ({
           <div className="flw-card-header">
             <h2 className="flw-card-title">Buku Induk Anggota Pos Bank Sampah RW 04 Melati</h2>
           </div>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="stf-table-wrap">
             <table className="stf-table">
               <thead>
                 <tr>

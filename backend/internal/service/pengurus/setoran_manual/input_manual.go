@@ -66,6 +66,18 @@ func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoran
 
 	s.store.Queue = append(s.store.Queue, queueItem)
 
+	// Simpan permanen ke PostgreSQL Supabase (tabel setoran & log_audit)
+	servicepengurus.PersistManualDepositToSupabase(
+		newID,
+		req.AnggotaID,
+		req.KategoriID,
+		req.BeratTimbanganKg,
+		req.JadwalSesi,
+		queueItem.Notes,
+		req.IdempotencyKey,
+		tanpaVerifikasiKedua,
+	)
+
 	return &modelmanual.SetoranManualResponse{
 		SetoranID:            newID,
 		KodeSetoran:          newID,

@@ -334,7 +334,7 @@ export const StaffOverviewPage = ({
               Lihat Semua Arsip ({historyList.length}) →
             </button>
           </div>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="stf-table-wrap">
             <table className="stf-table">
               <thead>
                 <tr>

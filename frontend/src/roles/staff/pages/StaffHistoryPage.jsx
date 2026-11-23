@@ -1,4 +1,42 @@
 import React from 'react';
+import { EnterpriseDropdown } from '../components/StaffVisuals';
+
+const HISTORY_CATEGORY_OPTIONS = [
+  {
+    value: 'ALL',
+    label: 'Semua Kategori Material',
+    dotColor: '#1f7a46',
+    badge: '4 Material',
+  },
+  {
+    value: 'Plastik PET (Bening)',
+    label: 'Plastik PET (Bening)',
+    code: 'PET-01',
+    codeBg: '#ecfdf5',
+    codeColor: '#047857',
+  },
+  {
+    value: 'Kertas & Kardus',
+    label: 'Kertas & Kardus',
+    code: 'PAP-02',
+    codeBg: '#eff6ff',
+    codeColor: '#1d4ed8',
+  },
+  {
+    value: 'Kaleng Logam / Aluminium',
+    label: 'Kaleng Logam / Aluminium',
+    code: 'MET-03',
+    codeBg: '#f5f3ff',
+    codeColor: '#6d28d9',
+  },
+  {
+    value: 'Kaca / Botol Beling',
+    label: 'Kaca / Botol Beling',
+    code: 'GLS-04',
+    codeBg: '#fffbeb',
+    codeColor: '#b45309',
+  },
+];
 
 /**
  * StaffHistoryPage - Halaman 4: Riwayat Setoran Pos (/staff/deposits/history)
@@ -93,7 +131,7 @@ export const StaffHistoryPage = ({
         </div>
       </div>
 
-      {/* Filter Bar Status & Kategori Material */}
+      {/* Filter Bar Status & Kategori Material (Enterprise Dropdown) */}
       <section className="flw-card" style={{ padding: '10px 16px' }}>
         <div className="flw-filter-bar">
           <div className="flw-filter-pills">
@@ -115,18 +153,14 @@ export const StaffHistoryPage = ({
             ))}
           </div>
 
-          <select
+          <EnterpriseDropdown
             value={historyCategoryFilter}
-            onChange={(e) => setHistoryCategoryFilter(e.target.value)}
-            className="stf-select"
-            style={{ width: 'auto', borderRadius: 9999, padding: '6px 14px', fontSize: 12 }}
-          >
-            <option value="ALL">Semua Kategori Material</option>
-            <option value="Plastik PET (Bening)">Plastik PET (Bening)</option>
-            <option value="Kertas & Kardus">Kertas & Kardus</option>
-            <option value="Kaleng Logam / Aluminium">Kaleng Logam / Aluminium</option>
-            <option value="Kaca / Botol Beling">Kaca / Botol Beling</option>
-          </select>
+            onChange={setHistoryCategoryFilter}
+            options={HISTORY_CATEGORY_OPTIONS}
+            headerLabel="Filter Kategori Material"
+            compact={true}
+            alignRight={true}
+          />
         </div>
       </section>
 
@@ -138,7 +172,7 @@ export const StaffHistoryPage = ({
               Unduh CSV Riwayat →
             </button>
           </div>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="stf-table-wrap">
             <table className="stf-table">
               <thead>
                 <tr>
@@ -185,6 +219,7 @@ export const StaffHistoryPage = ({
                             borderRadius: 9999,
                             backgroundColor: badge.bg,
                             color: badge.color,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {h.status}
@@ -222,21 +257,21 @@ export const StaffHistoryPage = ({
             </div>
 
             <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
                 <span style={{ color: '#5c6b61' }}>Anggota Penyetor:</span>
                 <strong>{activeHistoryDetail.member}</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
                 <span style={{ color: '#5c6b61' }}>Kategori Material:</span>
                 <strong>{activeHistoryDetail.category}</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
                 <span style={{ color: '#5c6b61' }}>Perbandingan Berat:</span>
                 <strong>
                   AI {activeHistoryDetail.estimatedKg} kg → Fisik {activeHistoryDetail.weightKg} kg
                 </strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
                 <span style={{ color: '#5c6b61' }}>Pengurus Verifikator:</span>
                 <strong>{activeHistoryDetail.verifier}</strong>
               </div>

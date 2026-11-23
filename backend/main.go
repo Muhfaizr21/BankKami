@@ -9,6 +9,7 @@ import (
 	ctrlpengurus "bankami/backend/internal/controller/pengurus"
 	"bankami/backend/internal/repository"
 	"bankami/backend/internal/service"
+	servicepengurus "bankami/backend/internal/service/pengurus"
 	"bankami/backend/internal/view"
 	"bankami/backend/web/handler"
 )
@@ -16,9 +17,13 @@ import (
 func main() {
 	cfg := config.LoadConfig()
 
-	// Inisialisasi koneksi database Supabase
-	if _, err := repository.InitDB(cfg.DatabaseURL); err != nil {
+	// Inisialisasi koneksi database Supabase & jalankan migrasi + seed idempotent
+	if db, err := repository.InitDB(cfg.DatabaseURL); err != nil {
 		log.Printf("[INFO] Database belum terkoneksi: %v", err)
+	} else {
+		_ = repository.RunMigrationFile(db, "migrations/001_init_bankami_schema.sql")
+		_ = repository.RunMigrationFile(db, "migrations/002_seed_demo_accounts.sql")
+		servicepengurus.GetDefaultStore().SyncFromSupabase()
 	}
 
 	mux := http.NewServeMux()
@@ -47,7 +52,7 @@ func main() {
 	memberSvc := service.NewMemberService()
 	memberHdl := handler.NewMemberHandler(memberSvc)
 
-	pengurusCtrl := ctrlpengurus.NewPengurusController(nil)
+	pengurusCtrl := ctrlpengurus.NewPengurusController(servicepengurus.GetDefaultStore())
 
 	adminSvc := service.NewAdminService()
 	adminHdl := handler.NewAdminHandler(adminSvc)
@@ -84,4 +89,3 @@ func main() {
 		log.Fatalf("Gagal menjalankan server: %v", err)
 	}
 }
-

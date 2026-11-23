@@ -56,5 +56,15 @@ func (s *pengajuanKoreksiServiceImpl) AjukanKoreksiBaru(req modelpengurus.Balanc
 	}
 
 	s.store.Corrections = append([]modelpengurus.BalanceCorrectionRequest{req}, s.store.Corrections...)
+
+	// Simpan permanen ke PostgreSQL Supabase (tabel koreksi_saldo & log_audit)
+	servicepengurus.PersistCorrectionToSupabase(
+		req.ID,
+		req.MemberCode,
+		req.DepositRef,
+		req.DeltaKg,
+		req.Reason,
+	)
+
 	return &req, nil
 }

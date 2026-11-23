@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 /**
- * StaffVisuals.jsx - Komponen Visual Operasional & AI Vision Studio Pengurus Pos RW
- * Menghadirkan pratinjau citra sampah, bounding box AI, komparasi pHash duplikat,
- * dan ikon SVG kustom berstandar enterprise.
+ * StaffVisuals.jsx - Komponen Visual Operasional, Enterprise Dropdown, Digital Scale Terminal,
+ * & AI Vision Studio untuk Pengurus Pos RW (Role 2).
  */
 
 export const QuickActionSvgIcon = ({ type }) => {
@@ -59,6 +58,332 @@ export const QuickActionSvgIcon = ({ type }) => {
         </svg>
       );
   }
+};
+
+/**
+ * MaterialCategoryIcon - Ikon Vektor Spesifik untuk 4 Kategori Material Sampah Terpilah
+ */
+export const MaterialCategoryIcon = ({ code, color = '#1f8a4c' }) => {
+  const c = (code || '').toUpperCase();
+  if (c.includes('PAP') || c.includes('KERTAS')) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+    );
+  }
+  if (c.includes('MET') || c.includes('KALENG')) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="12" cy="5" rx="7" ry="3" />
+        <path d="M5 5v14c0 1.66 3.13 3 7 3s7-1.34 7-3V5" />
+        <path d="M5 12c0 1.66 3.13 3 7 3s7-1.34 7-3" />
+      </svg>
+    );
+  }
+  if (c.includes('GLS') || c.includes('KACA')) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 2h4" />
+        <path d="M10 2v4.5L7 10.5V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.5l-3-4V2" />
+        <path d="M7 15h10" />
+      </svg>
+    );
+  }
+  // Default: PET-01 Plastik PET
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 2h6v3H9z" />
+      <path d="M8 8.5 9.5 5h5L16 8.5V20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2Z" />
+      <path d="M8 13h8" />
+      <path d="M8 17h8" />
+    </svg>
+  );
+};
+
+/**
+ * EnterpriseDropdown - Komponen Custom Select Dropdown Profesional pengganti native <select>
+ * Dilengkapi pencarian instan, avatar/badge warna, sublabel metadata, & keyboard/click-outside handler.
+ */
+export const EnterpriseDropdown = ({
+  value,
+  onChange,
+  options = [],
+  placeholder = 'Pilih opsi...',
+  searchable = false,
+  searchPlaceholder = 'Ketik untuk mencari...',
+  headerLabel = '',
+  compact = false,
+  alignRight = false,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const selectedOption =
+    options.find((opt) => opt.value === value) ||
+    options.find((opt) => String(opt.value).includes(String(value))) ||
+    options[0];
+
+  const filteredOptions = query.trim()
+    ? options.filter((opt) => {
+        const hay = `${opt.label || ''} ${opt.sublabel || ''} ${opt.badge || ''} ${opt.code || ''}`.toLowerCase();
+        return hay.includes(query.trim().toLowerCase());
+      })
+    : options;
+
+  const showSearch = searchable || options.length > 5;
+
+  return (
+    <div
+      ref={containerRef}
+      className={`stf-dd-wrap ${compact ? 'is-compact' : ''} ${isOpen ? 'is-open' : ''}`}
+    >
+      <button
+        type="button"
+        className={`stf-dd-trigger ${isOpen ? 'is-open' : ''} ${compact ? 'is-compact' : ''}`}
+        onClick={() => {
+          setIsOpen((prev) => !prev);
+          if (!isOpen) setQuery('');
+        }}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+      >
+        <div className="stf-dd-trigger-left">
+          {selectedOption?.avatarText && (
+            <span
+              className="stf-dd-avatar"
+              style={{ backgroundColor: selectedOption.avatarBg || '#1f7a46' }}
+            >
+              {selectedOption.avatarText}
+            </span>
+          )}
+          {selectedOption?.dotColor && !selectedOption?.avatarText && (
+            <span
+              className="stf-dd-dot"
+              style={{ backgroundColor: selectedOption.dotColor }}
+            />
+          )}
+          {selectedOption?.code && !selectedOption?.avatarText && (
+            <span
+              className="stf-dd-code"
+              style={{
+                backgroundColor: selectedOption.codeBg || '#eef8f1',
+                color: selectedOption.codeColor || '#1e5e36',
+              }}
+            >
+              {selectedOption.code}
+            </span>
+          )}
+          <div className="stf-dd-trigger-text">
+            <div className="stf-dd-trigger-label">
+              {selectedOption ? selectedOption.label : placeholder}
+            </div>
+            {selectedOption?.sublabel && !compact && (
+              <div className="stf-dd-trigger-sub">{selectedOption.sublabel}</div>
+            )}
+          </div>
+        </div>
+
+        <div className="stf-dd-trigger-right">
+          {selectedOption?.badge && (
+            <span
+              className="stf-dd-badge"
+              style={{
+                backgroundColor: selectedOption.badgeBg || '#eef8f1',
+                color: selectedOption.badgeColor || '#186337',
+              }}
+            >
+              {selectedOption.badge}
+            </span>
+          )}
+          <span className={`stf-dd-chevron ${isOpen ? 'is-open' : ''}`}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </span>
+        </div>
+      </button>
+
+      {isOpen && (
+        <div
+          className={`stf-dd-menu ${alignRight ? 'is-right' : ''}`}
+          role="listbox"
+        >
+          {headerLabel && <div className="stf-dd-header">{headerLabel}</div>}
+
+          {showSearch && (
+            <div className="stf-dd-search-box">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6d7e73" strokeWidth="2.3">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" x2="16.65" y1="21" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                className="stf-dd-search-input"
+                placeholder={searchPlaceholder}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                autoFocus
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="stf-dd-search-clear"
+                  onClick={() => setQuery('')}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="stf-dd-list">
+            {filteredOptions.length === 0 ? (
+              <div className="stf-dd-empty">Tidak ada data yang cocok dengan "{query}"</div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = selectedOption?.value === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`stf-dd-option ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setIsOpen(false);
+                    }}
+                  >
+                    <div className="stf-dd-option-left">
+                      {opt.avatarText && (
+                        <span
+                          className="stf-dd-avatar"
+                          style={{ backgroundColor: opt.avatarBg || '#1f7a46' }}
+                        >
+                          {opt.avatarText}
+                        </span>
+                      )}
+                      {opt.dotColor && !opt.avatarText && (
+                        <span
+                          className="stf-dd-dot"
+                          style={{ backgroundColor: opt.dotColor }}
+                        />
+                      )}
+                      {opt.code && !opt.avatarText && (
+                        <span
+                          className="stf-dd-code"
+                          style={{
+                            backgroundColor: opt.codeBg || '#eef8f1',
+                            color: opt.codeColor || '#1e5e36',
+                          }}
+                        >
+                          {opt.code}
+                        </span>
+                      )}
+                      <div className="stf-dd-option-text">
+                        <div className="stf-dd-option-label">{opt.label}</div>
+                        {opt.sublabel && (
+                          <div className="stf-dd-option-sub">{opt.sublabel}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="stf-dd-option-right">
+                      {opt.badge && (
+                        <span
+                          className="stf-dd-badge"
+                          style={{
+                            backgroundColor: opt.badgeBg || '#eef8f1',
+                            color: opt.badgeColor || '#186337',
+                          }}
+                        >
+                          {opt.badge}
+                        </span>
+                      )}
+                      {isSelected && (
+                        <span className="stf-dd-check">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * EnterpriseToggleSwitch - Kartu Switch Interaktif Pengganti Checkbox Standar
+ */
+export const EnterpriseToggleSwitch = ({
+  checked,
+  onChange,
+  title,
+  subtitle,
+  badgeText,
+  variant = 'green', // 'green' | 'danger'
+}) => {
+  const isDanger = variant === 'danger';
+  return (
+    <div
+      role="switch"
+      aria-checked={Boolean(checked)}
+      tabIndex={0}
+      onClick={() => onChange(!checked)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onChange(!checked);
+        }
+      }}
+      className={`stf-switch-card ${checked ? 'is-checked' : ''} ${isDanger ? 'is-danger' : ''}`}
+    >
+      <div className="stf-switch-left">
+        <div className={`stf-switch-track ${checked ? 'is-on' : ''} ${isDanger ? 'is-danger' : ''}`}>
+          <div className="stf-switch-thumb" />
+        </div>
+        <div>
+          <div className="stf-switch-title">{title}</div>
+          {subtitle && <div className="stf-switch-sub">{subtitle}</div>}
+        </div>
+      </div>
+      {badgeText && (
+        <span className={`stf-switch-badge ${checked ? 'is-on' : ''} ${isDanger ? 'is-danger' : ''}`}>
+          {badgeText}
+        </span>
+      )}
+    </div>
+  );
 };
 
 export const WasteIllustrationSvg = ({ category, isManual }) => {
@@ -146,7 +471,7 @@ export const DepositPhotoPreview = ({ item }) => {
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <span
             style={{
               fontSize: 10.5,
@@ -230,6 +555,7 @@ export const DepositPhotoPreview = ({ item }) => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
                 gap: 8,
                 fontSize: 11,
                 color: '#fecaca',

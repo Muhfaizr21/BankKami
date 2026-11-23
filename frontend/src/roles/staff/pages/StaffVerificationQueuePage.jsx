@@ -1,5 +1,63 @@
 import React from 'react';
-import { DepositPhotoPreview } from '../components/StaffVisuals';
+import {
+  DepositPhotoPreview,
+  EnterpriseDropdown,
+  EnterpriseToggleSwitch,
+} from '../components/StaffVisuals';
+
+const MATERIAL_OPTIONS = [
+  {
+    value: 'Plastik PET (Bening)',
+    label: 'Plastik PET (Bening)',
+    sublabel: 'Botol minuman transparan bersih tanpa tutup',
+    code: 'PET-01',
+    codeBg: '#ecfdf5',
+    codeColor: '#047857',
+    badge: 'Kategori 1',
+  },
+  {
+    value: 'Kertas & Kardus',
+    label: 'Kertas & Kardus',
+    sublabel: 'Kardus lipat kering, koran, & kertas HVS',
+    code: 'PAP-02',
+    codeBg: '#eff6ff',
+    codeColor: '#1d4ed8',
+    badge: 'Kategori 2',
+  },
+  {
+    value: 'Kaleng Logam / Aluminium',
+    label: 'Kaleng Logam / Aluminium',
+    sublabel: 'Kaleng minuman soda, susu, & wadah logam',
+    code: 'MET-03',
+    codeBg: '#f5f3ff',
+    codeColor: '#6d28d9',
+    badge: 'Kategori 3',
+  },
+  {
+    value: 'Kaca / Botol Beling',
+    label: 'Kaca / Botol Beling',
+    sublabel: 'Botol kaca sirup/kecap utuh & toples beling',
+    code: 'GLS-04',
+    codeBg: '#fffbeb',
+    codeColor: '#b45309',
+    badge: 'Kategori 4',
+  },
+];
+
+const QUICK_REASON_TEMPLATES = [
+  {
+    tag: 'Tara Kemasan',
+    text: 'Selisih tara kantong dan ikatan tali rafia 0.3 kg.',
+  },
+  {
+    tag: 'Koreksi Lembap',
+    text: 'Sebagian kardus lembap sehingga berat fisik dikoreksi.',
+  },
+  {
+    tag: 'Tolak Residu',
+    text: 'Sampah basah dan tercampur residu dapur (ditolak).',
+  },
+];
 
 /**
  * StaffVerificationQueuePage - Halaman 2: Antrean Verifikasi (/staff/queue)
@@ -38,6 +96,8 @@ export const StaffVerificationQueuePage = ({
   const currentKgNum = parseFloat(physicalWeight) || (activeItem ? activeItem.estimatedWeightKg : 0);
   const diffFromAI = activeItem ? parseFloat((currentKgNum - activeItem.estimatedWeightKg).toFixed(1)) : 0;
   const isConfirmLocked = activeItem?.isDuplicate && !physicalInspected;
+  const reasonLen = reasonText.trim().length;
+  const reasonPct = Math.min(100, Math.round((reasonLen / 10) * 100));
 
   return (
     <div className="stf-page">
@@ -160,7 +220,7 @@ export const StaffVerificationQueuePage = ({
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: '#4c5d52', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: '#4c5d52', fontWeight: 600, flexWrap: 'wrap' }}>
             <span style={{ padding: '3px 8px', borderRadius: 6, backgroundColor: '#eef8f1', color: '#1e5e36', fontWeight: 700 }}>
               OCC Guard Aktif
             </span>
@@ -182,6 +242,7 @@ export const StaffVerificationQueuePage = ({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: 10,
           }}
         >
           <span>{errorMsg}</span>
@@ -258,7 +319,7 @@ export const StaffVerificationQueuePage = ({
                   >
                     <div className={accentClass} />
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                         <strong style={{ fontSize: 13.5, color: '#142018' }}>{item.id}</strong>
                         <span
@@ -296,11 +357,11 @@ export const StaffVerificationQueuePage = ({
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: '#1b2a20' }}>
                         {item.memberName} <span style={{ color: '#617267', fontWeight: 600 }}>({item.memberCode})</span>
                       </div>
-                      <span style={{ fontSize: 11, color: '#68786e', fontWeight: 600 }}>{item.submittedAt}</span>
+                      <span style={{ fontSize: 11, color: '#68786e', fontWeight: 600, whiteSpace: 'nowrap' }}>{item.submittedAt}</span>
                     </div>
 
                     <div
@@ -310,6 +371,8 @@ export const StaffVerificationQueuePage = ({
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 8,
                         fontSize: 11.5,
                         color: '#46574c',
                       }}
@@ -341,7 +404,7 @@ export const StaffVerificationQueuePage = ({
             <section className="flw-card">
               <div className="flw-card-header" style={{ marginBottom: 12 }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                     <h2 className="flw-card-title" style={{ fontSize: 15 }}>
                       Workbench Verifikasi: {activeItem.id}
                     </h2>
@@ -378,33 +441,21 @@ export const StaffVerificationQueuePage = ({
                   fontSize: 11.5,
                   fontWeight: 600,
                   marginBottom: 12,
+                  display: 'grid',
+                  gap: 9,
                 }}
               >
                 <div>{activeItem.warningDetail}</div>
 
                 {activeItem.isDuplicate && (
-                  <label
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      marginTop: 8,
-                      paddingTop: 8,
-                      borderTop: '1px solid rgba(185, 28, 28, 0.16)',
-                      cursor: 'pointer',
-                      fontWeight: 700,
-                      color: '#7f1d1d',
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(physicalInspected)}
-                      onChange={(e) => setPhysicalInspected && setPhysicalInspected(e.target.checked)}
-                    />
-                    <span>
-                      Saya telah memeriksa fisik barang di meja timbang (Buka kunci tombol Konfirmasi - FR-35)
-                    </span>
-                  </label>
+                  <EnterpriseToggleSwitch
+                    checked={Boolean(physicalInspected)}
+                    onChange={(val) => setPhysicalInspected && setPhysicalInspected(val)}
+                    title="Pemeriksaan Fisik Meja Timbang Selesai (FR-35)"
+                    subtitle="Buka kunci tombol Konfirmasi setelah memastikan barang fisik warga benar-benar baru"
+                    badgeText={physicalInspected ? '✓ Kunci Terbuka' : '🔒 Terkunci'}
+                    variant="danger"
+                  />
                 )}
               </div>
 
@@ -413,23 +464,19 @@ export const StaffVerificationQueuePage = ({
                 <div>
                   <label className="stf-field-label">
                     <span>Kategori Material Aktual</span>
-                    <span style={{ fontSize: 10.5, color: '#617267', fontWeight: 600 }}>FR-32</span>
+                    <span style={{ fontSize: 10.5, color: '#617267', fontWeight: 700 }}>FR-32</span>
                   </label>
-                  <select
-                    className="stf-select"
+                  <EnterpriseDropdown
                     value={physicalCategory}
-                    onChange={(e) => setPhysicalCategory(e.target.value)}
-                  >
-                    <option value="Plastik PET (Bening)">Plastik PET (Bening)</option>
-                    <option value="Kertas & Kardus">Kertas & Kardus</option>
-                    <option value="Kaleng Logam / Aluminium">Kaleng Logam / Aluminium</option>
-                    <option value="Kaca / Botol Beling">Kaca / Botol Beling</option>
-                  </select>
+                    onChange={setPhysicalCategory}
+                    options={MATERIAL_OPTIONS}
+                    headerLabel="Katalog Material Bank Sampah"
+                  />
                 </div>
 
                 <div>
                   <label className="stf-field-label">
-                    <span>Berat Timbangan Fisik (kg)</span>
+                    <span>Berat Timbangan Fisik</span>
                     <span
                       style={{
                         fontSize: 10.5,
@@ -453,14 +500,17 @@ export const StaffVerificationQueuePage = ({
                     >
                       −
                     </button>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      className="stf-scale-readout"
-                      value={physicalWeight}
-                      onChange={(e) => setPhysicalWeight(e.target.value)}
-                    />
+                    <div className="stf-scale-readout-wrap">
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        className="stf-scale-readout"
+                        value={physicalWeight}
+                        onChange={(e) => setPhysicalWeight(e.target.value)}
+                      />
+                      <span className="stf-scale-unit">kg</span>
+                    </div>
                     <button
                       type="button"
                       className="stf-scale-btn"
@@ -477,59 +527,47 @@ export const StaffVerificationQueuePage = ({
 
               {/* Opsi Pecah Baris Material Campur */}
               <div style={{ marginBottom: 12 }}>
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    color: '#1e5e36',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={splitMixedMaterial}
-                    onChange={(e) => setSplitMixedMaterial(e.target.checked)}
-                  />
-                  <span>Pecah baris material campur (Multi-item setoran_baris)</span>
-                </label>
+                <EnterpriseToggleSwitch
+                  checked={splitMixedMaterial}
+                  onChange={setSplitMixedMaterial}
+                  title="Pecah Baris Material Campur (Multi-item setoran_baris)"
+                  subtitle="Aktifkan jika satu kantong setoran warga berisi lebih dari satu jenis material terpilah"
+                  badgeText={splitMixedMaterial ? '2 Baris Aktif' : '1 Baris'}
+                />
 
                 {splitMixedMaterial && (
                   <div
                     className="flw-form-row-2"
                     style={{
-                      marginTop: 8,
+                      marginTop: 9,
                       padding: 12,
                       borderRadius: 12,
-                      backgroundColor: '#f5f9f6',
-                      border: '1px solid #d9e6dd',
+                      backgroundColor: '#f4f9f6',
+                      border: '1px solid #d5e5db',
                     }}
                   >
                     <div>
                       <label className="stf-field-label">Material Baris ke-2:</label>
-                      <select
-                        className="stf-select"
+                      <EnterpriseDropdown
                         value={secondaryCategory}
-                        onChange={(e) => setSecondaryCategory(e.target.value)}
-                      >
-                        <option value="Plastik PET (Bening)">Plastik PET (Bening)</option>
-                        <option value="Kertas & Kardus">Kertas & Kardus</option>
-                        <option value="Kaleng Logam / Aluminium">Kaleng Logam / Aluminium</option>
-                        <option value="Kaca / Botol Beling">Kaca / Botol Beling</option>
-                      </select>
+                        onChange={setSecondaryCategory}
+                        options={MATERIAL_OPTIONS}
+                        headerLabel="Pilih Material Tambahan"
+                      />
                     </div>
                     <div>
-                      <label className="stf-field-label">Berat Fisik Baris ke-2 (kg):</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0.1"
-                        className="stf-input"
-                        value={secondaryWeight}
-                        onChange={(e) => setSecondaryWeight(e.target.value)}
-                      />
+                      <label className="stf-field-label">Berat Fisik Baris ke-2:</label>
+                      <div className="stf-scale-readout-wrap">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0.1"
+                          className="stf-scale-readout"
+                          value={secondaryWeight}
+                          onChange={(e) => setSecondaryWeight(e.target.value)}
+                        />
+                        <span className="stf-scale-unit">kg</span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -543,13 +581,13 @@ export const StaffVerificationQueuePage = ({
                     style={{
                       fontSize: 10.5,
                       fontWeight: 800,
-                      padding: '1px 7px',
+                      padding: '2px 8px',
                       borderRadius: 999,
-                      backgroundColor: reasonText.trim().length >= 10 ? '#dcfce7' : '#fef3c7',
-                      color: reasonText.trim().length >= 10 ? '#15803d' : '#b45309',
+                      backgroundColor: reasonLen >= 10 ? '#dcfce7' : '#fef3c7',
+                      color: reasonLen >= 10 ? '#15803d' : '#b45309',
                     }}
                   >
-                    {reasonText.trim().length} / 10 karakter
+                    {reasonLen} / 10 karakter
                   </span>
                 </div>
                 <textarea
@@ -559,22 +597,32 @@ export const StaffVerificationQueuePage = ({
                   onChange={(e) => setReasonText(e.target.value)}
                   placeholder="Tulis alasan koreksi berat/kategori atau alasan penolakan setoran..."
                 />
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-                  {[
-                    'Selisih tara kantong dan ikatan tali rafia 0.3 kg.',
-                    'Sebagian kardus lembap sehingga berat fisik dikoreksi.',
-                    'Sampah basah dan tercampur residu dapur (ditolak).',
-                  ].map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setReasonText(preset)}
-                      className="stf-ghost-btn"
-                      style={{ fontSize: 10.5, padding: '3px 9px' }}
-                    >
-                      + "{preset.slice(0, 30)}..."
-                    </button>
-                  ))}
+                {/* Bar Indikator Kelengkapan Alasan FR-32 */}
+                <div style={{ height: 4, borderRadius: 999, backgroundColor: '#e6efe9', overflow: 'hidden', marginTop: 5 }}>
+                  <div
+                    style={{
+                      width: `${reasonPct}%`,
+                      height: '100%',
+                      backgroundColor: reasonLen >= 10 ? '#16a34a' : '#f59e0b',
+                      transition: 'width 150ms ease',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 7 }}>
+                  {QUICK_REASON_TEMPLATES.map((tpl) => {
+                    const isPicked = reasonText === tpl.text;
+                    return (
+                      <button
+                        key={tpl.tag}
+                        type="button"
+                        onClick={() => setReasonText(tpl.text)}
+                        className={`stf-ghost-btn ${isPicked ? 'is-active' : ''}`}
+                        style={{ fontSize: 11, padding: '4px 10px' }}
+                      >
+                        <strong style={{ color: '#186037' }}>[{tpl.tag}]</strong> {tpl.text}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -585,7 +633,7 @@ export const StaffVerificationQueuePage = ({
                   disabled={isConfirmLocked}
                   onClick={() => handleDecision('KONFIRMASI')}
                   className="stf-act-btn is-confirm"
-                  title={isConfirmLocked ? 'Centang pemeriksaan fisik terlebih dahulu (FR-35)' : 'Setujui setoran'}
+                  title={isConfirmLocked ? 'Aktifkan switch pemeriksaan fisik terlebih dahulu (FR-35)' : 'Setujui setoran'}
                 >
                   <div>
                     <div style={{ fontSize: 12.5, fontWeight: 800 }}>1. Konfirmasi Setoran</div>

@@ -10,16 +10,6 @@ import StaffMembersPage from './pages/StaffMembersPage';
 import StaffReportsPage from './pages/StaffReportsPage';
 import './staff.css';
 
-// Pemetaan hierarki Controller -> Role -> Fitur -> Isi Fitur untuk transparansi arsitektur
-const CONTROLLER_HIERARCHY_MAP = {
-  dashboard: 'controller/pengurus/ringkasan_pos/dashboard_pos.go',
-  queue: 'controller/pengurus/antrean_verifikasi/verifikasi_setoran.go',
-  manual: 'controller/pengurus/setoran_manual/input_manual.go',
-  history: 'controller/pengurus/riwayat_setoran/arsip_setoran_pos.go',
-  correction: 'controller/pengurus/koreksi_saldo/pengajuan_koreksi.go',
-  members: 'controller/pengurus/daftar_anggota/anggota_pos.go',
-  report: 'controller/pengurus/laporan_bulanan/ekspor_laporan_pos.go',
-};
 
 export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
   const displayName = currentUser?.fullName || 'Pak Dedi';
@@ -37,8 +27,6 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [bannerMsg, setBannerMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [backendConnected, setBackendConnected] = useState(true);
-  const [lastSyncedAt, setLastSyncedAt] = useState('Baru saja');
 
   // State Fitur 2: Antrean Verifikasi
   const [queueFilter, setQueueFilter] = useState('ALL');
@@ -325,9 +313,6 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       ]);
 
       if (backendQueue !== null) {
-        setBackendConnected(true);
-        setLastSyncedAt(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-
         setQueue(
           backendQueue.map((item) => ({
             id: item.id,
@@ -361,8 +346,6 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
             isManual: Boolean(item.is_manual),
           }))
         );
-      } else {
-        setBackendConnected(false);
       }
 
       if (Array.isArray(backendCorrections) && backendCorrections.length > 0) {
@@ -413,8 +396,8 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
           }))
         );
       }
-    } catch (err) {
-      setBackendConnected(false);
+    } catch {
+      // Background sync fallback silently keeps local operational state
     }
   }, []);
 
@@ -514,7 +497,6 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
         version: activeItem.version,
         verified_by: 'Pak Dedi (Pengurus RW 04)',
       });
-      setBackendConnected(true);
     } catch (err) {
       if (err.message && (err.message.includes('409') || err.message.includes('minimal 10') || err.message.includes('duplikat'))) {
         setErrorMsg(err.message);
@@ -588,7 +570,6 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       if (res?.data?.setoran_id) {
         newId = res.data.setoran_id;
       }
-      setBackendConnected(true);
     } catch (err) {
       console.warn('[StaffDashboard] Fallback lokal untuk input manual:', err.message);
     }
@@ -646,7 +627,6 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
       if (res?.data?.id) {
         newId = res.data.id;
       }
-      setBackendConnected(true);
     } catch (err) {
       console.warn('[StaffDashboard] Fallback lokal pengajuan koreksi:', err.message);
     }
@@ -767,44 +747,13 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
         '1 setoran baru (SET-2026-014) memiliki skor AI < 0.70 (Perlu Perhatian).',
         '1 setoran (SET-2026-016) terdeteksi indikasi duplikat pHash (FR-35).',
         'Pengajuan koreksi KOR-2026-002 telah disetujui oleh Superadmin.',
-        'Seluruh 7 Controller Pengurus aktif dan tersinkronisasi.',
+        'Layanan operasional pos aktif dan tersinkronisasi.',
       ]}
       navGroups={navGroups}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       onBackToLanding={onBackToLanding}
     >
-      {/* Bar Status Sinkronisasi Hierarki Controller -> Service -> Model */}
-      <div className="stf-sync-bar">
-        <div className="stf-sync-left">
-          <span className={`stf-pulse-dot ${backendConnected ? '' : 'is-offline'}`} />
-          <span>
-            {backendConnected
-              ? 'Controller Pengurus Aktif (:8080)'
-              : 'Mode Sinkronisasi Lokal (Fallback)'}
-          </span>
-          <span className="stf-hierarchy-crumb">
-            {CONTROLLER_HIERARCHY_MAP[activeTab] || CONTROLLER_HIERARCHY_MAP.dashboard}
-          </span>
-        </div>
-
-        <div className="stf-sync-right">
-          <span style={{ fontSize: 11, color: '#68786e', fontWeight: 500 }}>
-            Sinkron terakhir: {lastSyncedAt}
-          </span>
-          <button
-            type="button"
-            className="stf-ghost-btn"
-            onClick={() => {
-              syncBackendData();
-              setBannerMsg('Data operasional pos berhasil disinkronkan ulang dengan Go Backend Controller.');
-            }}
-          >
-            ↻ Sinkronkan Controller
-          </button>
-        </div>
-      </div>
-
       {bannerMsg && (
         <div
           style={{

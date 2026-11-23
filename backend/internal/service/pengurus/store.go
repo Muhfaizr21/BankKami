@@ -33,10 +33,11 @@ func GetDefaultStore() *PosStore {
 	return defaultStore
 }
 
-// NewPosStore menginisialisasi PosStore baru dengan data awal Pos RW 04 Melati
+// NewPosStore menginisialisasi PosStore baru dengan data awal Pos RW 04 Melati & sinkronisasi Supabase
 func NewPosStore() *PosStore {
 	s := &PosStore{}
 	s.ResetSeedData()
+	s.SyncFromSupabase()
 	return s
 }
 

@@ -1,4 +1,15 @@
 import React from 'react';
+import { EnterpriseDropdown } from '../components/StaffVisuals';
+
+const REPORT_MONTH_OPTIONS = [
+  { value: 'November', label: 'November', code: 'BLN-11', badge: 'Periode Aktif' },
+  { value: 'Oktober', label: 'Oktober', code: 'BLN-10', badge: 'Arsip Final' },
+  { value: 'September', label: 'September', code: 'BLN-09', badge: 'Arsip Final' },
+];
+
+const REPORT_YEAR_OPTIONS = [
+  { value: '2026', label: 'Tahun 2026', dotColor: '#1f7a46', badge: 'Pilot V1' },
+];
 
 /**
  * StaffReportsPage - Halaman 7: Laporan Bulanan CSV / PDF (/staff/reports)
@@ -21,7 +32,7 @@ export const StaffReportsPage = ({
   return (
     <div className="stf-page">
       <section className="flw-hero-card">
-        <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px' }}>
+        <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px', overflow: 'visible' }}>
           <div>
             <div className="flw-hero-hello">Pelaporan Operasional & Pembukuan Pos • FR-80</div>
             <div className="flw-hero-name" style={{ fontSize: 20 }}>
@@ -32,25 +43,23 @@ export const StaffReportsPage = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 8 }}>
-            <select
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <EnterpriseDropdown
               value={reportMonth}
-              onChange={(e) => setReportMonth(e.target.value)}
-              className="stf-select"
-              style={{ width: 'auto', padding: '7px 12px' }}
-            >
-              <option value="November">November</option>
-              <option value="Oktober">Oktober</option>
-              <option value="September">September</option>
-            </select>
-            <select
+              onChange={setReportMonth}
+              options={REPORT_MONTH_OPTIONS}
+              headerLabel="Pilih Bulan Laporan"
+              compact={true}
+              alignRight={true}
+            />
+            <EnterpriseDropdown
               value={reportYear}
-              onChange={(e) => setReportYear(e.target.value)}
-              className="stf-select"
-              style={{ width: 'auto', padding: '7px 12px' }}
-            >
-              <option value="2026">2026</option>
-            </select>
+              onChange={setReportYear}
+              options={REPORT_YEAR_OPTIONS}
+              headerLabel="Pilih Tahun"
+              compact={true}
+              alignRight={true}
+            />
           </div>
         </div>
       </section>
@@ -63,7 +72,7 @@ export const StaffReportsPage = ({
             <span style={{ fontSize: 11.5, fontWeight: 700, color: '#15803d' }}>Total: 612.4 kg</span>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div className="stf-table-wrap">
             <table className="stf-table">
               <thead>
                 <tr>
@@ -110,19 +119,19 @@ export const StaffReportsPage = ({
           </div>
 
           <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Unit Bank Sampah:</span>
               <strong>Pos Bank Sampah RW 04 Melati</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Periode Rekapitulasi:</span>
               <strong>{reportMonth} {reportYear}</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Petugas Verifikator Pos:</span>
               <strong>Pak Dedi (Pengurus RW 04)</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#eef9f2', border: '1px solid #cce8d6' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#eef9f2', border: '1px solid #cce8d6' }}>
               <span style={{ color: '#194d2e', fontWeight: 700 }}>Status Rekonsiliasi Ledger:</span>
               <strong style={{ color: '#15803d' }}>✓ 100% Sinkron mutasi_saldo</strong>
             </div>

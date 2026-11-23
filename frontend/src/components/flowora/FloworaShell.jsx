@@ -1,4 +1,4 @@
-  import React, { useState } from 'react';
+import React, { useState } from 'react';
 import './flowora.css';
 import { SproutLogoIcon, NavIcon, AvatarCircle } from './FloworaIcons';
 
@@ -9,6 +9,7 @@ import { SproutLogoIcon, NavIcon, AvatarCircle } from './FloworaIcons';
  * - Notifikasi Dalam Aplikasi (Lingkup 5.1)
  * - Profil & Keamanan Akun / Ganti Password (FR-04)
  * - Keluar / Logout (NFR-04)
+ * - Responsif penuh untuk Desktop, Tablet, dan Mobile (Drawer + Quick Pill Strip)
  */
 export const FloworaShell = ({
   unitLabel = 'Pos Bank Sampah RW 04 Melati',
@@ -29,6 +30,7 @@ export const FloworaShell = ({
 }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [oldPass, setOldPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [passMsg, setPassMsg] = useState('');
@@ -44,31 +46,51 @@ export const FloworaShell = ({
     setNewPass('');
   };
 
+  const allNavItems = navGroups.reduce((acc, grp) => [...acc, ...(grp.items || [])], []);
+
+  const handleTabClick = (id) => {
+    if (onSelectTab) onSelectTab(id);
+    setMobileMenuOpen(false);
+  };
+
   return (
     <div className="flw-stage">
       <div className="flw-app-frame">
         {/* 1. TOPBAR (FITUR.md Bab 1) */}
         <header className="flw-topbar">
-          {/* Brand Logo & Unit Aktif */}
-          <div className="flw-brand">
-            <SproutLogoIcon />
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="flw-brand-title">Bankami</span>
-                <span
-                  style={{
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 9999,
-                    backgroundColor: '#e3f3e8',
-                    color: '#1e6b3a',
-                  }}
-                >
-                  {userRoleBadge}
-                </span>
+          <div className="flw-topbar-left">
+            {/* Mobile Drawer Trigger */}
+            <button
+              type="button"
+              className="flw-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Buka Menu Navigasi"
+              title="Menu Navigasi"
+            >
+              {mobileMenuOpen ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="18" x2="15" y2="18" />
+                </svg>
+              )}
+            </button>
+
+            {/* Brand Logo & Unit Aktif */}
+            <div className="flw-brand">
+              <SproutLogoIcon />
+              <div className="flw-brand-text">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <span className="flw-brand-title">Bankami</span>
+                  <span className="flw-role-pill">{userRoleBadge}</span>
+                </div>
+                <div className="flw-brand-sub">{unitLabel}</div>
               </div>
-              <div className="flw-brand-sub">{unitLabel}</div>
             </div>
           </div>
 
@@ -109,26 +131,22 @@ export const FloworaShell = ({
               </button>
 
               {notifOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: 42,
-                    width: 290,
-                    backgroundColor: '#ffffff',
-                    borderRadius: 16,
-                    border: '1px solid #e3ece6',
-                    boxShadow: '0 14px 34px rgba(15, 38, 22, 0.14)',
-                    padding: 14,
-                    zIndex: 80,
-                  }}
-                >
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#18241c', marginBottom: 8 }}>
-                    Notifikasi Sistem ({notifCount})
+                <div className="flw-notif-popover">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 800, color: '#18241c' }}>
+                      Notifikasi Sistem ({notifCount})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      style={{ border: 'none', background: 'none', fontSize: 12, color: '#6b7a70', cursor: 'pointer', fontWeight: 700 }}
+                    >
+                      ✕
+                    </button>
                   </div>
                   <div style={{ display: 'grid', gap: 7, fontSize: 11.5, color: '#4a5950' }}>
                     {notifications.map((n, idx) => (
-                      <div key={idx} style={{ padding: '8px 10px', borderRadius: 10, backgroundColor: '#f5f9f6', lineHeight: 1.4 }}>
+                      <div key={idx} style={{ padding: '9px 11px', borderRadius: 10, backgroundColor: '#f4f9f6', border: '1px solid #e3efe7', lineHeight: 1.4 }}>
                         {n}
                       </div>
                     ))}
@@ -157,11 +175,9 @@ export const FloworaShell = ({
             {/* User Profile Pill */}
             <div className="flw-profile-trigger" onClick={() => setPasswordModalOpen(true)}>
               <AvatarCircle initials={userInitials} bg={userAvatarBg} size={30} />
-              <div style={{ textAlign: 'left', paddingRight: 4 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#16221a', lineHeight: 1.15 }}>
-                  {userName}
-                </div>
-                <div style={{ fontSize: 10, color: '#6b7a70', fontWeight: 500 }}>
+              <div className="flw-profile-text">
+                <div className="flw-profile-name">{userName}</div>
+                <div className="flw-profile-meta">
                   {userRoleBadge} • {unitLabel}
                 </div>
               </div>
@@ -172,47 +188,139 @@ export const FloworaShell = ({
               <button
                 type="button"
                 onClick={onBackToLanding}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 9999,
-                  border: '1px solid #d7e2da',
-                  backgroundColor: '#ffffff',
-                  color: '#2c3a31',
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
+                className="flw-logout-btn"
                 title="Keluar Sesi (NFR-04)"
               >
-                <span>Keluar</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" x2="9" y1="12" y2="12" />
+                </svg>
+                <span className="flw-logout-label">Keluar</span>
               </button>
             )}
           </div>
         </header>
 
-        {/* 2. BODY: SIDEBAR SESUAI FITUR.MD + MAIN WORKSPACE */}
+        {/* MOBILE / TABLET HORIZONTAL QUICK NAVIGATION STRIP (Hanya tampil di <= 960px) */}
+        <div className="flw-mobile-strip">
+          <div className="flw-mobile-strip-track">
+            {allNavItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleTabClick(item.id)}
+                  className={`flw-mobile-tab ${isActive ? 'is-active' : ''}`}
+                >
+                  <NavIcon name={item.iconName || 'home'} />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span className="flw-nav-badge">{item.badge}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* MOBILE SLIDE-OVER DRAWER (Saat tombol hamburger diklik di layar kecil) */}
+        {mobileMenuOpen && (
+          <div className="flw-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
+            <aside className="flw-drawer-panel" onClick={(e) => e.stopPropagation()}>
+              <div className="flw-drawer-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <AvatarCircle initials={userInitials} bg={userAvatarBg} size={36} />
+                  <div>
+                    <div style={{ fontSize: 13.5, fontWeight: 800, color: '#142018' }}>{userName}</div>
+                    <div style={{ fontSize: 11, color: '#5c6b61', fontWeight: 600 }}>{userRoleBadge} • {unitLabel}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="flw-icon-btn"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Tutup Menu"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="flw-sidebar-groups">
+                {navGroups.map((grp, gIdx) => (
+                  <div key={gIdx} className="flw-sidebar-group">
+                    {grp.title && <div className="flw-sidebar-group-title">{grp.title}</div>}
+                    <nav className="flw-nav" aria-label={grp.title || 'Menu Navigasi'}>
+                      {grp.items.map((item) => {
+                        const isActive = activeTab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => handleTabClick(item.id)}
+                            className={`flw-nav-btn ${isActive ? 'is-active' : ''}`}
+                          >
+                            <span className="flw-nav-btn-left">
+                              <NavIcon name={item.iconName || 'home'} />
+                              <span>{item.label}</span>
+                            </span>
+                            {item.badge !== undefined && (
+                              <span className="flw-nav-badge">{item.badge}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </nav>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flw-sidebar-footer">
+                <div className="flw-sidebar-group-title">Akun & Keamanan</div>
+                <button
+                  type="button"
+                  className="flw-nav-btn"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setPassMsg('');
+                    setPasswordModalOpen(true);
+                  }}
+                >
+                  <span className="flw-nav-btn-left">
+                    <NavIcon name="settings" />
+                    <span>Ganti Password</span>
+                  </span>
+                </button>
+                {onBackToLanding && (
+                  <button
+                    type="button"
+                    className="flw-nav-btn"
+                    onClick={onBackToLanding}
+                    style={{ color: '#b91c1c' }}
+                  >
+                    <span className="flw-nav-btn-left">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" x2="9" y1="12" y2="12" />
+                      </svg>
+                      <span>Keluar (Logout)</span>
+                    </span>
+                  </button>
+                )}
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {/* 2. BODY: DESKTOP SIDEBAR + MAIN WORKSPACE */}
         <div className="flw-body">
           <aside className="flw-sidebar" data-lenis-prevent="true">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="flw-sidebar-groups">
               {navGroups.map((grp, gIdx) => (
-                <div key={gIdx}>
-                  {grp.title && (
-                    <div
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: '#7a8a80',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        padding: '0 10px 5px',
-                      }}
-                    >
-                      {grp.title}
-                    </div>
-                  )}
+                <div key={gIdx} className="flw-sidebar-group">
+                  {grp.title && <div className="flw-sidebar-group-title">{grp.title}</div>}
                   <nav className="flw-nav" aria-label={grp.title || 'Menu Navigasi'}>
                     {grp.items.map((item) => {
                       const isActive = activeTab === item.id;
@@ -220,7 +328,7 @@ export const FloworaShell = ({
                         <button
                           key={item.id}
                           type="button"
-                          onClick={() => onSelectTab(item.id)}
+                          onClick={() => handleTabClick(item.id)}
                           className={`flw-nav-btn ${isActive ? 'is-active' : ''}`}
                         >
                           <span className="flw-nav-btn-left">
@@ -241,19 +349,8 @@ export const FloworaShell = ({
             </div>
 
             {/* Footer Sidebar: Akun & Keamanan (FITUR.md Bab 1: FR-04 & NFR-04) */}
-            <div style={{ borderTop: '1px solid #e8efea', paddingTop: 10, display: 'grid', gap: 4 }}>
-              <div
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: '#7a8a80',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  padding: '0 10px 2px',
-                }}
-              >
-                Akun & Keamanan
-              </div>
+            <div className="flw-sidebar-footer">
+              <div className="flw-sidebar-group-title">Akun & Keamanan</div>
               <button
                 type="button"
                 className="flw-nav-btn"
