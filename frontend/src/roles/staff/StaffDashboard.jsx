@@ -785,6 +785,7 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
           queue={queue}
           historyList={historyList}
           corrections={corrections}
+          membersList={membersList}
           setActiveTab={setActiveTab}
           setQueueFilter={setQueueFilter}
         />

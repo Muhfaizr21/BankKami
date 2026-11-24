@@ -70,7 +70,8 @@ const LandingPage = () => {
   const [correctionStatus, setCorrectionStatus] = useState('DIAJUKAN');
   const [correctionFeedback, setCorrectionFeedback] = useState('');
 
-  useMindMarketScroll(motionPaused);
+  const isLandingActive = !authViewOpen && !activeRoleView;
+  useMindMarketScroll(motionPaused, isLandingActive);
 
   const activeRole = ROLES_DATA[activeRoleIndex] || ROLES_DATA[0];
 
@@ -83,6 +84,7 @@ const LandingPage = () => {
     setCurrentUser(null);
     setActiveRoleView(null);
     window.location.hash = '';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   };
 
   if (activeRoleView === 'anggota') {

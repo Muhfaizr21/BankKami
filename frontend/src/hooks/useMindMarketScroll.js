@@ -21,13 +21,13 @@ function parseOffsetToken(token, windowHeight) {
   return Number.parseFloat(clean) || 0;
 }
 
-export default function useMindMarketScroll(motionPaused = false) {
+export default function useMindMarketScroll(motionPaused = false, isActive = true) {
   const lenisRef = useRef(null);
   const pausedRef = useRef(motionPaused);
   pausedRef.current = motionPaused;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (typeof window === 'undefined' || !isActive) return undefined;
 
     const prefersReduced =
       window.matchMedia &&
@@ -65,6 +65,33 @@ export default function useMindMarketScroll(motionPaused = false) {
 
     const trackedMap = new Map();
 
+    const setInview = (item) => {
+      if (item.isInview) return;
+      item.isInview = true;
+      item.$el.classList.add(item.scrollClass);
+    };
+
+    const setOutOfView = (item) => {
+      if (!item.isInview || !item.scrollRepeat) return;
+      item.isInview = false;
+      item.$el.classList.remove(item.scrollClass);
+    };
+
+    const ioObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const item = trackedMap.get(entry.target);
+          if (!item) return;
+          if (entry.isIntersecting) {
+            setInview(item);
+          } else {
+            setOutOfView(item);
+          }
+        });
+      },
+      { rootMargin: '-1px -1px -1px -1px' }
+    );
+
     const buildItem = ($el) => {
       const ds = $el.dataset;
       return {
@@ -100,12 +127,15 @@ export default function useMindMarketScroll(motionPaused = false) {
       const nodes = document.querySelectorAll('[data-scroll]');
       nodes.forEach(($el) => {
         if (!trackedMap.has($el)) {
-          trackedMap.set($el, buildItem($el));
+          const newItem = buildItem($el);
+          trackedMap.set($el, newItem);
+          ioObserver.observe($el);
         }
       });
 
       trackedMap.forEach((item, $el) => {
         if (!document.body.contains($el)) {
+          ioObserver.unobserve($el);
           trackedMap.delete($el);
           return;
         }
@@ -156,35 +186,12 @@ export default function useMindMarketScroll(motionPaused = false) {
         if (item.end <= item.start) {
           item.end = endPos === 'start' ? item.start + 1 : item.start + Math.max(1, item.height);
         }
+
+        if (item.isInFold) {
+          setInview(item);
+        }
       });
     };
-
-    const setInview = (item) => {
-      if (item.isInview) return;
-      item.isInview = true;
-      item.$el.classList.add(item.scrollClass);
-    };
-
-    const setOutOfView = (item) => {
-      if (!item.isInview || !item.scrollRepeat) return;
-      item.isInview = false;
-      item.$el.classList.remove(item.scrollClass);
-    };
-
-    const ioObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const item = trackedMap.get(entry.target);
-          if (!item) return;
-          if (entry.isIntersecting) {
-            setInview(item);
-          } else {
-            setOutOfView(item);
-          }
-        });
-      },
-      { rootMargin: '-1px -1px -1px -1px' }
-    );
 
     const observeAll = () => {
       trackedMap.forEach((item) => {
@@ -277,7 +284,7 @@ export default function useMindMarketScroll(motionPaused = false) {
         lenisRef.current = null;
       }
     };
-  }, []);
+  }, [isActive]);
 
   useEffect(() => {
     const lenis = lenisRef.current;

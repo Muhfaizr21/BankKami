@@ -572,3 +572,684 @@ export const DepositPhotoPreview = ({ item }) => {
     </div>
   );
 };
+
+/**
+ * Staff5W1HAnalyticsMatrix - Studio Visualisasi Chart Analitik Kinerja Operasional Enterprise
+ * Menggunakan Real SVG Coordinate Chart (Bezier Area/Line Chart, Grouped Column Chart dengan Y-Axis & Gridlines,
+ * Threshold Scatter Plot, serta 6-Axis Hexagonal Radar Polygon) yang bersih, modern, dan interaktif.
+ */
+export const Staff5W1HAnalyticsMatrix = ({
+  queue = [],
+  historyList = [],
+  corrections = [],
+  membersList = [],
+  totalWeightToday = 48.2,
+  setActiveTab,
+  openPriorityQueue,
+}) => {
+  const [activeTab5W, setActiveTab5W] = useState('WHEN');
+  const [hoveredIdx, setHoveredIdx] = useState(2);
+
+  const countPerluPerhatian = queue.filter((q) => q.priorityGroup === 'PERLU_PERHATIAN').length;
+  const countDuplikat = queue.filter((q) => q.priorityGroup === 'INDIKASI_DUPLIKAT').length;
+  const pendingCorrections = corrections.filter((c) => c.status === 'Diajukan').length;
+
+  // 6 Dimensi Kinerja Operasional untuk Strip & Radar Polygon
+  const dimensions = [
+    {
+      id: 'WHAT',
+      tag: 'Material',
+      title: 'Kategori Material',
+      metric: `${totalWeightToday.toFixed(1)} kg`,
+      sub: 'Kertas 46% • PET 38%',
+      score: 92,
+      color: '#16a34a',
+      actionLabel: 'Buka Rekap Laporan →',
+      onAction: () => setActiveTab && setActiveTab('report'),
+    },
+    {
+      id: 'WHO',
+      tag: 'Warga',
+      title: 'Partisipasi Warga',
+      metric: `${membersList.length || 6} Warga`,
+      sub: '67% AI • 33% Lansia',
+      score: 88,
+      color: '#2563eb',
+      actionLabel: 'Buka Buku Anggota →',
+      onAction: () => setActiveTab && setActiveTab('members'),
+    },
+    {
+      id: 'WHEN',
+      tag: 'Waktu',
+      title: 'Waktu Sesi',
+      metric: '09:00 WIB',
+      sub: 'Puncak 16.4 kg / sesi',
+      score: 95,
+      color: '#0d9488',
+      actionLabel: 'Lihat Riwayat Sesi →',
+      onAction: () => setActiveTab && setActiveTab('history'),
+    },
+    {
+      id: 'WHERE',
+      tag: 'Wilayah',
+      title: 'Sebaran Wilayah RT',
+      metric: '5 Wilayah RT',
+      sub: 'RT 02 & RT 03 (67%)',
+      score: 85,
+      color: '#d97706',
+      actionLabel: 'Filter Wilayah RT →',
+      onAction: () => setActiveTab && setActiveTab('members'),
+    },
+    {
+      id: 'WHY',
+      tag: 'Akurasi',
+      title: 'Akurasi Model AI',
+      metric: '93.8% Akurat',
+      sub: `${countPerluPerhatian} Low-Light • ${countDuplikat} pHash`,
+      score: 91,
+      color: '#e11d48',
+      actionLabel: 'Periksa Antrean →',
+      onAction: () => (openPriorityQueue ? openPriorityQueue('ALL') : setActiveTab && setActiveTab('queue')),
+    },
+    {
+      id: 'HOW',
+      tag: 'Layanan',
+      title: 'Efisiensi Layanan',
+      metric: '1.4 Menit',
+      sub: `OCC v1 • ${pendingCorrections} Tiket Koreksi`,
+      score: 96,
+      color: '#7c3aed',
+      actionLabel: 'Tiket Maker-Checker →',
+      onAction: () => setActiveTab && setActiveTab('correction'),
+    },
+  ];
+
+  const currentDim = dimensions.find((d) => d.id === activeTab5W) || dimensions[2];
+
+  // Dataset untuk Chart SVG Koordinat (X, Y)
+  const chartDatasets = {
+    WHEN: {
+      headline: 'Kurva Kronologis Tonase Fisik vs Estimasi AI (Sesi Pagi)',
+      subtitle: 'Perbandingan real-time kurva berat timbangan duduk fisik (garis hijau solid) dengan prediksi awal AI (garis putus-putus) per 30 menit.',
+      yLabels: ['20 kg', '15 kg', '10 kg', '5 kg', '0 kg'],
+      yMax: 20,
+      unit: 'kg',
+      seriesAName: 'Timbangan Duduk Fisik (kg)',
+      seriesBName: 'Estimasi Kamera AI (kg)',
+      points: [
+        { label: '08:00', valA: 6.2, valB: 5.9, meta: '3 Setoran • Sesi Buka' },
+        { label: '08:30', valA: 11.4, valB: 11.8, meta: '4 Setoran • Gelombang 1' },
+        { label: '09:00', valA: 16.4, valB: 15.7, meta: '6 Setoran • Puncak Kedatangan' },
+        { label: '09:30', valA: 8.1, valB: 8.4, meta: '4 Setoran • Stabil' },
+        { label: '10:00', valA: 3.9, valB: 4.1, meta: '2 Setoran • Menjelang Tutup' },
+        { label: '10:30', valA: 2.2, valB: 2.2, meta: '1 Setoran • Penutupan Buku' },
+      ],
+    },
+    WHAT: {
+      headline: 'Komparasi Tonase Fisik vs Estimasi AI per Kategori Material',
+      subtitle: 'Evaluasi berat aktual timbangan duduk terhadap estimasi citra AI pada 4 jenis material anorganik terpilah.',
+      yLabels: ['25 kg', '20 kg', '15 kg', '10 kg', '0 kg'],
+      yMax: 25,
+      unit: 'kg',
+      seriesAName: 'Berat Timbangan Fisik (kg)',
+      seriesBName: 'Prediksi Awal AI (kg)',
+      points: [
+        { label: 'Kertas & Kardus', valA: 22.1, valB: 22.8, meta: '46% Porsi • Potongan tara lembap 0.7 kg' },
+        { label: 'Plastik PET', valA: 18.4, valB: 18.1, meta: '38% Porsi • Botol bersih terpilah' },
+        { label: 'Kaleng Logam', valA: 5.2, valB: 5.4, meta: '11% Porsi • Aluminium padat' },
+        { label: 'Kaca / Beling', valA: 2.5, valB: 2.5, meta: '5% Porsi • Botol utuh' },
+      ],
+    },
+    WHO: {
+      headline: 'Distribusi Saldo Tabungan & Aktivitas Penyetor Utama Pos RW 04',
+      subtitle: 'Perbandingan akumulasi saldo terverifikasi (kg) dan total frekuensi setoran per anggota aktif (Kamera AI & Lansia Manual).',
+      yLabels: ['25 kg', '20 kg', '15 kg', '10 kg', '0 kg'],
+      yMax: 25,
+      unit: 'kg',
+      seriesAName: 'Saldo Terverifikasi (kg)',
+      seriesBName: 'Jumlah Transaksi Setoran',
+      points: [
+        { label: 'Pak Rahmat', valA: 22.4, valB: 15, meta: 'ANG-019 • RT 03 • Kamera AI' },
+        { label: 'Mbah Joyo', valA: 18.0, valB: 11, meta: 'ANG-099 • RT 01 • Lansia Manual (FR-34)' },
+        { label: 'Bu Sari', valA: 14.8, valB: 12, meta: 'ANG-041 • RT 02 • Kamera AI' },
+        { label: 'Ibu Dewi', valA: 11.2, valB: 8, meta: 'ANG-052 • RT 04 • Kamera AI' },
+        { label: 'Pak Hendra', valA: 7.4, valB: 5, meta: 'ANG-064 • RT 02 • Lansia Manual (FR-34)' },
+        { label: 'Budi Santoso', valA: 5.2, valB: 4, meta: 'ANG-088 • RT 05 • Kamera AI' },
+      ],
+    },
+    WHERE: {
+      headline: 'Sebaran Spasial Tonase & Tingkat Partisipasi Wilayah (RT 01 – RT 05)',
+      subtitle: 'Pemetaan kontribusi berat sampah (kg) dan persentase keaktifan warga per Rukun Tetangga di Pos RW 04 Melati.',
+      yLabels: ['20 kg', '15 kg', '10 kg', '5 kg', '0 kg'],
+      yMax: 20,
+      unit: 'kg',
+      seriesAName: 'Tonase Terkumpul (kg)',
+      seriesBName: 'Skor Partisipasi RT (skala 20)',
+      points: [
+        { label: 'RT 01 (Balai)', valA: 7.4, valB: 11.0, meta: '15% Tonase • Prioritas Warga Lansia' },
+        { label: 'RT 02 (Melati)', valA: 18.5, valB: 17.6, meta: '38% Tonase • Kontributor Tertinggi' },
+        { label: 'RT 03 (Timur)', valA: 14.2, valB: 15.2, meta: '29% Tonase • Pertumbuhan +14%' },
+        { label: 'RT 04 (Masjid)', valA: 5.1, valB: 9.4, meta: '11% Tonase • Sesi Pagi' },
+        { label: 'RT 05 (Lapangan)', valA: 3.0, valB: 6.8, meta: '7% Tonase • Sosialisasi Baru' },
+      ],
+    },
+    WHY: {
+      headline: 'Evaluasi Skor Kepercayaan AI (Confidence) vs Ambang Batas 70% (FR-22)',
+      subtitle: 'Distribusi tingkat kepercayaan kamera AI per kode setoran terhadap ambang batas verifikasi otomatis 70%.',
+      yLabels: ['100%', '75%', '50%', '25%', '0%'],
+      yMax: 100,
+      unit: '%',
+      seriesAName: 'Skor Kepercayaan AI (%)',
+      seriesBName: 'Ambang Batas Minimum (70%)',
+      points: [
+        { label: 'SET-012', valA: 95, valB: 70, meta: 'Bu Sari • Lolos Konfirmasi Fisik (1.8 kg)' },
+        { label: 'SET-014', valA: 62, valB: 70, meta: 'Bu Sari • < 70% Pencahayaan Redup (FR-22)' },
+        { label: 'SET-015', valA: 94, valB: 70, meta: 'Pak Rahmat • Lolos Verifikasi Citra (2.4 kg)' },
+        { label: 'SET-016', valA: 92, valB: 70, meta: 'Budi Santoso • Indikasi Duplikat pHash Jarak 2' },
+        { label: 'SET-017', valA: 89, valB: 70, meta: 'Ibu Dewi • Lolos Verifikasi Citra (2.0 kg)' },
+        { label: 'MAN-010', valA: 100, valB: 70, meta: 'Mbah Joyo • Timbangan Manual Meja Pos (FR-34)' },
+      ],
+    },
+    HOW: {
+      headline: 'Efisiensi Konversi Pipeline Operasional & Kepatuhan SLA Meja Pos',
+      subtitle: 'Tingkat keberhasilan pemrosesan di setiap gerbang kontrol dari akuisisi citra hingga pembukuan mutasi ACID.',
+      yLabels: ['100%', '75%', '50%', '25%', '0%'],
+      yMax: 100,
+      unit: '%',
+      seriesAName: 'Tingkat Konversi Tahapan (%)',
+      seriesBName: 'Target SLA Standar (90%)',
+      points: [
+        { label: '1. Akuisisi', valA: 100, valB: 90, meta: '20 Setoran Masuk (Kamera AI & Manual)' },
+        { label: '2. Cek SHA/pHash', valA: 95, valB: 90, meta: '19 Lolos Unik • 1 Indikasi Duplikat' },
+        { label: '3. AI Threshold', valA: 88, valB: 90, meta: '17 Skor >= 0.70 • 1 Perlu Perhatian' },
+        { label: '4. Timbang OCC', valA: 82, valB: 90, meta: '16 Selesai Ditimbang • 4 Antrean Aktif' },
+        { label: '5. Mutasi ACID', valA: 100, valB: 90, meta: '100% Terkunci Append-Only & Dual-Control' },
+      ],
+    },
+  };
+
+  const activeData = chartDatasets[activeTab5W] || chartDatasets.WHEN;
+  const pts = activeData.points;
+  const safeHoverIdx = hoveredIdx < pts.length ? hoveredIdx : 0;
+  const activePoint = pts[safeHoverIdx] || pts[0];
+
+  // Kalkulasi Koordinat SVG Canvas (ViewBox 620 x 220)
+  const chartLeft = 48;
+  const chartRight = 592;
+  const chartTop = 24;
+  const chartBottom = 180;
+  const chartWidth = chartRight - chartLeft;
+  const chartHeight = chartBottom - chartTop;
+
+  const coordsA = pts.map((p, i) => {
+    const x = chartLeft + (i * chartWidth) / Math.max(1, pts.length - 1);
+    const y = chartBottom - (Math.min(activeData.yMax, p.valA) / activeData.yMax) * chartHeight;
+    return { x, y, ...p };
+  });
+
+  const coordsB = pts.map((p, i) => {
+    const x = chartLeft + (i * chartWidth) / Math.max(1, pts.length - 1);
+    const y = chartBottom - (Math.min(activeData.yMax, p.valB) / activeData.yMax) * chartHeight;
+    return { x, y, ...p };
+  });
+
+  // Buat Smooth Cubic Bezier Path untuk Kurva
+  const buildSmoothPath = (coords) => {
+    if (coords.length === 0) return '';
+    if (coords.length === 1) return `M ${coords[0].x} ${coords[0].y}`;
+    let d = `M ${coords[0].x} ${coords[0].y}`;
+    for (let i = 0; i < coords.length - 1; i += 1) {
+      const curr = coords[i];
+      const next = coords[i + 1];
+      const cpx1 = curr.x + (next.x - curr.x) * 0.42;
+      const cpy1 = curr.y;
+      const cpx2 = curr.x + (next.x - curr.x) * 0.58;
+      const cpy2 = next.y;
+      d += ` C ${cpx1} ${cpy1}, ${cpx2} ${cpy2}, ${next.x} ${next.y}`;
+    }
+    return d;
+  };
+
+  const linePathA = buildSmoothPath(coordsA);
+  const linePathB = buildSmoothPath(coordsB);
+  const areaPathA = `${linePathA} L ${coordsA[coordsA.length - 1].x} ${chartBottom} L ${coordsA[0].x} ${chartBottom} Z`;
+
+  // Kalkulasi 6 Titik Polygon Radar 5W+1H (Center 130, 115, Radius 76)
+  const radarCx = 130;
+  const radarCy = 115;
+  const radarR = 74;
+  const radarVertices = dimensions.map((d, i) => {
+    const angle = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+    const ratio = d.score / 100;
+    const x = radarCx + Math.cos(angle) * radarR * ratio;
+    const y = radarCy + Math.sin(angle) * radarR * ratio;
+    const outerX = radarCx + Math.cos(angle) * radarR;
+    const outerY = radarCy + Math.sin(angle) * radarR;
+    const labelX = radarCx + Math.cos(angle) * (radarR + 25);
+    const labelY = radarCy + Math.sin(angle) * (radarR + 18);
+    return { ...d, x, y, outerX, outerY, labelX, labelY };
+  });
+
+  const radarPolygonPoints = radarVertices.map((v) => `${v.x.toFixed(1)},${v.y.toFixed(1)}`).join(' ');
+  const buildHexRing = (scale) =>
+    dimensions
+      .map((_, i) => {
+        const angle = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        const x = radarCx + Math.cos(angle) * radarR * scale;
+        const y = radarCy + Math.sin(angle) * radarR * scale;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+
+  return (
+    <section className="stf-5w1h-studio">
+      {/* Top Bar: Title + 6 Interactive Dimension Switcher Pills */}
+      <div className="stf-5w1h-topbar">
+        <div>
+          <div className="stf-5w1h-kicker">
+            <span className="stf-5w1h-live-dot" />
+            <span>METRIK & DISTRIBUSI OPERASIONAL • POS RW 04 MELATI</span>
+          </div>
+          <h2 className="stf-5w1h-main-title">{activeData.headline}</h2>
+          <p className="stf-5w1h-main-sub">{activeData.subtitle}</p>
+        </div>
+
+        <div className="stf-5w1h-pill-nav" role="tablist">
+          {dimensions.map((d) => {
+            const isSelected = activeTab5W === d.id;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setActiveTab5W(d.id);
+                  setHoveredIdx(0);
+                }}
+                className={`stf-5w1h-nav-btn ${isSelected ? 'is-active' : ''}`}
+                style={
+                  isSelected
+                    ? { backgroundColor: d.color, borderColor: d.color, color: '#ffffff' }
+                    : undefined
+                }
+              >
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    backgroundColor: isSelected ? '#ffffff' : d.color,
+                    display: 'inline-block',
+                    flexShrink: 0,
+                  }}
+                />
+                <span>{d.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Studio Body: Left Interactive Coordinate SVG Chart + Right 6-Axis Radar Polygon */}
+      <div className="stf-5w1h-workbench">
+        {/* KIRI: Real Coordinate SVG Area/Line & Column Chart */}
+        <div className="stf-5w1h-canvas-card">
+          <div className="stf-5w1h-canvas-toolbar">
+            <div className="stf-5w1h-legend">
+              <span className="stf-5w1h-legend-item">
+                <span className="stf-5w1h-legend-swatch" style={{ backgroundColor: currentDim.color }} />
+                {activeData.seriesAName}
+              </span>
+              <span className="stf-5w1h-legend-item">
+                <span
+                  className="stf-5w1h-legend-swatch is-dashed"
+                  style={{ borderColor: '#64748b' }}
+                />
+                {activeData.seriesBName}
+              </span>
+            </div>
+
+            {/* Active Point Inspection Pill */}
+            <div className="stf-5w1h-tooltip-pill">
+              <strong>{activePoint.label}:</strong>
+              <span style={{ color: currentDim.color, fontWeight: 800 }}>
+                {activePoint.valA} {activeData.unit}
+              </span>
+              <span className="stf-5w1h-tooltip-meta">({activePoint.meta})</span>
+            </div>
+          </div>
+
+          {/* Interactive SVG Coordinate Chart */}
+          <div className="stf-5w1h-svg-container">
+            <svg
+              viewBox="0 0 620 215"
+              className="stf-5w1h-svg"
+              role="img"
+              aria-label={activeData.headline}
+            >
+              <defs>
+                <linearGradient id="stfAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={currentDim.color} stopOpacity="0.28" />
+                  <stop offset="85%" stopColor={currentDim.color} stopOpacity="0.03" />
+                  <stop offset="100%" stopColor={currentDim.color} stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="stfColGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={currentDim.color} stopOpacity="0.9" />
+                  <stop offset="100%" stopColor={currentDim.color} stopOpacity="0.55" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal Gridlines & Y-Axis Labels */}
+              {activeData.yLabels.map((lbl, idx) => {
+                const y = chartTop + (idx * chartHeight) / (activeData.yLabels.length - 1);
+                return (
+                  <g key={lbl}>
+                    <line
+                      x1={chartLeft}
+                      y1={y}
+                      x2={chartRight}
+                      y2={y}
+                      stroke={idx === activeData.yLabels.length - 1 ? '#cbd5e1' : '#e2e8f0'}
+                      strokeDasharray={idx === activeData.yLabels.length - 1 ? undefined : '4 4'}
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={chartLeft - 8}
+                      y={y + 4}
+                      textAnchor="end"
+                      fontSize="10"
+                      fontWeight="600"
+                      fill="#64748b"
+                    >
+                      {lbl}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Subtle Vertical Guide Columns & Bars */}
+              {coordsA.map((pt, idx) => {
+                const isHover = idx === safeHoverIdx;
+                const barW = 28;
+                const barH = Math.max(4, chartBottom - pt.y);
+                return (
+                  <g
+                    key={pt.label}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onClick={() => setHoveredIdx(idx)}
+                  >
+                    {/* Hover Highlight Band */}
+                    {isHover && (
+                      <rect
+                        x={pt.x - 24}
+                        y={chartTop}
+                        width="48"
+                        height={chartHeight}
+                        rx="8"
+                        fill={currentDim.color}
+                        fillOpacity="0.06"
+                      />
+                    )}
+
+                    {/* Translucent Column Bar Behind Curve */}
+                    <rect
+                      x={pt.x - barW / 2}
+                      y={pt.y}
+                      width={barW}
+                      height={barH}
+                      rx="6"
+                      fill="url(#stfColGrad)"
+                      fillOpacity={isHover ? 0.38 : 0.16}
+                    />
+
+                    {/* X-Axis Category/Time Label */}
+                    <text
+                      x={pt.x}
+                      y={chartBottom + 20}
+                      textAnchor="middle"
+                      fontSize="10.5"
+                      fontWeight={isHover ? '800' : '600'}
+                      fill={isHover ? '#0f172a' : '#475569'}
+                    >
+                      {pt.label}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Smooth Area Fill Under Primary Curve */}
+              <path d={areaPathA} fill="url(#stfAreaGrad)" />
+
+              {/* Secondary Comparison Curve (Dashed) */}
+              <path
+                d={linePathB}
+                fill="none"
+                stroke="#64748b"
+                strokeWidth="2"
+                strokeDasharray="5 4"
+              />
+
+              {/* Primary Smooth Bezier Curve */}
+              <path
+                d={linePathA}
+                fill="none"
+                stroke={currentDim.color}
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+
+              {/* Data Nodes & Floating Value Badges */}
+              {coordsA.map((pt, idx) => {
+                const isHover = idx === safeHoverIdx;
+                const ptB = coordsB[idx];
+                return (
+                  <g
+                    key={`node-${pt.label}`}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onClick={() => setHoveredIdx(idx)}
+                  >
+                    {/* Secondary Node */}
+                    <circle
+                      cx={ptB.x}
+                      cy={ptB.y}
+                      r="3.2"
+                      fill="#ffffff"
+                      stroke="#64748b"
+                      strokeWidth="1.8"
+                    />
+
+                    {/* Primary Outer Halo on Hover */}
+                    {isHover && (
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="9"
+                        fill={currentDim.color}
+                        fillOpacity="0.2"
+                      />
+                    )}
+
+                    {/* Primary Node */}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isHover ? '5.5' : '4.2'}
+                      fill="#ffffff"
+                      stroke={currentDim.color}
+                      strokeWidth={isHover ? '3' : '2.4'}
+                    />
+
+                    {/* Value Pill Above Node */}
+                    <g transform={`translate(${pt.x}, ${Math.max(15, pt.y - 12)})`}>
+                      <rect
+                        x="-22"
+                        y="-11"
+                        width="44"
+                        height="16"
+                        rx="5"
+                        fill={isHover ? currentDim.color : '#ffffff'}
+                        stroke={currentDim.color}
+                        strokeWidth="1"
+                        opacity={isHover ? 1 : 0.9}
+                      />
+                      <text
+                        x="0"
+                        y="0"
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fontWeight="800"
+                        fill={isHover ? '#ffffff' : '#1e293b'}
+                      >
+                        {pt.valA}
+                        {activeData.unit}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </div>
+
+        {/* KANAN: 6-Axis Hexagonal Radar Polygon & Skor Indeks */}
+        <div className="stf-5w1h-radar-card">
+          <div className="stf-5w1h-radar-head">
+            <div>
+              <div className="stf-5w1h-radar-title">Radar Keseimbangan Operasional</div>
+              <div className="stf-5w1h-radar-sub">Klik titik sudut untuk beralih dimensi</div>
+            </div>
+            <span className="stf-5w1h-radar-score">Indeks 91.2%</span>
+          </div>
+
+          <div className="stf-5w1h-radar-svg-wrap">
+            <svg viewBox="0 0 260 228" className="stf-5w1h-radar-svg">
+              {/* Concentric Hexagonal Web Rings */}
+              {[1, 0.75, 0.5, 0.25].map((scale) => (
+                <polygon
+                  key={scale}
+                  points={buildHexRing(scale)}
+                  fill={scale === 1 ? '#f8fafc' : 'none'}
+                  stroke="#dbe5df"
+                  strokeWidth="1"
+                  strokeDasharray={scale < 1 ? '3 3' : undefined}
+                />
+              ))}
+
+              {/* Axis Spokes from Center */}
+              {radarVertices.map((v) => (
+                <line
+                  key={`spoke-${v.id}`}
+                  x1={radarCx}
+                  y1={radarCy}
+                  x2={v.outerX}
+                  y2={v.outerY}
+                  stroke="#dbe5df"
+                  strokeWidth="1"
+                />
+              ))}
+
+              {/* Data Polygon 5W+1H */}
+              <polygon
+                points={radarPolygonPoints}
+                fill={currentDim.color}
+                fillOpacity="0.20"
+                stroke={currentDim.color}
+                strokeWidth="2.4"
+              />
+
+              {/* Interactive Vertex Dots & Labels */}
+              {radarVertices.map((v) => {
+                const isSelected = activeTab5W === v.id;
+                return (
+                  <g
+                    key={`vertex-${v.id}`}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => {
+                      setActiveTab5W(v.id);
+                      setHoveredIdx(0);
+                    }}
+                  >
+                    <circle
+                      cx={v.x}
+                      cy={v.y}
+                      r={isSelected ? '6' : '4.2'}
+                      fill={isSelected ? v.color : '#ffffff'}
+                      stroke={v.color}
+                      strokeWidth="2.4"
+                    />
+                    <text
+                      x={v.labelX}
+                      y={v.labelY}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fontSize="10"
+                      fontWeight="800"
+                      fill={isSelected ? v.color : '#334155'}
+                    >
+                      {v.tag}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="stf-5w1h-radar-foot">
+            <div className="stf-5w1h-radar-active-info">
+              <span className="stf-5w1h-dot" style={{ backgroundColor: currentDim.color }} />
+              <span>
+                <strong>{currentDim.tag}:</strong> {currentDim.sub}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="stf-5w1h-link"
+              style={{ color: currentDim.color }}
+              onClick={currentDim.onAction}
+            >
+              {currentDim.actionLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom 6-Column Interactive 5W+1H Summary Strip */}
+      <div className="stf-5w1h-strip">
+        {dimensions.map((d) => {
+          const isSelected = activeTab5W === d.id;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => {
+                setActiveTab5W(d.id);
+                setHoveredIdx(0);
+              }}
+              className={`stf-5w1h-strip-item ${isSelected ? 'is-active' : ''}`}
+              style={
+                isSelected
+                  ? { borderColor: d.color, backgroundColor: `${d.color}0d` }
+                  : undefined
+              }
+            >
+              <div className="stf-5w1h-strip-top">
+                <span
+                  className="stf-5w1h-strip-tag"
+                  style={{ backgroundColor: `${d.color}1a`, color: d.color }}
+                >
+                  {d.tag}
+                </span>
+                <span className="stf-5w1h-strip-score">{d.score}%</span>
+              </div>
+              <div className="stf-5w1h-strip-metric">{d.metric}</div>
+              <div className="stf-5w1h-strip-sub">{d.sub}</div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+};

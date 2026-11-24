@@ -521,3 +521,15 @@ c-deluxe-callout {
 .c-button {
   min-height: 44px;
 }
+
+/* Keep Indonesian Hero Title ("Pilah dari rumah. / Timbang jujur.") on 2 balanced lines on desktop */
+@media (min-width: 1000px) {
+  .c-hero-home_content {
+    padding: 0 7vw !important;
+  }
+
+  .c-hero-home_title {
+    font-size: clamp(3.75rem, 7.1vw, 8.2rem) !important;
+    line-height: 0.96 !important;
+  }
+}

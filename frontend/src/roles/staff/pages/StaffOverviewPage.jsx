@@ -1,6 +1,6 @@
 import React from 'react';
 import { HeroPersonaPortrait } from '../../../components/flowora/FloworaIcons';
-import { QuickActionSvgIcon } from '../components/StaffVisuals';
+import { QuickActionSvgIcon, Staff5W1HAnalyticsMatrix } from '../components/StaffVisuals';
 
 /**
  * StaffOverviewPage - Halaman 1: Ringkasan Pos Hari Ini (/staff/dashboard)
@@ -10,6 +10,7 @@ export const StaffOverviewPage = ({
   queue,
   historyList,
   corrections,
+  membersList = [],
   setActiveTab,
   setQueueFilter,
   totalWeightToday = 48.2,
@@ -145,6 +146,17 @@ export const StaffOverviewPage = ({
           </div>
         </div>
       </section>
+
+      {/* MATRIKS ANALITIK CHART 5W + 1H ENTERPRISE */}
+      <Staff5W1HAnalyticsMatrix
+        queue={queue}
+        historyList={historyList}
+        corrections={corrections}
+        membersList={membersList}
+        totalWeightToday={totalWeightToday}
+        setActiveTab={setActiveTab}
+        openPriorityQueue={openPriorityQueue}
+      />
 
       {/* BARIS TENGAH: 3 KARTU OPERASIONAL POS */}
       <div className="flw-mid-row">
