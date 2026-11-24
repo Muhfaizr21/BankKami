@@ -124,10 +124,45 @@ const AuthPage = ({
   const [lockedUntil, setLockedUntil] = useState(null);
   const [statusBanner, setStatusBanner] = useState(null);
   const [authenticatedSession, setAuthenticatedSession] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const activeRoleObj =
     DEMO_ROLE_ACCOUNTS.find((item) => item.role === selectedRole) ||
     DEMO_ROLE_ACCOUNTS[0];
+
+  /**
+   * navigateToDashboard
+   * Mengarahkan langsung pengguna ke dashboard role terkait tanpa jeda atau konfirmasi manual tambahan
+   */
+  const navigateToDashboard = (sessionData) => {
+    try {
+      localStorage.setItem('bankami_session', JSON.stringify(sessionData));
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    }
+
+    if (onLoginSuccess) {
+      onLoginSuccess(sessionData.role, sessionData);
+    } else if (onBackToLanding) {
+      onBackToLanding();
+    }
+  };
+
+  // Auto-redirect jika ada authenticatedSession (mencegah user tertahan di layar manual)
+  useEffect(() => {
+    if (authenticatedSession) {
+      const targetRole = authenticatedSession.role;
+      const sessionToPass = { ...authenticatedSession };
+      const timer = setTimeout(() => {
+        if (onLoginSuccess) {
+          onLoginSuccess(targetRole, sessionToPass);
+        } else if (onBackToLanding) {
+          onBackToLanding();
+        }
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [authenticatedSession, onLoginSuccess, onBackToLanding]);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -151,8 +186,21 @@ const AuthPage = ({
     handleSelectQuickRole(activeRoleObj);
     setStatusBanner({
       type: 'success',
-      text: `Terhubung melalui ${providerName} sebagai ${activeRoleObj.fullName}.`,
+      text: `Terhubung melalui ${providerName} sebagai ${activeRoleObj.fullName}. Mengalihkan ke dashboard...`,
     });
+    const chosenUnit =
+      WASTE_BANK_UNITS.find((u) => u.id === wasteBankId) || WASTE_BANK_UNITS[0];
+    const sessionData = {
+      mode: 'login',
+      role: activeRoleObj.role,
+      roleLabel: activeRoleObj.label,
+      fullName: activeRoleObj.fullName,
+      identifier: activeRoleObj.username,
+      unitName: chosenUnit.name,
+      sidebarMenus: activeRoleObj.sidebarPreview,
+      token: `provider-${providerName.toLowerCase().replace(/\s+/g, '-')}-token`,
+    };
+    navigateToDashboard(sessionData);
   };
 
   const handleSimulateFailedLogin = () => {
@@ -178,7 +226,7 @@ const AuthPage = ({
   };
 
   const handleSubmit = async (event) => {
-    event.preventDefault();
+    if (event) event.preventDefault();
 
     if (lockedUntil && new Date() < lockedUntil) {
       setStatusBanner({
@@ -199,6 +247,7 @@ const AuthPage = ({
     }
 
     setErrors({});
+    setIsSubmitting(true);
 
     // Proses registrasi atau login ke backend Go
     try {
@@ -235,15 +284,11 @@ const AuthPage = ({
             token: 'jwt-auth-session',
           };
 
-          try {
-            localStorage.setItem('bankami_session', JSON.stringify(sessionData));
-          } catch {
-            // Abaikan jika localStorage tidak tersedia
-          }
-
-          setAuthenticatedSession(sessionData);
+          setIsSubmitting(false);
+          navigateToDashboard(sessionData);
           return;
         } else {
+          setIsSubmitting(false);
           const errData = await res.json().catch(() => ({}));
           setStatusBanner({
             type: 'error',
@@ -283,15 +328,11 @@ const AuthPage = ({
             token: 'jwt-auth-session',
           };
 
-          try {
-            localStorage.setItem('bankami_session', JSON.stringify(sessionData));
-          } catch {
-            // Abaikan jika localStorage tidak tersedia
-          }
-
-          setAuthenticatedSession(sessionData);
+          setIsSubmitting(false);
+          navigateToDashboard(sessionData);
           return;
         } else {
+          setIsSubmitting(false);
           const errData = await res.json().catch(() => ({}));
           if (res.status === 423) {
             setLockedUntil(new Date(Date.now() + 15 * 60 * 1000));
@@ -330,13 +371,8 @@ const AuthPage = ({
       token: 'demo-offline-session',
     };
 
-    try {
-      localStorage.setItem('bankami_session', JSON.stringify(fallbackSession));
-    } catch {
-      // Abaikan jika localStorage tidak tersedia
-    }
-
-    setAuthenticatedSession(fallbackSession);
+    setIsSubmitting(false);
+    navigateToDashboard(fallbackSession);
   };
 
   return (
@@ -496,9 +532,7 @@ const AuthPage = ({
                   margin: '0 0 8px',
                 }}
               >
-                {authenticatedSession.mode === 'register'
-                  ? 'Akun Berhasil Dibuat!'
-                  : 'Selamat Datang Kembali!'}
+                Mengalihkan ke Dashboard...
               </h2>
 
               <p
@@ -559,14 +593,9 @@ const AuthPage = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const targetRole = authenticatedSession.role;
                     const sessionToPass = { ...authenticatedSession };
                     setAuthenticatedSession(null);
-                    if (onLoginSuccess) {
-                      onLoginSuccess(targetRole, sessionToPass);
-                    } else {
-                      onBackToLanding();
-                    }
+                    navigateToDashboard(sessionToPass);
                   }}
                   style={{
                     width: '100%',
@@ -577,9 +606,10 @@ const AuthPage = ({
                     color: '#1e241b',
                     fontSize: 14,
                     fontWeight: 700,
+                    cursor: 'pointer',
                   }}
                 >
-                  Buka Dashboard Operasional
+                  Masuk Sekarang &rarr;
                 </button>
                 <button
                   type="button"
@@ -733,31 +763,41 @@ const AuthPage = ({
                 {/* Primary Lime-Green Pill Submit Button */}
                 <button
                   type="submit"
-                  disabled={Boolean(lockedUntil)}
+                  disabled={Boolean(lockedUntil) || isSubmitting}
                   style={{
                     width: '100%',
                     height: 48,
                     borderRadius: 9999,
                     border: 'none',
-                    backgroundColor: lockedUntil ? '#c5d6b8' : '#9be15d',
+                    backgroundColor:
+                      lockedUntil || isSubmitting ? '#c5d6b8' : '#9be15d',
                     color: '#1e241b',
                     fontSize: 14.5,
                     fontWeight: 700,
                     marginTop: 4,
-                    transition: 'background-color 150ms ease, transform 120ms ease',
+                    cursor:
+                      lockedUntil || isSubmitting ? 'not-allowed' : 'pointer',
+                    transition:
+                      'background-color 150ms ease, transform 120ms ease',
                   }}
                   onMouseEnter={(e) => {
-                    if (!lockedUntil) {
+                    if (!lockedUntil && !isSubmitting) {
                       e.currentTarget.style.backgroundColor = '#8ed462';
                     }
                   }}
                   onMouseLeave={(e) => {
-                    if (!lockedUntil) {
+                    if (!lockedUntil && !isSubmitting) {
                       e.currentTarget.style.backgroundColor = '#9be15d';
                     }
                   }}
                 >
-                  {mode === 'register' ? 'Create account' : 'Log in'}
+                  {isSubmitting
+                    ? 'Mengalihkan ke Dashboard...'
+                    : mode === 'register'
+                    ? 'Create account'
+                    : selectedRole
+                    ? `Masuk sebagai ${activeRoleObj.label} →`
+                    : 'Log in'}
                 </button>
               </form>
 
