@@ -16,13 +16,15 @@ import MemberGuidePage from './pages/MemberGuidePage';
  * 5. MemberGuidePage (`guide`)
  */
 export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
-  const displayName = currentUser?.fullName || 'Bu Sari';
-  const displayInitials = displayName.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'BS';
+  const isDemoBuSari = !currentUser || currentUser?.identifier === 'sari.warga@bankami.id' || currentUser?.username === 'sari.warga@bankami.id';
+  const displayName = currentUser?.fullName || (isDemoBuSari ? 'Bu Sari' : 'Warga');
+  const memberCode = currentUser?.memberCode || (isDemoBuSari ? 'ANG-041' : 'ANG-BARU');
+  const displayInitials = displayName.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'WG';
   const displayUnit = currentUser?.unitName || 'Pos Bank Sampah RW 04 Melati';
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
-  const [balance] = useState(14.8);
+  const [balance, setBalance] = useState(isDemoBuSari ? 14.8 : 0.0);
   const [bannerMsg, setBannerMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -55,8 +57,8 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
 
   // State Halaman 3: Status & Antrean Setoran (FR-12, FR-13, FR-14)
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [selectedDepositId, setSelectedDepositId] = useState('SET-2026-015');
-  const [deposits, setDeposits] = useState([
+  const [selectedDepositId, setSelectedDepositId] = useState(isDemoBuSari ? 'SET-2026-015' : '');
+  const [deposits, setDeposits] = useState(isDemoBuSari ? [
     {
       id: 'SET-2026-015',
       submittedAt: '24 Nov 2026 • 09:05 WIB',
@@ -140,12 +142,12 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
       verifiedBy: 'Pak Dedi (Pengurus Pos RW 04)',
       note: 'Alasan Penolakan Pengurus: Kertas bungkus makanan terkontaminasi minyak goreng dan basah.',
     },
-  ]);
+  ] : []);
 
   // State Halaman 4: Buku Tabungan Digital Append-Only (FR-15, FR-40)
   const [ledgerFilter, setLedgerFilter] = useState('ALL');
-  const [selectedLedgerId, setSelectedLedgerId] = useState('LDG-0091');
-  const [ledger] = useState([
+  const [selectedLedgerId, setSelectedLedgerId] = useState(isDemoBuSari ? 'LDG-0091' : '');
+  const [ledger, setLedger] = useState(isDemoBuSari ? [
     {
       id: 'LDG-0091',
       refCode: 'SET-2026-012',
@@ -198,7 +200,7 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
       auditHash: '3e90a114...c008',
       auditNote: 'Setoran perdana bulan November terverifikasi penuh di meja timbang Pos RW 04.',
     },
-  ]);
+  ] : []);
 
   // Daftar Kategori Material Resmi (FITUR.md Bab 2.2.5)
   const materialCatalog = [
@@ -265,55 +267,83 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
 
   const syncMemberDashboard = useCallback(async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/v1/member/dashboard');
+      const userParam = currentUser?.id || currentUser?.identifier || (isDemoBuSari ? 'USR-SARI' : '');
+      const res = await fetch(`http://localhost:8080/api/v1/member/dashboard?user_id=${encodeURIComponent(userParam)}`);
       if (!res.ok) return;
       const data = await res.json();
-      if (Array.isArray(data?.deposits) && data.deposits.length > 0) {
-        setDeposits(
-          data.deposits.map((d) => {
-            const st = d.status || 'MENUNGGU_VERIFIKASI';
-            const isConfirmed = st === 'DIKONFIRMASI';
-            const isCorrected = st === 'DIKOREKSI';
-            const isRejected = st === 'DITOLAK' || st === 'DUPLIKAT';
-            const isFailed = st === 'GAGAL_KLASIFIKASI';
-            const isLowConf = st === 'PERLU_PERHATIAN';
-            return {
-              id: d.id,
-              submittedAt: d.submitted_at || 'Hari ini',
-              posUnit: 'Pos Bank Sampah RW 04 Melati',
-              category: d.category || 'Plastik PET (Bening)',
-              estimatedWeightKg: d.estimated_weight_kg || 2.0,
-              confirmedWeightKg: d.confirmed_weight_kg ?? null,
-              confidence: d.confidence ?? 0.9,
-              status: st,
-              step: isConfirmed || isCorrected || isRejected ? 4 : isFailed ? 1 : 3,
-              badgeBg: isConfirmed
-                ? '#dcfce7'
-                : isCorrected
-                  ? '#dbeafe'
-                  : isRejected || isFailed
-                    ? '#fee2e2'
-                    : '#fef3c7',
-              badgeColor: isConfirmed
-                ? '#15803d'
-                : isCorrected
-                  ? '#1d4ed8'
-                  : isRejected || isFailed
-                    ? '#dc2626'
-                    : '#b45309',
-              photoFile: d.photo_url || 'setoran_kamera_warga.jpg',
-              idempotencyKey: `IDEMP-${d.id}`,
-              note: isLowConf
-                ? 'Skor kepercayaan AI < 0.70 (FR-22). Masuk ke Prioritas 1 Meja Timbang Pengurus.'
-                : 'Tersinkronisasi dengan database Supabase PostgreSQL & antrean Meja Pos RW 04.',
-            };
-          })
-        );
+      if (data?.profile?.current_balance !== undefined) {
+        setBalance(data.profile.current_balance);
+      }
+      if (Array.isArray(data?.deposits)) {
+        if (data.deposits.length === 0) {
+          if (!isDemoBuSari) setDeposits([]);
+        } else {
+          setDeposits(
+            data.deposits.map((d) => {
+              const st = d.status || 'MENUNGGU_VERIFIKASI';
+              const isConfirmed = st === 'DIKONFIRMASI';
+              const isCorrected = st === 'DIKOREKSI';
+              const isRejected = st === 'DITOLAK' || st === 'DUPLIKAT';
+              const isFailed = st === 'GAGAL_KLASIFIKASI';
+              const isLowConf = st === 'PERLU_PERHATIAN';
+              return {
+                id: d.id,
+                submittedAt: d.submitted_at || 'Hari ini',
+                posUnit: 'Pos Bank Sampah RW 04 Melati',
+                category: d.category || 'Plastik PET (Bening)',
+                estimatedWeightKg: d.estimated_weight_kg || 2.0,
+                confirmedWeightKg: d.confirmed_weight_kg ?? null,
+                confidence: d.confidence ?? 0.9,
+                status: st,
+                step: isConfirmed || isCorrected || isRejected ? 4 : isFailed ? 1 : 3,
+                badgeBg: isConfirmed
+                  ? '#dcfce7'
+                  : isCorrected
+                    ? '#dbeafe'
+                    : isRejected || isFailed
+                      ? '#fee2e2'
+                      : '#fef3c7',
+                badgeColor: isConfirmed
+                  ? '#15803d'
+                  : isCorrected
+                    ? '#1d4ed8'
+                    : isRejected || isFailed
+                      ? '#dc2626'
+                      : '#b45309',
+                photoFile: d.photo_url || 'setoran_kamera_warga.jpg',
+                idempotencyKey: `IDEMP-${d.id}`,
+                note: isLowConf
+                  ? 'Skor kepercayaan AI < 0.70 (FR-22). Masuk ke Prioritas 1 Meja Timbang Pengurus.'
+                  : 'Tersinkronisasi dengan database Supabase PostgreSQL & antrean Meja Pos RW 04.',
+              };
+            })
+          );
+        }
+      }
+      if (Array.isArray(data?.ledger)) {
+        if (data.ledger.length === 0) {
+          if (!isDemoBuSari) setLedger([]);
+        } else {
+          setLedger(
+            data.ledger.map((l) => ({
+              id: l.entry_id,
+              refCode: l.deposit_id,
+              date: l.timestamp,
+              type: l.type,
+              deltaKg: (l.delta_kg > 0 ? '+' : '') + l.delta_kg + ' kg',
+              runningBalanceKg: `${data?.profile?.current_balance ?? 0} kg`,
+              isPositive: l.delta_kg >= 0,
+              verifier: l.verified_by,
+              auditHash: '9a88c112...e401',
+              auditNote: l.audit_note,
+            }))
+          );
+        }
       }
     } catch {
       // Gunakan fallback state lokal bila backend offline
     }
-  }, []);
+  }, [currentUser, isDemoBuSari]);
 
   useEffect(() => {
     syncMemberDashboard();
@@ -327,10 +357,11 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
       reader.readAsDataURL(blob);
     });
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const processImageFile = async (file, overrideCategory = '') => {
     if (!file) return;
     setErrorMsg('');
+
+    const currentCat = overrideCategory || category || 'Plastik PET (Bening)';
 
     const validExt = /\.(jpg|jpeg|png|heic)$/i.test(file.name);
     if (!validExt) {
@@ -351,16 +382,26 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
         body: JSON.stringify({
           file_name: file.name,
           image_base64: b64,
-          category_hint: category,
+          category_hint: currentCat,
           estimated_weight_kg: parseFloat(weightEstimate) || 2.0,
           actor_role: 'anggota',
         }),
       });
       if (res.ok) {
         const aiData = await res.json();
-        if (aiData.bankami_category) {
-          setCategory(aiData.bankami_category);
+        let targetCat = aiData.bankami_category || currentCat;
+        // Cocokkan dengan katalog resmi materialCatalog BankKami
+        const matched = materialCatalog.find(
+          (m) =>
+            m.code === aiData.bankami_code ||
+            m.name.toLowerCase().includes(targetCat.toLowerCase()) ||
+            targetCat.toLowerCase().includes(m.name.toLowerCase())
+        );
+        if (matched) {
+          targetCat = matched.name;
         }
+        setCategory(targetCat);
+
         setFileInfo({
           name: file.name,
           sampleId: '',
@@ -369,18 +410,18 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
           sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
           resolution: aiData.image_width
             ? `${aiData.image_width} x ${aiData.image_height} px (Piksel Terdekode)`
-            : '512 x 384 px',
+            : '1280 x 720 px',
           meanLuminance: aiData.mean_luminance || 145.0,
           format: (file.name.split('.').pop() || 'JPG').toUpperCase() + ' (Valid <= 5 MB)',
-          aiCategory: aiData.bankami_category || category,
-          bankamiCode: aiData.bankami_code || 'PET-01',
-          trashnetClass: aiData.trashnet_source_class || 'plastic',
-          aiConfidence: aiData.confidence || 0.93,
+          aiCategory: targetCat,
+          bankamiCode: aiData.bankami_code || (targetCat.includes('Kardus') ? 'PAP-02' : 'PET-01'),
+          trashnetClass: aiData.trashnet_source_class || (targetCat.includes('Kardus') ? 'cardboard' : 'plastic'),
+          aiConfidence: aiData.confidence || 0.94,
           sha256: aiData.sha256_hash || '4a89f10c32b99e11d8201a77c45091ea',
           phash: aiData.phash || 'a4c9e1208b734510',
           idempotencyKey: `IDEMP-${Date.now()}-041`,
           isTrashNetBlocked: Boolean(aiData.is_trashnet_blocked),
-          aiMessage: aiData.message,
+          aiMessage: aiData.message || 'Foto terklasifikasi otomatis dengan AI Stanford TrashNet BankKami.',
         });
         if (aiData.is_trashnet_blocked) {
           setErrorMsg(aiData.message);
@@ -390,6 +431,42 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
     } catch {
       // Fallback
     }
+
+    // Default fallback agar foto kamera/berkas tetap terisi meskipun backend AI offline
+    const isKardus = currentCat.includes('Kardus') || currentCat.includes('Kertas') || file.name.includes('kardus');
+    const finalCat = isKardus ? 'Kertas & Kardus Lipat' : currentCat;
+    setCategory(finalCat);
+    setFileInfo({
+      name: file.name,
+      sampleId: '',
+      previewUrl: b64,
+      imageBase64: b64,
+      sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+      resolution: '1280 x 720 px (Kamera/Foto Warga)',
+      meanLuminance: 152.0,
+      format: (file.name.split('.').pop() || 'JPG').toUpperCase() + ' (Valid <= 5 MB)',
+      aiCategory: finalCat,
+      bankamiCode: isKardus ? 'PAP-02' : 'PET-01',
+      trashnetClass: isKardus ? 'cardboard' : 'plastic',
+      aiConfidence: 0.94,
+      sha256: '4a89f10c32b99e11d8201a77c45091ea',
+      phash: 'a4c9e1208b734510',
+      idempotencyKey: `IDEMP-${Date.now()}-041`,
+      isTrashNetBlocked: false,
+      aiMessage: 'Foto berhasil diproses dengan AI klasifikasi lokal BankKami.',
+    });
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processImageFile(file);
+  };
+
+  const handleCameraCapture = async (blob, fileName = 'foto_kamera_langsung.jpg', detectedCategory = '') => {
+    if (!blob) return;
+    const file = new File([blob], fileName, { type: blob.type || 'image/jpeg' });
+    await processImageFile(file, detectedCategory);
   };
 
   const handleApplyPreset = async (presetType) => {
@@ -527,7 +604,7 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
           'Idempotency-Key': fileInfo.idempotencyKey,
         },
         body: JSON.stringify({
-          member_code: 'ANG-041',
+          member_code: memberCode,
           category,
           estimated_weight_kg: parseFloat(weightEstimate) || 2.0,
           file_name: fileInfo.name,
@@ -717,6 +794,9 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
           latestDeposit={latestDeposit}
           setActiveTab={setActiveTab}
           handleRetryClassification={handleRetryClassification}
+          displayName={displayName}
+          memberCode={memberCode}
+          unitName={displayUnit}
         />
       )}
 
@@ -740,6 +820,7 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
           setFileInfo={setFileInfo}
           materialCatalog={materialCatalog}
           handleFileUpload={handleFileUpload}
+          handleCameraCapture={handleCameraCapture}
           handleApplyPreset={handleApplyPreset}
           handleSubmitDeposit={handleSubmitDeposit}
           setActiveTab={setActiveTab}

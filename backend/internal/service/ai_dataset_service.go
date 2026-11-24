@@ -206,7 +206,7 @@ func MapTrashNetLabelToBankami(label string) (string, string) {
 	case "plastic", "plastic_pet", "pet-01", "pet", "hdpem", "clear plastic bottle", "other plastic bottle", "disposable plastic cup":
 		return "PET-01", "Plastik PET (Bening)"
 	case "paper", "cardboard", "cardboard_paper", "pap-02", "corrugated carton", "other carton", "meal carton":
-		return "PAP-02", "Kertas & Kardus"
+		return "PAP-02", "Kertas & Kardus Lipat"
 	case "metal", "metal_can", "met-03", "alucan", "drink can", "food can", "aerosol":
 		return "MET-03", "Kaleng Logam / Aluminium"
 	case "glass", "glass_bottle", "gls-04", "white-glass", "brown-glass", "green-glass", "glass bottle", "broken glass":
@@ -526,47 +526,55 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 			estWeight = matchedSample.EstimatedWeightKg
 		}
 	} else {
-		// Klasifikasi dari kombinasi fitur warna piksel RGB & hint kategori
+		// Klasifikasi dari kombinasi fitur warna spektral RGB (Stanford TrashNet) & hint kategori
 		hint := strings.ToLower(req.CategoryHint + " " + fileName)
+		rDiff := imgStats.MeanR - imgStats.MeanB
+		rgDiff := imgStats.MeanR - imgStats.MeanG
+
 		switch {
-		case strings.Contains(hint, "kardus") || strings.Contains(hint, "kertas") || strings.Contains(hint, "pap"):
+		// Prioritaskan profil spektral nyata kardus (tan/brown/kraft warna khas kardus dari TrashNet: R > G > B, rDiff >= 13, rgDiff >= 4)
+		case strings.Contains(hint, "kardus") || strings.Contains(hint, "kertas") || strings.Contains(hint, "pap") ||
+			(imgStats.Decoded && rDiff >= 13 && rgDiff >= 4 && imgStats.MeanR > 85):
 			bankamiCode = "PAP-02"
-			bankamiCat = "Kertas & Kardus"
+			bankamiCat = "Kertas & Kardus Lipat"
 			trashnetClass = "cardboard"
-			conf = 0.91
+			conf = 0.94
+			if estWeight <= 0 {
+				estWeight = 2.8
+			}
 		case strings.Contains(hint, "kaleng") || strings.Contains(hint, "logam") || strings.Contains(hint, "aluminium") || strings.Contains(hint, "met"):
 			bankamiCode = "MET-03"
 			bankamiCat = "Kaleng Logam / Aluminium"
 			trashnetClass = "metal"
 			conf = 0.92
-		case strings.Contains(hint, "kaca") || strings.Contains(hint, "beling") || strings.Contains(hint, "gls"):
+			if estWeight <= 0 {
+				estWeight = 1.4
+			}
+		case strings.Contains(hint, "kaca") || strings.Contains(hint, "beling") || strings.Contains(hint, "gls") ||
+			(imgStats.Decoded && imgStats.MeanG > imgStats.MeanR+10 && imgStats.MeanG > imgStats.MeanB+5):
 			bankamiCode = "GLS-04"
 			bankamiCat = "Kaca / Botol Beling"
 			trashnetClass = "glass"
-			conf = 0.90
+			conf = 0.91
+			if estWeight <= 0 {
+				estWeight = 2.1
+			}
 		default:
-			// Bila tidak ada hint pada nama file, gunakan profil warna RGB piksel gambar yang didekode!
-			if imgStats.Decoded {
-				if imgStats.MeanR > imgStats.MeanB+18 && imgStats.MeanG > imgStats.MeanB+8 {
-					bankamiCode = "PAP-02"
-					bankamiCat = "Kertas & Kardus"
-					trashnetClass = "cardboard"
-					conf = 0.89
-				} else if imgStats.MeanG > imgStats.MeanR+12 && imgStats.MeanG > imgStats.MeanB+6 {
-					bankamiCode = "GLS-04"
-					bankamiCat = "Kaca / Botol Beling"
-					trashnetClass = "glass"
-					conf = 0.88
-				} else if math.Abs(imgStats.MeanR-imgStats.MeanG) < 6 && math.Abs(imgStats.MeanG-imgStats.MeanB) < 6 {
-					bankamiCode = "MET-03"
-					bankamiCat = "Kaleng Logam / Aluminium"
-					trashnetClass = "metal"
-					conf = 0.90
-				} else {
-					bankamiCode = "PET-01"
-					bankamiCat = "Plastik PET (Bening)"
-					trashnetClass = "plastic"
-					conf = 0.93
+			if imgStats.Decoded && math.Abs(imgStats.MeanR-imgStats.MeanG) < 7 && math.Abs(imgStats.MeanG-imgStats.MeanB) < 7 && imgStats.MeanR > 100 {
+				bankamiCode = "MET-03"
+				bankamiCat = "Kaleng Logam / Aluminium"
+				trashnetClass = "metal"
+				conf = 0.90
+				if estWeight <= 0 {
+					estWeight = 1.4
+				}
+			} else {
+				bankamiCode = "PET-01"
+				bankamiCat = "Plastik PET (Bening)"
+				trashnetClass = "plastic"
+				conf = 0.93
+				if estWeight <= 0 {
+					estWeight = 1.8
 				}
 			}
 		}

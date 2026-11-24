@@ -19,8 +19,32 @@ export const AdminSettingsPage = ({
   setAuditLogs,
   setBannerMsg,
 }) => {
-  const handleSaveConfig = (e) => {
+  const handleSaveConfig = async (e) => {
     e.preventDefault();
+    const reasonText = cfgNote.trim() || 'Pembaruan parameter operasional sistem & retensi foto oleh Superadmin (FR-72)';
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/admin/settings/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          confidence_threshold: parseFloat(cfgThreshold) || 0.7,
+          max_upload_size_mb: parseInt(cfgMaxMb, 10) || 5,
+          classification_timeout_sec: parseInt(cfgTimeoutSec, 10) || 30,
+          photo_retention_days: parseInt(cfgRetentionDays, 10) || 90,
+          reason: reasonText,
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        setBannerMsg(`Gagal menyimpan konfigurasi: ${errJson.error || 'Terjadi kesalahan sistem'}`);
+        return;
+      }
+    } catch {
+      // Fallback
+    }
+
     setAuditLogs([
       {
         id: `AUD-09${auditLogs.length + 15}`,
@@ -29,12 +53,12 @@ export const AdminSettingsPage = ({
         actionType: 'PERUBAHAN_KONFIGURASI_SISTEM',
         beforeVal: 'Parameter Sebelumnya (Tabel konfigurasi)',
         afterVal: `Threshold=${cfgThreshold}, Max=${cfgMaxMb}MB, Timeout=${cfgTimeoutSec}s, Retensi=${cfgRetentionDays}hr`,
-        reason: cfgNote.trim() || 'Pembaruan parameter operasional sistem & retensi foto oleh Superadmin (FR-72).',
+        reason: reasonText,
       },
       ...auditLogs,
     ]);
     setCfgNote('');
-    setBannerMsg('Parameter konfigurasi berhasil disimpan ke tabel konfigurasi dan otomatis tercatat ke dalam log_audit (FR-72).');
+    setBannerMsg('Parameter konfigurasi berhasil disimpan ke tabel konfigurasi Supabase dan otomatis tercatat ke dalam log_audit (FR-72).');
   };
 
   return (

@@ -130,6 +130,7 @@ textarea:disabled,
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-25%, 0, 0);
   }
@@ -139,6 +140,7 @@ textarea:disabled,
   0% {
     transform: translate3d(-25%, 0, 0);
   }
+
   100% {
     transform: translate3d(0, 0, 0);
   }
@@ -214,6 +216,7 @@ textarea:disabled,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *:not(.c-rail_container):not(.c-rail_container *),
   *::before,
   *::after {

@@ -189,51 +189,67 @@ export const AdminBalanceCorrectionsPage = ({
             Riwayat Keputusan Otorisasi Dua Orang (Selesai Diproses)
           </div>
           <div style={{ display: 'grid', gap: 8 }}>
-            {resolvedCorrections.map((rc) => {
-              const isSel = rc.id === activeTicket?.id;
-              return (
-                <div
-                  key={rc.id}
-                  onClick={() => setSelectedTicketId(rc.id)}
-                  style={{
-                    padding: 12,
-                    borderRadius: 12,
-                    backgroundColor: isSel ? '#eef9f2' : '#f7faf8',
-                    border: isSel ? '2px solid #237443' : '1px solid #e3ece6',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#16221a' }}>
-                      {rc.id} • {rc.memberName} ({rc.deltaKg})
-                    </div>
-                    <div style={{ fontSize: 11, color: '#68776d' }}>
-                      Maker: {rc.makerStaff} • Diputuskan: {rc.submittedAt}
-                    </div>
-                  </div>
-                  <span
+            {resolvedCorrections.length === 0 ? (
+              <div
+                style={{
+                  padding: 18,
+                  borderRadius: 12,
+                  backgroundColor: '#f7faf8',
+                  border: '1px solid #e3ece6',
+                  textAlign: 'center',
+                  color: '#68776d',
+                  fontSize: 12,
+                }}
+              >
+                Belum ada riwayat koreksi saldo yang telah diputuskan.
+              </div>
+            ) : (
+              resolvedCorrections.map((rc) => {
+                const isSel = rc.id === activeTicket?.id;
+                return (
+                  <div
+                    key={rc.id}
+                    onClick={() => setSelectedTicketId(rc.id)}
                     style={{
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: 9999,
-                      backgroundColor: rc.status === 'Disetujui' ? '#dcfce7' : '#fee2e2',
-                      color: rc.status === 'Disetujui' ? '#15803d' : '#dc2626',
+                      padding: 12,
+                      borderRadius: 12,
+                      backgroundColor: isSel ? '#eef9f2' : '#f7faf8',
+                      border: isSel ? '2px solid #237443' : '1px solid #e3ece6',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      cursor: 'pointer',
                     }}
                   >
-                    {rc.status}
-                  </span>
-                </div>
-              );
-            })}
+                    <div>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: '#16221a' }}>
+                        {rc.id} • {rc.memberName} ({rc.deltaKg})
+                      </div>
+                      <div style={{ fontSize: 11, color: '#68776d' }}>
+                        Maker: {rc.makerStaff} • Diputuskan: {rc.submittedAt}
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: 9999,
+                        backgroundColor: rc.status === 'Disetujui' ? '#dcfce7' : '#fee2e2',
+                        color: rc.status === 'Disetujui' ? '#15803d' : '#dc2626',
+                      }}
+                    >
+                      {rc.status}
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         </section>
 
         {/* RIGHT COLUMN: PANEL PEMERIKSAAN & EKSEKUSI TRANSAKSI ACID (FR-42 & FR-43) */}
-        {activeTicket && (
+        {activeTicket ? (
           <section className="flw-card">
             <div className="flw-card-header">
               <div>
@@ -389,6 +405,18 @@ export const AdminBalanceCorrectionsPage = ({
                 </div>
               </>
             )}
+          </section>
+        ) : (
+          <section className="flw-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 280, color: '#68776d', textAlign: 'center', padding: 24 }}>
+            <div>
+              <div style={{ fontSize: 32, marginBottom: 8 }}>🛡️</div>
+              <strong style={{ display: 'block', fontSize: 13, color: '#16221a', marginBottom: 4 }}>
+                Tidak Ada Tiket Koreksi Terpilih
+              </strong>
+              <span style={{ fontSize: 12 }}>
+                Semua antrean tiket koreksi saldo telah selesai diproses atau belum ada pengajuan baru dari petugas pos.
+              </span>
+            </div>
           </section>
         )}
       </div>

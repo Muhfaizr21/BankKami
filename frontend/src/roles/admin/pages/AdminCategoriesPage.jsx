@@ -12,11 +12,12 @@ export const AdminCategoriesPage = ({
   auditLogs,
   setAuditLogs,
   setBannerMsg,
+  fetchAdminData,
 }) => {
   const [newAiLabel, setNewAiLabel] = useState('hdpe_plastic');
   const [newCatDesc, setNewCatDesc] = useState('Botol sampo, jeriken deterjen, dan kemasan plastik HDPE bersih.');
 
-  const handleAddCategory = (e) => {
+  const handleAddCategory = async (e) => {
     e.preventDefault();
     if (!newCatName.trim()) return;
     const nextId = `CAT-0${categories.length + 1}`;
@@ -27,7 +28,34 @@ export const AdminCategoriesPage = ({
       desc: newCatDesc.trim() || 'Kategori material daur ulang terdaftar.',
       active: true,
     };
-    setCategories([...categories, created]);
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/admin/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: created.name,
+          kode_ai: created.aiLabel,
+          deskripsi: created.desc,
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.id) created.id = json.id;
+        if (fetchAdminData) fetchAdminData();
+      }
+    } catch {
+      // Fallback
+    }
+
+    const updatedCats = [...categories, created];
+    setCategories(updatedCats);
+    try {
+      localStorage.setItem('bankami_categories', JSON.stringify(updatedCats));
+    } catch {
+      // ignore
+    }
     setAuditLogs([
       {
         id: `AUD-09${auditLogs.length + 15}`,
@@ -44,8 +72,23 @@ export const AdminCategoriesPage = ({
     setBannerMsg(`Kategori material "${created.name}" (${created.aiLabel}) berhasil ditambahkan ke master sistem (FR-71).`);
   };
 
-  const handleToggleCategory = (cat) => {
+  const handleToggleCategory = async (cat) => {
     const nextActive = !cat.active;
+    try {
+      await fetch('http://localhost:8080/api/v1/admin/categories/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: cat.id,
+          active: nextActive,
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (fetchAdminData) fetchAdminData();
+    } catch {
+      // Fallback
+    }
+
     setCategories((prev) => prev.map((c) => (c.id === cat.id ? { ...c, active: nextActive } : c)));
     setBannerMsg(`Status kategori "${cat.name}" berhasil diubah menjadi ${nextActive ? 'Aktif' : 'Nonaktif'} (FR-71).`);
   };
@@ -169,60 +212,81 @@ export const AdminCategoriesPage = ({
           </div>
 
           <div style={{ display: 'grid', gap: 10 }}>
-            {categories.map((c) => (
+            {categories.length === 0 ? (
               <div
-                key={c.id}
                 style={{
-                  padding: 14,
+                  padding: 24,
                   borderRadius: 14,
                   backgroundColor: '#f7faf8',
                   border: '1px solid #e3ece6',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 10,
+                  textAlign: 'center',
+                  color: '#495a4f',
                 }}
               >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <code
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        padding: '2px 6px',
-                        borderRadius: 6,
-                        backgroundColor: '#eef9f2',
-                        color: '#194d2e',
-                      }}
-                    >
-                      {c.id}
-                    </code>
-                    <strong style={{ fontSize: 13.5, color: '#16221a' }}>{c.name}</strong>
-                  </div>
-                  <div style={{ fontSize: 11.5, color: '#5c6b61', marginTop: 3 }}>
-                    Label Kelas Model AI: <code>{c.aiLabel}</code>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleToggleCategory(c)}
+                <div style={{ fontSize: 28, marginBottom: 6 }}>🏷️</div>
+                <strong style={{ display: 'block', fontSize: 13, color: '#16221a', marginBottom: 4 }}>
+                  Belum Ada Master Kategori Material
+                </strong>
+                <span style={{ fontSize: 12 }}>
+                  Gunakan formulir registrasi di sebelah kiri untuk menambahkan kategori material baru.
+                </span>
+              </div>
+            ) : (
+              categories.map((c) => (
+                <div
+                  key={c.id}
                   style={{
-                    padding: '5px 11px',
-                    borderRadius: 9999,
-                    border: 'none',
-                    backgroundColor: c.active ? '#dcfce7' : '#fee2e2',
-                    color: c.active ? '#15803d' : '#dc2626',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    cursor: 'pointer',
+                    padding: 14,
+                    borderRadius: 14,
+                    backgroundColor: '#f7faf8',
+                    border: '1px solid #e3ece6',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 10,
                   }}
                 >
-                  {c.active ? '● Aktif (Klik Nonaktifkan)' : '○ Nonaktif (Klik Aktifkan)'}
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <code
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          padding: '2px 6px',
+                          borderRadius: 6,
+                          backgroundColor: '#eef9f2',
+                          color: '#194d2e',
+                        }}
+                      >
+                        {c.id}
+                      </code>
+                      <strong style={{ fontSize: 13.5, color: '#16221a' }}>{c.name}</strong>
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#5c6b61', marginTop: 3 }}>
+                      Label Kelas Model AI: <code>{c.aiLabel}</code>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCategory(c)}
+                    style={{
+                      padding: '5px 11px',
+                      borderRadius: 9999,
+                      border: 'none',
+                      backgroundColor: c.active ? '#dcfce7' : '#fee2e2',
+                      color: c.active ? '#15803d' : '#dc2626',
+                      fontSize: 11,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {c.active ? '● Aktif (Klik Nonaktifkan)' : '○ Nonaktif (Klik Aktifkan)'}
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </section>
       </div>

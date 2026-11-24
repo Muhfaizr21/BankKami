@@ -43,156 +43,233 @@ func NewMemberService() MemberService {
 }
 
 func (s *memberServiceImpl) GetDashboard(userID string) (*anggota.MemberProfile, []anggota.MemberDepositItem, []anggota.LedgerEntry, error) {
-	memberCode := "ANG-041"
-	if strings.HasPrefix(strings.ToUpper(userID), "ANG-") {
-		memberCode = strings.ToUpper(userID)
+	cleanID := strings.TrimSpace(userID)
+	if cleanID == "" {
+		cleanID = "USR-SARI"
 	}
 
+	isDemoBuSari := strings.EqualFold(cleanID, "USR-SARI") ||
+		strings.EqualFold(cleanID, "sari.warga@bankami.id") ||
+		strings.EqualFold(cleanID, "ANG-041")
+
+	// Default fallback profile
 	profile := &anggota.MemberProfile{
 		ID:             "MEM-041",
 		UserID:         "22222222-2222-4222-8222-222222222201",
 		Name:           "Bu Sari",
-		MemberCode:     memberCode,
-		BankSampahName: "Bank Sampah Melati — Pos RW 04",
+		MemberCode:     "ANG-041",
+		BankSampahName: "Bank Sampah Melati - Pos RW 04",
 		RT:             "RT 02",
 		RW:             "RW 04",
 		CurrentBalance: 14.8,
 		TotalDisposed:  28.4,
 	}
 
-	var deposits []anggota.MemberDepositItem
-	var ledger []anggota.LedgerEntry
+	deposits := make([]anggota.MemberDepositItem, 0)
+	ledger := make([]anggota.LedgerEntry, 0)
 
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
 
-		// 1. Ambil daftar setoran anggota dari Supabase
-		rows, err := repository.DB.QueryContext(ctx, `
-			SELECT
-				s.kode_setoran,
-				COALESCE(k.nama, 'Plastik PET (Bening)'),
-				COALESCE(s.estimasi_berat_kg, 0),
-				s.berat_aktual_kg,
-				COALESCE(s.skor_kepercayaan, 0.85),
-				s.status,
-				s.created_at
-			FROM setoran s
-			JOIN anggota a ON s.anggota_id = a.id
-			LEFT JOIN kategori k ON s.kategori_id = k.id
-			WHERE a.kode_anggota = $1
-			ORDER BY s.created_at DESC
-			LIMIT 20
-		`, memberCode)
-		if err == nil {
-			defer rows.Close()
-			for rows.Next() {
-				var (
-					kodeSetoran string
-					katNama     string
-					estKg       float64
-					aktKg       sql.NullFloat64
-					conf        float64
-					st          string
-					createdAt   time.Time
-				)
-				if err := rows.Scan(&kodeSetoran, &katNama, &estKg, &aktKg, &conf, &st, &createdAt); err == nil {
-					item := anggota.MemberDepositItem{
-						ID:                kodeSetoran,
-						SubmittedAt:       createdAt.In(time.Local).Format("02 Jan 2006, 15:04 WIB"),
-						Category:          katNama,
-						EstimatedWeightKg: estKg,
-						Confidence:        conf,
-						Status:            st,
-						CanRetry:          st == "GAGAL_KLASIFIKASI",
-					}
-					if aktKg.Valid {
-						item.ConfirmedWeightKg = aktKg.Float64
-					}
-					deposits = append(deposits, item)
-				}
-			}
-		}
+		var (
+			anggotaUUID string
+			kodeAnggota string
+			namaLengkap string
+			namaBS      string
+			wilayahRW   string
+		)
 
-		// 2. Ambil mutasi buku tabungan (append-only ledger) dari Supabase
-		ldgRows, err := repository.DB.QueryContext(ctx, `
-			SELECT
-				m.kode_mutasi,
-				COALESCE(st.kode_setoran, ks.kode_koreksi, '-'),
-				m.jenis_mutasi,
-				m.delta_kg,
-				COALESCE(p.nama_lengkap, 'Pak Dedi (Pengurus RW 04)'),
-				m.catatan_audit,
-				m.created_at
-			FROM mutasi_saldo m
-			JOIN anggota a ON m.anggota_id = a.id
-			LEFT JOIN setoran st ON m.setoran_id = st.id
-			LEFT JOIN koreksi_saldo ks ON m.koreksi_id = ks.id
-			LEFT JOIN pengguna p ON m.diverifikasi_oleh = p.id
-			WHERE a.kode_anggota = $1
-			ORDER BY m.created_at DESC
-		`, memberCode)
+		// Cari data anggota berdasarkan ID pengguna, username, atau kode_anggota
+		findQuery := `
+			SELECT a.id, a.kode_anggota, p.nama_lengkap, COALESCE(b.nama, 'Bank Sampah Melati - Pos RW 04'), COALESCE(p.wilayah_rw, 'RW 04')
+			FROM anggota a
+			JOIN pengguna p ON a.user_id = p.id
+			LEFT JOIN bank_sampah b ON a.bank_sampah_id = b.id
+			WHERE p.id::text = $1 OR LOWER(p.username) = LOWER($1) OR a.kode_anggota = $1
+			LIMIT 1
+		`
+		err := repository.DB.QueryRowContext(ctx, findQuery, cleanID).Scan(
+			&anggotaUUID, &kodeAnggota, &namaLengkap, &namaBS, &wilayahRW,
+		)
+
 		if err == nil {
-			defer ldgRows.Close()
-			for ldgRows.Next() {
-				var (
-					kodeMutasi string
-					refCode    string
-					jenis      string
-					deltaKg    float64
-					verifikator string
-					catatan    string
-					createdAt  time.Time
-				)
-				if err := ldgRows.Scan(&kodeMutasi, &refCode, &jenis, &deltaKg, &verifikator, &catatan, &createdAt); err == nil {
-					ledger = append(ledger, anggota.LedgerEntry{
-						EntryID:    kodeMutasi,
-						DepositID:  refCode,
-						Timestamp:  createdAt.In(time.Local).Format("02 Jan 2006, 15:04 WIB"),
-						Type:       jenis,
-						DeltaKg:    deltaKg,
-						VerifiedBy: verifikator,
-						AuditNote:  catatan,
-					})
+			// Hitung saldo dinamis dari mutasi_saldo
+			var currentBal float64
+			_ = repository.DB.QueryRowContext(ctx, `
+				SELECT COALESCE(SUM(delta_kg), 0) FROM mutasi_saldo WHERE anggota_id = $1
+			`, anggotaUUID).Scan(&currentBal)
+
+			// Hitung total setor dinamis dari setoran
+			var totalDisp float64
+			_ = repository.DB.QueryRowContext(ctx, `
+				SELECT COALESCE(SUM(COALESCE(berat_aktual_kg, estimasi_berat_kg)), 0) 
+				FROM setoran 
+				WHERE anggota_id = $1 AND status != 'DITOLAK'
+			`, anggotaUUID).Scan(&totalDisp)
+
+			profile = &anggota.MemberProfile{
+				ID:             anggotaUUID,
+				UserID:         cleanID,
+				Name:           namaLengkap,
+				MemberCode:     kodeAnggota,
+				BankSampahName: namaBS,
+				RT:             "RT 02",
+				RW:             wilayahRW,
+				CurrentBalance: currentBal,
+				TotalDisposed:  totalDisp,
+			}
+
+			// 1. Ambil daftar setoran anggota dari Supabase
+			rows, err := repository.DB.QueryContext(ctx, `
+				SELECT
+					s.kode_setoran,
+					COALESCE(k.nama, 'Plastik PET (Bening)'),
+					COALESCE(s.estimasi_berat_kg, 0),
+					s.berat_aktual_kg,
+					COALESCE(s.skor_kepercayaan, 0.85),
+					s.status,
+					s.created_at
+				FROM setoran s
+				LEFT JOIN kategori k ON s.kategori_id = k.id
+				WHERE s.anggota_id = $1
+				ORDER BY s.created_at DESC
+				LIMIT 20
+			`, anggotaUUID)
+			if err == nil {
+				defer rows.Close()
+				for rows.Next() {
+					var (
+						kodeSetoran string
+						katNama     string
+						estKg       float64
+						aktKg       sql.NullFloat64
+						conf        float64
+						st          string
+						createdAt   time.Time
+					)
+					if err := rows.Scan(&kodeSetoran, &katNama, &estKg, &aktKg, &conf, &st, &createdAt); err == nil {
+						item := anggota.MemberDepositItem{
+							ID:                kodeSetoran,
+							SubmittedAt:       createdAt.In(time.Local).Format("02 Jan 2006, 15:04 WIB"),
+							Category:          katNama,
+							EstimatedWeightKg: estKg,
+							Confidence:        conf,
+							Status:            st,
+							CanRetry:          st == "GAGAL_KLASIFIKASI",
+						}
+						if aktKg.Valid {
+							item.ConfirmedWeightKg = aktKg.Float64
+						}
+						deposits = append(deposits, item)
+					}
 				}
 			}
+
+			// 2. Ambil mutasi buku tabungan (append-only ledger) dari Supabase
+			ldgRows, err := repository.DB.QueryContext(ctx, `
+				SELECT
+					m.kode_mutasi,
+					COALESCE(st.kode_setoran, ks.kode_koreksi, '-'),
+					m.jenis_mutasi,
+					m.delta_kg,
+					COALESCE(p.nama_lengkap, 'Pak Dedi (Pengurus RW 04)'),
+					m.catatan_audit,
+					m.created_at
+				FROM mutasi_saldo m
+				LEFT JOIN setoran st ON m.setoran_id = st.id
+				LEFT JOIN koreksi_saldo ks ON m.koreksi_id = ks.id
+				LEFT JOIN pengguna p ON m.diverifikasi_oleh = p.id
+				WHERE m.anggota_id = $1
+				ORDER BY m.created_at DESC
+			`, anggotaUUID)
+			if err == nil {
+				defer ldgRows.Close()
+				for ldgRows.Next() {
+					var (
+						kodeMutasi  string
+						refCode     string
+						jenis       string
+						deltaKg     float64
+						verifikator string
+						catatan     string
+						createdAt   time.Time
+					)
+					if err := ldgRows.Scan(&kodeMutasi, &refCode, &jenis, &deltaKg, &verifikator, &catatan, &createdAt); err == nil {
+						ledger = append(ledger, anggota.LedgerEntry{
+							EntryID:    kodeMutasi,
+							DepositID:  refCode,
+							Timestamp:  createdAt.In(time.Local).Format("02 Jan 2006, 15:04 WIB"),
+							Type:       jenis,
+							DeltaKg:    deltaKg,
+							VerifiedBy: verifikator,
+							AuditNote:  catatan,
+						})
+					}
+				}
+			}
+
+			return profile, deposits, ledger, nil
 		}
 	}
 
-	// Fallback bila query kosong
-	if len(deposits) == 0 {
+	// Jika bukan user DB dan merupakan akun Demo Bu Sari, kembalikan seed data demo
+	if isDemoBuSari {
 		deposits = []anggota.MemberDepositItem{
 			{
+				ID:                "SET-2026-015",
+				SubmittedAt:       "24 Nov 2026, 09:05 WIB",
+				Category:          "Plastik PET (Bening)",
+				EstimatedWeightKg: 2.4,
+				Confidence:        0.94,
+				Status:            "MENUNGGU_VERIFIKASI",
+			},
+			{
 				ID:                "SET-2026-014",
-				SubmittedAt:       "Hari ini, 08:42 WIB",
+				SubmittedAt:       "24 Nov 2026, 08:42 WIB",
 				Category:          "Kertas & Kardus",
 				EstimatedWeightKg: 3.1,
 				Confidence:        0.62,
-				Status:            "PERLU_PERHATIAN",
+				Status:            "GAGAL_KLASIFIKASI",
+				CanRetry:          true,
 			},
 			{
 				ID:                "SET-2026-012",
-				SubmittedAt:       "Kemarin, 08:15 WIB",
+				SubmittedAt:       "23 Nov 2026, 08:15 WIB",
 				Category:          "Plastik PET (Bening)",
 				EstimatedWeightKg: 1.7,
 				ConfirmedWeightKg: 1.8,
 				Confidence:        0.88,
 				Status:            "DIKONFIRMASI",
 			},
+			{
+				ID:                "SET-2026-009",
+				SubmittedAt:       "16 Nov 2026, 09:20 WIB",
+				Category:          "Kertas & Kardus",
+				EstimatedWeightKg: 3.5,
+				ConfirmedWeightKg: 3.2,
+				Confidence:        0.84,
+				Status:            "DIKOREKSI",
+			},
 		}
-	}
-	if len(ledger) == 0 {
+
 		ledger = []anggota.LedgerEntry{
 			{
 				EntryID:    "LDG-2026-0091",
 				DepositID:  "SET-2026-012",
 				Timestamp:  "23 Nov 2026, 08:15 WIB",
 				Type:       "SETORAN_TERKONFIRMASI",
-				DeltaKg:    +1.8,
+				DeltaKg:    1.8,
 				VerifiedBy: "Pengurus: Pak Dedi",
 				AuditNote:  "Dikonfirmasi sesuai timbangan duduk fisik di Pos RW 04.",
 			},
 		}
+	} else {
+		// Akun pengguna baru in-memory (bukan demo Bu Sari) - mulai dalam kondisi PLONG
+		profile.Name = cleanID
+		profile.MemberCode = "ANG-BARU"
+		profile.CurrentBalance = 0.0
+		profile.TotalDisposed = 0.0
 	}
 
 	return profile, deposits, ledger, nil
@@ -290,10 +367,27 @@ func (s *memberServiceImpl) CreateDepositWithDatasetValidation(input MemberCreat
 	// 3. Sinkronkan ke PosStore agar antrean Pengurus langsung bertambah secara real-time sesuai prioritas (FR-22, FR-35)
 	store := servicepengurus.GetDefaultStore()
 	store.Mu.Lock()
+	memberName := "Warga Pemilah"
+	if strings.EqualFold(memberCode, "ANG-041") {
+		memberName = "Bu Sari (RT 02)"
+	} else if repository.DB != nil {
+		var realName string
+		ctxFind, cancelFind := context.WithTimeout(context.Background(), 3*time.Second)
+		_ = repository.DB.QueryRowContext(ctxFind, `
+			SELECT p.nama_lengkap FROM anggota a 
+			JOIN pengguna p ON a.user_id = p.id 
+			WHERE a.kode_anggota = $1 LIMIT 1
+		`, memberCode).Scan(&realName)
+		cancelFind()
+		if realName != "" {
+			memberName = realName
+		}
+	}
+
 	newQueueItem := modelpengurus.StaffQueueItem{
 		ID:                 newID,
 		MemberCode:         memberCode,
-		MemberName:         "Bu Sari (RT 02)",
+		MemberName:         memberName,
 		SubmittedAt:        time.Now().Format("15:04 WIB"),
 		Category:           category,
 		EstimatedWeightKg:  estimatedWeight,

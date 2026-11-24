@@ -4,9 +4,9 @@ import React, { useState } from 'react';
  * AdminAuditLogsPage - Halaman 3: Log Audit Global (Append-Only) (/admin/audit-logs)
  * 100% Sesuai FITUR.md Bab 5.2.3 (FR-74, FR-81, FR-82)
  */
-export const AdminAuditLogsPage = ({ auditLogs, searchQuery }) => {
+export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
   const [actionFilter, setActionFilter] = useState('ALL');
-  const [selectedLogId, setSelectedLogId] = useState(auditLogs[0]?.id || 'AUD-0914');
+  const [selectedLogId, setSelectedLogId] = useState(auditLogs[0]?.id || '');
 
   const filteredLogs = auditLogs.filter((l) => {
     const matchSearch =
@@ -162,49 +162,57 @@ export const AdminAuditLogsPage = ({ auditLogs, searchQuery }) => {
                 </tr>
               </thead>
               <tbody>
-                {filteredLogs.map((l) => {
-                  const isSel = l.id === activeLog?.id;
-                  return (
-                    <tr
-                      key={l.id}
-                      onClick={() => setSelectedLogId(l.id)}
-                      style={{
-                        borderBottom: '1px solid #edf3ef',
-                        backgroundColor: isSel ? '#eef9f2' : 'transparent',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <td style={{ padding: 10 }}>
-                        <strong>{l.id}</strong>
-                        <div style={{ fontSize: 10.5, color: '#78877d' }}>{l.timestamp}</div>
-                      </td>
-                      <td style={{ padding: 10, fontWeight: 600 }}>{l.actor}</td>
-                      <td style={{ padding: 10 }}>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: '2px 7px',
-                            borderRadius: 6,
-                            backgroundColor: l.actionType.includes('MANUAL') ? '#fef3c7' : '#e8f5ec',
-                            color: l.actionType.includes('MANUAL') ? '#92400e' : '#1f6e3d',
-                          }}
-                        >
-                          {l.actionType}
-                        </span>
-                      </td>
-                      <td style={{ padding: 10, color: '#64756a' }}>{l.beforeVal}</td>
-                      <td style={{ padding: 10, fontWeight: 700, color: '#1f7a4c' }}>{l.afterVal}</td>
-                    </tr>
-                  );
-                })}
+                {filteredLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ padding: 24, textAlign: 'center', color: '#68776d' }}>
+                      Belum ada catatan log audit yang terekam di sistem.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLogs.map((l) => {
+                    const isSel = l.id === activeLog?.id;
+                    return (
+                      <tr
+                        key={l.id}
+                        onClick={() => setSelectedLogId(l.id)}
+                        style={{
+                          borderBottom: '1px solid #edf3ef',
+                          backgroundColor: isSel ? '#eef9f2' : 'transparent',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <td style={{ padding: 10 }}>
+                          <strong>{l.id}</strong>
+                          <div style={{ fontSize: 10.5, color: '#78877d' }}>{l.timestamp}</div>
+                        </td>
+                        <td style={{ padding: 10, fontWeight: 600 }}>{l.actor}</td>
+                        <td style={{ padding: 10 }}>
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: '2px 7px',
+                              borderRadius: 6,
+                              backgroundColor: l.actionType.includes('MANUAL') ? '#fef3c7' : '#e8f5ec',
+                              color: l.actionType.includes('MANUAL') ? '#92400e' : '#1f6e3d',
+                            }}
+                          >
+                            {l.actionType}
+                          </span>
+                        </td>
+                        <td style={{ padding: 10, color: '#64756a' }}>{l.beforeVal}</td>
+                        <td style={{ padding: 10, fontWeight: 700, color: '#1f7a4c' }}>{l.afterVal}</td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </section>
 
         {/* Panel Inspeksi Baris Log Audit */}
-        {activeLog && (
+        {activeLog ? (
           <section className="flw-card">
             <div className="flw-card-header">
               <h2 className="flw-card-title">Inspeksi Jejak Audit: {activeLog.id}</h2>
@@ -266,6 +274,18 @@ export const AdminAuditLogsPage = ({ auditLogs, searchQuery }) => {
             >
               <div style={{ fontWeight: 800, marginBottom: 3 }}>Alasan & Konteks Verifikasi:</div>
               <div>{activeLog.reason}</div>
+            </div>
+          </section>
+        ) : (
+          <section className="flw-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 280, color: '#68776d', textAlign: 'center', padding: 24 }}>
+            <div>
+              <div style={{ fontSize: 32, marginBottom: 8 }}>📜</div>
+              <strong style={{ display: 'block', fontSize: 13, color: '#16221a', marginBottom: 4 }}>
+                Belum Ada Log Terpilih
+              </strong>
+              <span style={{ fontSize: 12 }}>
+                Pilih salah satu baris log audit di sebelah kiri untuk melihat detail inspeksi before-after.
+              </span>
             </div>
           </section>
         )}

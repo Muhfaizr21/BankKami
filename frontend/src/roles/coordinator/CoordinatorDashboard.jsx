@@ -172,6 +172,8 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
           setReportYear={setReportYear}
           handleDownloadAggregate={handleDownloadAggregate}
           setActiveTab={setActiveTab}
+          displayName={displayName}
+          unitName={displayUnit}
         />
       )}
 

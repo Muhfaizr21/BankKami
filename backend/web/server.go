@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	ctrlpengurus "bankami/backend/internal/controller/pengurus"
+	"bankami/backend/internal/repository"
 	"bankami/backend/internal/service"
 	"bankami/backend/web/handler"
 )
@@ -48,6 +49,15 @@ func loadEnv() {
 // Start menginisialisasi dan menjalankan HTTP REST API server
 func Start() {
 	loadEnv()
+
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL != "" && repository.DB == nil {
+		if _, err := repository.InitDB(dbURL); err != nil {
+			log.Printf("[INFO] Database Supabase belum terkoneksi: %v", err)
+		} else {
+			log.Println("[SUCCESS] Terhubung ke Supabase PostgreSQL via web.Start()")
+		}
+	}
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -123,8 +133,16 @@ func Start() {
 	mux.HandleFunc("/api/v1/admin/audit-logs", adminHdl.GetAuditLogs())
 	mux.HandleFunc("/api/v1/admin/ai-monitoring", adminHdl.GetAIMonitoring())
 	mux.HandleFunc("/api/v1/admin/settings", adminHdl.GetSystemConfig())
+	mux.HandleFunc("/api/v1/admin/settings/update", adminHdl.UpdateSystemConfig())
+	mux.HandleFunc("/api/v1/admin/corrections", adminHdl.GetCorrections())
 	mux.HandleFunc("/api/v1/admin/corrections/approve", adminHdl.ApproveCorrection())
 	mux.HandleFunc("/api/v1/admin/corrections/reject", adminHdl.RejectCorrection())
+	mux.HandleFunc("/api/v1/admin/waste-banks", adminHdl.HandleWasteBanks())
+	mux.HandleFunc("/api/v1/admin/waste-banks/toggle", adminHdl.ToggleWasteBank())
+	mux.HandleFunc("/api/v1/admin/users", adminHdl.HandleUsers())
+	mux.HandleFunc("/api/v1/admin/users/unlock", adminHdl.UnlockUser())
+	mux.HandleFunc("/api/v1/admin/categories", adminHdl.HandleCategories())
+	mux.HandleFunc("/api/v1/admin/categories/toggle", adminHdl.ToggleCategory())
 	mux.HandleFunc("/api/v1/ai/dataset", adminHdl.GetAIMonitoring())
 	mux.HandleFunc("/api/v1/ai/classify", adminHdl.ClassifyImage())
 

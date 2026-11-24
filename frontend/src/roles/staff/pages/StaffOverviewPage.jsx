@@ -14,6 +14,8 @@ export const StaffOverviewPage = ({
   setActiveTab,
   setQueueFilter,
   totalWeightToday = 48.2,
+  displayName = 'Pak Dedi',
+  unitName = 'Pos RW 04 Melati',
 }) => {
   const countPerluPerhatian = queue.filter((q) => q.priorityGroup === 'PERLU_PERHATIAN').length;
   const countDuplikat = queue.filter((q) => q.priorityGroup === 'INDIKASI_DUPLIKAT').length;
@@ -35,9 +37,9 @@ export const StaffOverviewPage = ({
               <HeroPersonaPortrait role="pengurus" />
             </div>
             <div className="flw-hero-greeting">
-              <div className="flw-hero-hello">Operasional Meja Timbang • Pos RW 04 Melati</div>
+              <div className="flw-hero-hello">Operasional Meja Timbang • {unitName}</div>
               <div className="flw-hero-name">
-                <span>Pak Dedi</span>
+                <span>{displayName}</span>
                 <span
                   style={{
                     fontSize: 11,

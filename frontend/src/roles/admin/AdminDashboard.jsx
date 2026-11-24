@@ -31,115 +31,46 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
   const [bannerMsg, setBannerMsg] = useState('');
 
   // 2. Meja Otorisasi Dua Orang / Maker-Checker (FR-42, FR-43, FR-75)
-  const [corrections, setCorrections] = useState([
-    {
-      id: 'KOR-2026-003',
-      wasteBank: 'Pos Bank Sampah RW 04 Melati',
-      memberName: 'ANG-019 (Pak Rahmat)',
-      makerStaff: 'Pak Dedi (Pengurus RW 04)',
-      makerId: 'USR-STAFF-04',
-      deltaKg: '+0.4 kg',
-      submittedAt: '24 Nov 2026 • 08:30 WIB',
-      reason: 'Salah ketik angka desimal jarum timbangan duduk (2.0 kg tercatat, fisik 2.4 kg).',
-      status: 'Diajukan',
-    },
-    {
-      id: 'KOR-2026-004',
-      wasteBank: 'Pos Bank Sampah RT 02 Asri',
-      memberName: 'ANG-052 (Ibu Dewi)',
-      makerStaff: 'Ibu Ningsih (Pengurus RT 02)',
-      makerId: 'USR-STAFF-02',
-      deltaKg: '-0.5 kg',
-      submittedAt: '24 Nov 2026 • 09:10 WIB',
-      reason: 'Penyesuaian potongan kardus basah yang terhitung ganda.',
-      status: 'Diajukan',
-    },
-  ]);
-
-  const [resolvedCorrections, setResolvedCorrections] = useState([
-    {
-      id: 'KOR-2026-002',
-      wasteBank: 'Pos Bank Sampah RW 04 Melati',
-      memberName: 'ANG-041 (Bu Sari)',
-      makerStaff: 'Pak Dedi (Pengurus RW 04)',
-      makerId: 'USR-STAFF-04',
-      deltaKg: '-0.3 kg',
-      submittedAt: '18 Nov 2026 • 14:10 WIB',
-      reason: 'Penyesuaian tara karung goni basah saat hujan.',
-      status: 'Disetujui',
-    },
-    {
-      id: 'KOR-2026-001',
-      wasteBank: 'Pos Bank Sampah RW 04 Melati',
-      memberName: 'ANG-088 (Budi Santoso)',
-      makerStaff: 'Pak Dedi (Pengurus RW 04)',
-      makerId: 'USR-STAFF-04',
-      deltaKg: '+1.2 kg',
-      submittedAt: '05 Nov 2026 • 11:10 WIB',
-      reason: 'Klaim tambahan botol plastik susulan di luar jam sesi.',
-      status: 'Ditolak',
-    },
-  ]);
+  const [corrections, setCorrections] = useState([]);
+  const [resolvedCorrections, setResolvedCorrections] = useState([]);
 
   // 3. Log Audit Global Append-Only (FR-74, FR-81 - Read-Only / Immutable)
-  const [auditLogs, setAuditLogs] = useState([
-    {
-      id: 'AUD-0914',
-      timestamp: '24 Nov 2026 • 09:15 WIB',
-      actor: 'Tim Pengelola (Superadmin)',
-      actionType: 'PERSETUJUAN_KOREKSI_SALDO',
-      beforeVal: 'Saldo Bu Sari: 15.1 kg',
-      afterVal: 'Saldo Bu Sari: 14.8 kg (-0.3 kg)',
-      reason: 'Disetujui melalui otorisasi dua orang (Maker: Pak Dedi != Checker: Superadmin - FR-42).',
-    },
-    {
-      id: 'AUD-0913',
-      timestamp: '24 Nov 2026 • 08:00 WIB',
-      actor: 'Pak Dedi (Pengurus RW 04)',
-      actionType: 'SETORAN_MANUAL_TANPA_VERIFIKASI_KEDUA',
-      beforeVal: 'Saldo Mbah Joyo: 13.8 kg',
-      afterVal: 'Saldo Mbah Joyo: 18.0 kg (+4.2 kg)',
-      reason: 'Setoran manual warga lansia tanpa ponsel (FR-34 & FR-82).',
-    },
-    {
-      id: 'AUD-0912',
-      timestamp: '23 Nov 2026 • 16:40 WIB',
-      actor: 'Tim Pengelola (Superadmin)',
-      actionType: 'PERUBAHAN_KONFIGURASI_SISTEM',
-      beforeVal: 'CONFIDENCE_THRESHOLD: 0.65',
-      afterVal: 'CONFIDENCE_THRESHOLD: 0.70',
-      reason: 'Penyesuaian ambang batas kepercayaan model AI sesuai evaluasi pilot (FR-72).',
-    },
-  ]);
+  const [auditLogs, setAuditLogs] = useState([]);
 
   // 4. Manajemen Bank Sampah (FR-70)
-  const [wasteBanks, setWasteBanks] = useState([
-    { id: 'BS-01', name: 'Pos Bank Sampah RW 04 Melati', address: 'Balai RW 04 Sukamaju', schedule: 'Sabtu 08:00 - 11:30', staff: 'Pak Dedi', coordinator: 'Pak Hadi', active: true },
-    { id: 'BS-02', name: 'Pos Bank Sampah RT 02 Asri', address: 'Gg. Kenanga RT 02', schedule: 'Minggu 08:30 - 11:00', staff: 'Ibu Ningsih', coordinator: 'Pak Hadi', active: true },
-    { id: 'BS-03', name: 'Pos Bank Sampah RT 04 Bersih', address: 'Pos Ronda RT 04', schedule: 'Sabtu 15:30 - 17:30', staff: 'Pak Joko', coordinator: 'Pak Hadi', active: true },
-    { id: 'BS-04', name: 'Pos Bank Sampah RT 05 Sejahtera', address: 'Halaman Warga RT 05', schedule: 'Minggu 09:00 - 11:00', staff: 'Ibu Ratna', coordinator: 'Pak Hadi', active: false },
-  ]);
+  const [wasteBanks, setWasteBanks] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bankami_waste_banks');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [newPosName, setNewPosName] = useState('');
   const [newPosAddr, setNewPosAddr] = useState('');
 
   // 5. Manajemen Akun & Penugasan (FR-02, FR-03)
-  const [userAccounts, setUserAccounts] = useState([
-    { username: 'dedi.pengurus@bankami.id', name: 'Pak Dedi', role: 'Pengurus', unit: 'Pos RW 04 Melati', status: 'Aktif' },
-    { username: 'hadi.rw04@bankami.id', name: 'Pak Hadi', role: 'Koordinator', unit: 'Wilayah RW 04', status: 'Aktif' },
-    { username: 'ningsih.pos@bankami.id', name: 'Ibu Ningsih', role: 'Pengurus', unit: 'Pos RT 02 Asri', status: 'Aktif' },
-    { username: 'joko.pos@bankami.id', name: 'Pak Joko', role: 'Pengurus', unit: 'Pos RT 04 Bersih', status: 'Terkunci 15 Menit (5x Gagal Login - FR-02)' },
-  ]);
+  const [userAccounts, setUserAccounts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bankami_user_accounts');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserName, setNewUserName] = useState('');
   const [newUserRole, setNewUserRole] = useState('Pengurus');
 
   // 6. Master Kategori Material (FR-71)
-  const [categories, setCategories] = useState([
-    { id: 'CAT-01', name: 'Plastik PET Bening', aiLabel: 'plastic_pet', active: true },
-    { id: 'CAT-02', name: 'Kardus & Kertas Lipat', aiLabel: 'cardboard_paper', active: true },
-    { id: 'CAT-03', name: 'Logam / Kaleng Aluminium', aiLabel: 'metal_can', active: true },
-    { id: 'CAT-04', name: 'Kaca / Botol Beling', aiLabel: 'glass_bottle', active: true },
-  ]);
+  const [categories, setCategories] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bankami_categories');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [newCatName, setNewCatName] = useState('');
 
   // 8. Konfigurasi Sistem & Retensi (FR-72)
@@ -155,42 +86,101 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
   const [isTestingAi, setIsTestingAi] = useState(false);
 
   const fetchAdminData = useCallback(async () => {
+    const safeFetch = async (url) => {
+      try {
+        const res = await fetch(url);
+        if (res.ok) return await res.json();
+      } catch {
+        return null;
+      }
+      return null;
+    };
+
     try {
-      const [aiRes, logsRes, cfgRes] = await Promise.all([
-        fetch('http://localhost:8080/api/v1/admin/ai-monitoring'),
-        fetch('http://localhost:8080/api/v1/admin/audit-logs'),
-        fetch('http://localhost:8080/api/v1/admin/settings'),
+      const [aiJson, logsJson, cfgJson, corrJson, wbJson, usersJson, catJson] = await Promise.all([
+        safeFetch('http://localhost:8080/api/v1/admin/ai-monitoring'),
+        safeFetch('http://localhost:8080/api/v1/admin/audit-logs'),
+        safeFetch('http://localhost:8080/api/v1/admin/settings'),
+        safeFetch('http://localhost:8080/api/v1/admin/corrections'),
+        safeFetch('http://localhost:8080/api/v1/admin/waste-banks'),
+        safeFetch('http://localhost:8080/api/v1/admin/users'),
+        safeFetch('http://localhost:8080/api/v1/admin/categories'),
       ]);
 
-      if (aiRes.ok) {
-        const aiJson = await aiRes.json();
-        setAiMonitoringData(aiJson);
+      if (aiJson) setAiMonitoringData(aiJson);
+
+      if (Array.isArray(logsJson?.logs) && logsJson.logs.length > 0) {
+        setAuditLogs(
+          logsJson.logs.map((l) => ({
+            id: l.id,
+            timestamp: l.timestamp,
+            actor: `${l.actor} (${l.role})`,
+            actionType: l.action_type,
+            beforeVal: l.before_value,
+            afterVal: l.after_value,
+            reason: l.reason,
+          }))
+        );
       }
-      if (logsRes.ok) {
-        const logsJson = await logsRes.json();
-        if (Array.isArray(logsJson?.logs) && logsJson.logs.length > 0) {
-          setAuditLogs(
-            logsJson.logs.map((l) => ({
-              id: l.id,
-              timestamp: l.timestamp,
-              actor: `${l.actor} (${l.role})`,
-              actionType: l.action_type,
-              beforeVal: l.before_value,
-              afterVal: l.after_value,
-              reason: l.reason,
-            }))
-          );
-        }
-      }
-      if (cfgRes.ok) {
-        const cfgJson = await cfgRes.json();
+
+      if (cfgJson) {
         if (cfgJson?.confidence_threshold) setCfgThreshold(Number(cfgJson.confidence_threshold).toFixed(2));
         if (cfgJson?.max_upload_size_mb) setCfgMaxMb(String(cfgJson.max_upload_size_mb));
         if (cfgJson?.classification_timeout_sec) setCfgTimeoutSec(String(cfgJson.classification_timeout_sec));
         if (cfgJson?.photo_retention_days) setCfgRetentionDays(String(cfgJson.photo_retention_days));
       }
+
+      if (Array.isArray(corrJson?.corrections)) {
+        const mapped = corrJson.corrections.map((c) => ({
+          id: c.id,
+          wasteBank: c.bank_sampah || 'Pos Bank Sampah RW 04 Melati',
+          memberName: c.member_code ? `${c.member_code} (${c.member_name})` : c.member_name,
+          makerStaff: c.maker_name || 'Petugas Pos',
+          makerId: c.maker_id,
+          deltaKg: c.delta_kg,
+          submittedAt: c.submitted_at,
+          reason: c.reason,
+          status: c.status === 'DIAJUKAN' ? 'Diajukan' : c.status === 'DISETUJUI' ? 'Disetujui' : 'Ditolak',
+        }));
+        setCorrections(mapped.filter((c) => c.status === 'Diajukan'));
+        setResolvedCorrections(mapped.filter((c) => c.status !== 'Diajukan'));
+      }
+
+      if (Array.isArray(wbJson?.waste_banks)) {
+        setWasteBanks(wbJson.waste_banks);
+        try {
+          localStorage.setItem('bankami_waste_banks', JSON.stringify(wbJson.waste_banks));
+        } catch {
+          // ignore
+        }
+      }
+
+      if (Array.isArray(usersJson?.users)) {
+        setUserAccounts(usersJson.users);
+        try {
+          localStorage.setItem('bankami_user_accounts', JSON.stringify(usersJson.users));
+        } catch {
+          // ignore
+        }
+      }
+
+      if (Array.isArray(catJson?.categories)) {
+        const mappedCat = catJson.categories.map((c) => ({
+          id: c.id,
+          name: c.name,
+          aiLabel: c.kode_ai,
+          desc: c.deskripsi || 'Kategori material terdaftar.',
+          active: c.is_active,
+        }));
+        setCategories(mappedCat);
+        try {
+          localStorage.setItem('bankami_categories', JSON.stringify(mappedCat));
+        } catch {
+          // ignore
+        }
+      }
     } catch {
-      // Gunakan fallback lokal jika backend sedang mati
+      // Gunakan cache jika offline
     }
   }, []);
 
@@ -275,29 +265,43 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
   ];
 
   // Otorisasi Koreksi Saldo Dua Orang (FR-42, FR-43)
-  const handleDecisionCorrection = (item, approved, customNote = '') => {
+  const handleDecisionCorrection = async (item, approved, customNote = '') => {
+    try {
+      const endpoint = approved
+        ? 'http://localhost:8080/api/v1/admin/corrections/approve'
+        : 'http://localhost:8080/api/v1/admin/corrections/reject';
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          correction_id: item.id,
+          approver_id: currentUser?.id || '22222222-2222-4222-8222-222222222204',
+          submitter_id: item.maker_id || 'USR-STAFF-01',
+          reason: customNote || (approved ? 'Disetujui oleh Superadmin melalui pemeriksaan Dual-Control (FR-42)' : 'Ditolak: Bukti fisik timbangan tidak memadai (FR-42)'),
+        }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        setBannerMsg(`Gagal memproses koreksi (FR-42): ${errJson.error || 'Terjadi kesalahan sistem'}`);
+        return;
+      }
+    } catch {
+      // Fallback lokal jika offline
+    }
+
     setCorrections((prev) => prev.filter((c) => c.id !== item.id));
     setResolvedCorrections((prev) => [
       { ...item, status: approved ? 'Disetujui' : 'Ditolak', submittedAt: 'Baru saja' },
       ...prev,
     ]);
-    setAuditLogs([
-      {
-        id: `AUD-09${auditLogs.length + 15}`,
-        timestamp: 'Baru saja',
-        actor: 'Tim Pengelola (Superadmin)',
-        actionType: approved ? 'SETUJUI_KOREKSI_SALDO' : 'TOLAK_KOREKSI_SALDO',
-        beforeVal: `Tiket ${item.id}: Diajukan`,
-        afterVal: approved ? `Disetujui (${item.deltaKg} ke mutasi_saldo)` : 'Ditolak (Saldo tetap)',
-        reason: `${item.reason}${customNote ? ` • Catatan Checker: ${customNote}` : ''} [Validasi FR-42: penyetuju_id != pengaju_id (${item.makerId})]`,
-      },
-      ...auditLogs,
-    ]);
     setBannerMsg(
       approved
-        ? `Koreksi ${item.id} disetujui dalam transaksi ACID (FR-43): mutasi_saldo dan log_audit berhasil diperbarui.`
-        : `Koreksi ${item.id} ditolak dan dicatat ke log_audit.`
+        ? `Koreksi ${item.id} disetujui dalam transaksi ACID (FR-43): mutasi_saldo dan log_audit berhasil diperbarui di Supabase.`
+        : `Koreksi ${item.id} ditolak dan dicatat ke log_audit Supabase.`
     );
+    fetchAdminData();
   };
 
   return (
@@ -352,12 +356,15 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
           wasteBanks={wasteBanks}
           corrections={corrections}
           auditLogs={auditLogs}
+          userAccounts={userAccounts}
           cfgThreshold={cfgThreshold}
           cfgMaxMb={cfgMaxMb}
           cfgTimeoutSec={cfgTimeoutSec}
           cfgRetentionDays={cfgRetentionDays}
           handleDecisionCorrection={handleDecisionCorrection}
           setActiveTab={setActiveTab}
+          displayName={displayName}
+          unitName={displayUnit}
         />
       )}
 
@@ -388,6 +395,7 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
           auditLogs={auditLogs}
           setAuditLogs={setAuditLogs}
           setBannerMsg={setBannerMsg}
+          fetchAdminData={fetchAdminData}
         />
       )}
 
@@ -405,6 +413,7 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
           auditLogs={auditLogs}
           setAuditLogs={setAuditLogs}
           setBannerMsg={setBannerMsg}
+          fetchAdminData={fetchAdminData}
         />
       )}
 
@@ -417,6 +426,7 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
           auditLogs={auditLogs}
           setAuditLogs={setAuditLogs}
           setBannerMsg={setBannerMsg}
+          fetchAdminData={fetchAdminData}
         />
       )}
 

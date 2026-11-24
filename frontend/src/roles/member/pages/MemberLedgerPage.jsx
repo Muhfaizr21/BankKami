@@ -13,6 +13,16 @@ export const MemberLedgerPage = ({
   setSelectedLedgerId,
   activeLedgerDetail,
 }) => {
+  const confirmedDepositsCount = ledger.filter((l) => l.isPositive).length;
+  const confirmedTotalKg = ledger
+    .filter((l) => l.isPositive)
+    .reduce((sum, l) => sum + (parseFloat(l.deltaKg?.replace(/[^\d.-]/g, '')) || 0), 0);
+
+  const correctionsCount = ledger.filter((l) => !l.isPositive).length;
+  const correctionsTotalKg = ledger
+    .filter((l) => !l.isPositive)
+    .reduce((sum, l) => sum + (parseFloat(l.deltaKg?.replace(/[^\d.-]/g, '')) || 0), 0);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* 4 Kartu Ringkasan Buku Tabungan */}
@@ -41,9 +51,9 @@ export const MemberLedgerPage = ({
           </div>
           <div>
             <div className="flw-stat-label">Total Setoran Masuk</div>
-            <div className="flw-stat-val">+15.1 kg</div>
+            <div className="flw-stat-val">+{confirmedTotalKg.toFixed(1)} kg</div>
             <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
-              3 Setoran Terverifikasi Fisik
+              {confirmedDepositsCount} Setoran Terverifikasi Fisik
             </div>
           </div>
         </div>
@@ -57,9 +67,11 @@ export const MemberLedgerPage = ({
           </div>
           <div>
             <div className="flw-stat-label">Koreksi Dua Orang</div>
-            <div className="flw-stat-val">-0.3 kg</div>
+            <div className="flw-stat-val">
+              {correctionsTotalKg !== 0 ? `-${Math.abs(correctionsTotalKg).toFixed(1)} kg` : '0.0 kg'}
+            </div>
             <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-              1 Penyesuaian Maker-Checker
+              {correctionsCount} Penyesuaian Maker-Checker
             </div>
           </div>
         </div>
@@ -126,59 +138,67 @@ export const MemberLedgerPage = ({
                 </tr>
               </thead>
               <tbody>
-                {filteredLedger.map((row) => {
-                  const isSel = row.id === activeLedgerDetail?.id;
-                  return (
-                    <tr
-                      key={row.id}
-                      onClick={() => setSelectedLedgerId(row.id)}
-                      style={{
-                        borderBottom: '1px solid #edf3ef',
-                        backgroundColor: isSel ? '#eef9f2' : 'transparent',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <td style={{ padding: 10 }}>
-                        <strong>{row.id}</strong>
-                        <div style={{ fontSize: 10.5, color: '#78877d' }}>{row.date}</div>
-                      </td>
-                      <td style={{ padding: 10, fontWeight: 700 }}>{row.refCode}</td>
-                      <td style={{ padding: 10 }}>
-                        <span
-                          style={{
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: 6,
-                            backgroundColor: row.isPositive ? '#e8f5ec' : '#fef3c7',
-                            color: row.isPositive ? '#1f6e3d' : '#b45309',
-                          }}
-                        >
-                          {row.type}
-                        </span>
-                      </td>
-                      <td
+                {filteredLedger.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: '36px 12px', textAlign: 'center', color: '#78877d' }}>
+                      Belum ada catatan mutasi di buku tabungan digital Anda.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLedger.map((row) => {
+                    const isSel = row.id === activeLedgerDetail?.id;
+                    return (
+                      <tr
+                        key={row.id}
+                        onClick={() => setSelectedLedgerId(row.id)}
                         style={{
-                          padding: 10,
-                          textAlign: 'right',
-                          fontWeight: 800,
-                          color: row.isPositive ? '#1f7a4c' : '#dc2626',
+                          borderBottom: '1px solid #edf3ef',
+                          backgroundColor: isSel ? '#eef9f2' : 'transparent',
+                          cursor: 'pointer',
                         }}
                       >
-                        {row.deltaKg}
-                      </td>
-                      <td style={{ padding: 10, textAlign: 'right', fontWeight: 700 }}>{row.runningBalanceKg}</td>
-                      <td style={{ padding: 10, fontSize: 11.5 }}>{row.verifier}</td>
-                    </tr>
-                  );
-                })}
+                        <td style={{ padding: 10 }}>
+                          <strong>{row.id}</strong>
+                          <div style={{ fontSize: 10.5, color: '#78877d' }}>{row.date}</div>
+                        </td>
+                        <td style={{ padding: 10, fontWeight: 700 }}>{row.refCode}</td>
+                        <td style={{ padding: 10 }}>
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: 6,
+                              backgroundColor: row.isPositive ? '#e8f5ec' : '#fef3c7',
+                              color: row.isPositive ? '#1f6e3d' : '#b45309',
+                            }}
+                          >
+                            {row.type}
+                          </span>
+                        </td>
+                        <td
+                          style={{
+                            padding: 10,
+                            textAlign: 'right',
+                            fontWeight: 800,
+                            color: row.isPositive ? '#1f7a4c' : '#dc2626',
+                          }}
+                        >
+                          {row.deltaKg}
+                        </td>
+                        <td style={{ padding: 10, textAlign: 'right', fontWeight: 700 }}>{row.runningBalanceKg}</td>
+                        <td style={{ padding: 10, fontSize: 11.5 }}>{row.verifier}</td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </section>
 
         {/* Panel Rincian Baris Mutasi */}
-        {activeLedgerDetail && (
+        {activeLedgerDetail ? (
           <section className="flw-card">
             <div className="flw-card-header">
               <h2 className="flw-card-title">Detail Baris Mutasi: {activeLedgerDetail.id}</h2>
@@ -231,6 +251,28 @@ export const MemberLedgerPage = ({
               <div>{activeLedgerDetail.auditNote}</div>
               <div style={{ fontSize: 10.5, color: '#78877d', marginTop: 6 }}>
                 Audit Hash: <code>{activeLedgerDetail.auditHash}</code>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section
+            className="flw-card"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 280,
+              color: '#6b7a70',
+              textAlign: 'center',
+              padding: 24,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#18241c', marginBottom: 6 }}>
+                Rincian Mutasi Saldo
+              </div>
+              <div style={{ fontSize: 12 }}>
+                Belum ada transaksi mutasi yang dipilih. Catatan timbangan dan audit trail akan muncul di sini saat Anda memilih baris mutasi.
               </div>
             </div>
           </section>

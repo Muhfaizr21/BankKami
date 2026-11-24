@@ -97,6 +97,7 @@ type ProfilRingkas struct {
 	Username       string      `json:"username"`
 	NamaLengkap    string      `json:"nama_lengkap"`
 	Role           common.Role `json:"role"`
+	KodeAnggota    *string     `json:"kode_anggota,omitempty"`
 	BankSampahID   *string     `json:"bank_sampah_id,omitempty"`
 	NamaBankSampah *string     `json:"nama_bank_sampah,omitempty"`
 	WilayahRW      *string     `json:"wilayah_rw,omitempty"`

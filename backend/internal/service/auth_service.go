@@ -27,6 +27,7 @@ type dynamicAccount struct {
 	Password       string
 	NamaLengkap    string
 	Role           common.Role
+	KodeAnggota    string
 	BankSampahID   string
 	BankSampahName string
 	WilayahRW      string
@@ -108,13 +109,16 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 	if repository.DB != nil {
 		var user akun.Pengguna
 		var bankSampahNama sql.NullString
+		var kodeAnggotaNull sql.NullString
 
 		query := `
 			SELECT p.id, p.username, p.password_hash, p.nama_lengkap, p.role, 
 			       p.bank_sampah_id, p.wilayah_rw, p.is_active, p.failed_attempts, p.locked_until,
-			       b.nama AS nama_bank_sampah
+			       b.nama AS nama_bank_sampah,
+			       a.kode_anggota
 			FROM pengguna p
 			LEFT JOIN bank_sampah b ON p.bank_sampah_id = b.id
+			LEFT JOIN anggota a ON a.user_id = p.id
 			WHERE LOWER(p.username) = LOWER($1)
 			LIMIT 1
 		`
@@ -122,6 +126,7 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 			&user.ID, &user.Username, &user.PasswordHash, &user.NamaLengkap, &user.Role,
 			&user.BankSampahID, &user.WilayahRW, &user.IsActive, &user.FailedAttempts, &user.LockedUntil,
 			&bankSampahNama,
+			&kodeAnggotaNull,
 		)
 
 		if err == nil {
@@ -148,6 +153,10 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 			if bankSampahNama.Valid {
 				bsName = &bankSampahNama.String
 			}
+			var kAnggota *string
+			if kodeAnggotaNull.Valid {
+				kAnggota = &kodeAnggotaNull.String
+			}
 
 			return &akun.LoginResponse{
 				User: akun.ProfilRingkas{
@@ -155,6 +164,7 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 					Username:       user.Username,
 					NamaLengkap:    user.NamaLengkap,
 					Role:           user.Role,
+					KodeAnggota:    kAnggota,
 					BankSampahID:   user.BankSampahID,
 					NamaBankSampah: bsName,
 					WilayahRW:      user.WilayahRW,
@@ -183,6 +193,11 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 
 			bsName := acc.BankSampahName
 			rw := acc.WilayahRW
+			var kAnggota *string
+			if acc.Role == common.RoleAnggota {
+				k := "ANG-041"
+				kAnggota = &k
+			}
 
 			return &akun.LoginResponse{
 				User: akun.ProfilRingkas{
@@ -190,6 +205,7 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 					Username:       acc.Username,
 					NamaLengkap:    acc.NamaLengkap,
 					Role:           acc.Role,
+					KodeAnggota:    kAnggota,
 					NamaBankSampah: &bsName,
 					WilayahRW:      &rw,
 				},
@@ -215,6 +231,11 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 
 		bsName := dyn.BankSampahName
 		rw := dyn.WilayahRW
+		var kAnggota *string
+		if dyn.KodeAnggota != "" {
+			k := dyn.KodeAnggota
+			kAnggota = &k
+		}
 
 		return &akun.LoginResponse{
 			User: akun.ProfilRingkas{
@@ -222,6 +243,7 @@ func (s *authServiceImpl) Login(ctx context.Context, username, password string) 
 				Username:       dyn.Username,
 				NamaLengkap:    dyn.NamaLengkap,
 				Role:           dyn.Role,
+				KodeAnggota:    kAnggota,
 				NamaBankSampah: &bsName,
 				WilayahRW:      &rw,
 			},
@@ -261,6 +283,10 @@ func (s *authServiceImpl) Register(ctx context.Context, req akun.RegisterRequest
 	}
 
 	userID := fmt.Sprintf("USR-%s-%d", strings.ToUpper(string(req.Role)[:3]), now.Unix()%100000)
+	var generatedKodeAnggota string
+	if req.Role == common.RoleAnggota {
+		generatedKodeAnggota = fmt.Sprintf("ANG-%03d", (now.UnixNano()%900)+100)
+	}
 
 	// Jika database terkoneksi, simpan ke database PostgreSQL Supabase
 	if repository.DB != nil {
@@ -287,10 +313,9 @@ func (s *authServiceImpl) Register(ctx context.Context, req akun.RegisterRequest
 		if err == nil {
 			userID = newUUID
 			if req.Role == common.RoleAnggota && bsID != nil {
-				kodeAnggota := fmt.Sprintf("ANG-%03d", (now.UnixNano()%900)+100)
 				_, _ = repository.DB.ExecContext(ctx,
 					"INSERT INTO anggota (user_id, bank_sampah_id, kode_anggota, status_aktif) VALUES ($1, $2, $3, TRUE) ON CONFLICT DO NOTHING",
-					newUUID, *bsID, kodeAnggota)
+					newUUID, *bsID, generatedKodeAnggota)
 			}
 		}
 	}
@@ -302,9 +327,15 @@ func (s *authServiceImpl) Register(ctx context.Context, req akun.RegisterRequest
 		Password:       req.Password,
 		NamaLengkap:    req.NamaLengkap,
 		Role:           req.Role,
+		KodeAnggota:    generatedKodeAnggota,
 		BankSampahID:   req.BankSampahID,
 		BankSampahName: bankSampahName,
 		WilayahRW:      wilayahRW,
+	}
+
+	var retKodeAnggota *string
+	if generatedKodeAnggota != "" {
+		retKodeAnggota = &generatedKodeAnggota
 	}
 
 	return &akun.LoginResponse{
@@ -313,6 +344,7 @@ func (s *authServiceImpl) Register(ctx context.Context, req akun.RegisterRequest
 			Username:       usernameClean,
 			NamaLengkap:    req.NamaLengkap,
 			Role:           req.Role,
+			KodeAnggota:    retKodeAnggota,
 			NamaBankSampah: &bankSampahName,
 			WilayahRW:      &wilayahRW,
 		},
@@ -325,11 +357,17 @@ func (s *authServiceImpl) GetDemoAccounts() []akun.ProfilRingkas {
 	for i, acc := range DemoAccountSeed {
 		bsName := acc.BankSampahName
 		rw := acc.WilayahRW
+		var kAnggota *string
+		if acc.Role == common.RoleAnggota {
+			k := "ANG-041"
+			kAnggota = &k
+		}
 		res[i] = akun.ProfilRingkas{
 			ID:             fmt.Sprintf("USR-%s", strings.ToUpper(string(acc.Role)[:3])),
 			Username:       acc.Username,
 			NamaLengkap:    acc.NamaLengkap,
 			Role:           acc.Role,
+			KodeAnggota:    kAnggota,
 			NamaBankSampah: &bsName,
 			WilayahRW:      &rw,
 		}

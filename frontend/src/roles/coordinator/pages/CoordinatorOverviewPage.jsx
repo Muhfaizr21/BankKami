@@ -15,6 +15,8 @@ export const CoordinatorOverviewPage = ({
   setReportYear,
   handleDownloadAggregate,
   setActiveTab,
+  displayName = 'Pak Hadi',
+  unitName = 'Wilayah RW 04',
 }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -26,9 +28,9 @@ export const CoordinatorOverviewPage = ({
               <HeroPersonaPortrait role="koordinator" />
             </div>
             <div className="flw-hero-greeting">
-              <div className="flw-hero-hello">Monitoring Kolektif Lingkungan • Wilayah RW 04</div>
+              <div className="flw-hero-hello">Monitoring Kolektif Lingkungan • {unitName}</div>
               <div className="flw-hero-name">
-                <span>Pak Hadi</span>
+                <span>{displayName}</span>
               </div>
               <div className="flw-hero-quote">
                 Data agregat untuk laporan lingkungan dan musyawarah warga tanpa membuka identitas pribadi warga.

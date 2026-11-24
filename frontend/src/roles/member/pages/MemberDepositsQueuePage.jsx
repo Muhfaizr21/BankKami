@@ -144,93 +144,111 @@ export const MemberDepositsQueuePage = ({
           </div>
 
           <div style={{ display: 'grid', gap: 10 }}>
-            {filteredDeposits.map((dep) => {
-              const isSel = dep.id === (activeDepositDetail?.id || selectedDepositId);
-              return (
-                <div
-                  key={dep.id}
-                  onClick={() => setSelectedDepositId(dep.id)}
-                  style={{
-                    backgroundColor: isSel ? '#eef9f2' : '#f7faf8',
-                    border: isSel ? '2px solid #237443' : '1px solid #e4ede7',
-                    borderRadius: 14,
-                    padding: 14,
-                    cursor: 'pointer',
-                    transition: 'all 140ms ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <strong style={{ fontSize: 14, color: '#16221a' }}>{dep.id}</strong>
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: '#277947' }}>{dep.category}</span>
-                      </div>
-                      <div style={{ fontSize: 11, color: '#6b7a70', marginTop: 2 }}>
-                        {dep.submittedAt} • {dep.posUnit}
-                      </div>
-                    </div>
-
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        padding: '3px 10px',
-                        borderRadius: 9999,
-                        backgroundColor: dep.badgeBg,
-                        color: dep.badgeColor,
-                      }}
-                    >
-                      {dep.status.replace(/_/g, ' ')}
-                    </span>
-                  </div>
-
+            {filteredDeposits.length === 0 ? (
+              <div
+                style={{
+                  padding: '32px 20px',
+                  textAlign: 'center',
+                  color: '#6b7a70',
+                  backgroundColor: '#f7faf8',
+                  borderRadius: 14,
+                  border: '1px dashed #cce0d2',
+                }}
+              >
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#18241c', marginBottom: 4 }}>Belum Ada Setoran</div>
+                <div style={{ fontSize: 12 }}>
+                  Belum ada antrean setoran sampah warga. Klik <strong>+ Setoran Baru</strong> untuk mengunggah foto setoran.
+                </div>
+              </div>
+            ) : (
+              filteredDeposits.map((dep) => {
+                const isSel = dep.id === (activeDepositDetail?.id || selectedDepositId);
+                return (
                   <div
+                    key={dep.id}
+                    onClick={() => setSelectedDepositId(dep.id)}
                     style={{
-                      marginTop: 10,
-                      paddingTop: 9,
-                      borderTop: '1px solid rgba(0,0,0,0.06)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: 8,
-                      fontSize: 12,
+                      backgroundColor: isSel ? '#eef9f2' : '#f7faf8',
+                      border: isSel ? '2px solid #237443' : '1px solid #e4ede7',
+                      borderRadius: 14,
+                      padding: 14,
+                      cursor: 'pointer',
+                      transition: 'all 140ms ease',
                     }}
                   >
-                    <div>
-                      Estimasi AI: <strong>{dep.estimatedWeightKg} kg</strong>
-                      {dep.confirmedWeightKg !== null && (
-                        <>
-                          {' '}• Timbangan Fisik Pengurus:{' '}
-                          <strong style={{ color: dep.confirmedWeightKg > 0 ? '#1f7a4c' : '#dc2626' }}>
-                            {dep.confirmedWeightKg} kg
-                          </strong>
-                        </>
-                      )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <strong style={{ fontSize: 14, color: '#16221a' }}>{dep.id}</strong>
+                          <span style={{ fontSize: 11.5, fontWeight: 700, color: '#277947' }}>{dep.category}</span>
+                        </div>
+                        <div style={{ fontSize: 11, color: '#6b7a70', marginTop: 2 }}>
+                          {dep.submittedAt} • {dep.posUnit}
+                        </div>
+                      </div>
+
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          padding: '3px 10px',
+                          borderRadius: 9999,
+                          backgroundColor: dep.badgeBg,
+                          color: dep.badgeColor,
+                        }}
+                      >
+                        {dep.status.replace(/_/g, ' ')}
+                      </span>
                     </div>
 
-                    {dep.status === 'GAGAL_KLASIFIKASI' && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRetryClassification(dep.id);
-                        }}
-                        className="flw-promo-btn"
-                        style={{ backgroundColor: '#dc2626', backgroundImage: 'none' }}
-                      >
-                        Kirim Ulang Foto (FR-13)
-                      </button>
-                    )}
+                    <div
+                      style={{
+                        marginTop: 10,
+                        paddingTop: 9,
+                        borderTop: '1px solid rgba(0,0,0,0.06)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                        fontSize: 12,
+                      }}
+                    >
+                      <div>
+                        Estimasi AI: <strong>{dep.estimatedWeightKg} kg</strong>
+                        {dep.confirmedWeightKg !== null && (
+                          <>
+                            {' '}• Timbangan Fisik Pengurus:{' '}
+                            <strong style={{ color: dep.confirmedWeightKg > 0 ? '#1f7a4c' : '#dc2626' }}>
+                              {dep.confirmedWeightKg} kg
+                            </strong>
+                          </>
+                        )}
+                      </div>
+
+                      {dep.status === 'GAGAL_KLASIFIKASI' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRetryClassification(dep.id);
+                          }}
+                          className="flw-promo-btn"
+                          style={{ backgroundColor: '#dc2626', backgroundImage: 'none' }}
+                        >
+                          Kirim Ulang Foto (FR-13)
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </section>
 
         {/* RIGHT: PANEL PELACAK TAHAPAN & ALASAN KEPUTUSAN PENGURUS */}
-        {activeDepositDetail && (
+        {activeDepositDetail ? (
           <section className="flw-card">
             <div className="flw-card-header">
               <h2 className="flw-card-title">Rincian Pelacak Setoran: {activeDepositDetail.id}</h2>
@@ -332,6 +350,28 @@ export const MemberDepositsQueuePage = ({
               <div>{activeDepositDetail.note}</div>
               <div style={{ fontSize: 10.5, color: '#78877d', marginTop: 6 }}>
                 Idempotency-Key: <code>{activeDepositDetail.idempotencyKey}</code>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section
+            className="flw-card"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 280,
+              color: '#6b7a70',
+              textAlign: 'center',
+              padding: 24,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#18241c', marginBottom: 6 }}>
+                Rincian Pelacak Setoran
+              </div>
+              <div style={{ fontSize: 12 }}>
+                Belum ada setoran yang dipilih. Silakan buat setoran baru atau pilih dari daftar di sebelah kiri.
               </div>
             </div>
           </section>

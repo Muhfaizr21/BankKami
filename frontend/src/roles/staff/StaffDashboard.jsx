@@ -788,6 +788,8 @@ export const StaffDashboard = ({ onBackToLanding, currentUser }) => {
           membersList={membersList}
           setActiveTab={setActiveTab}
           setQueueFilter={setQueueFilter}
+          displayName={displayName}
+          unitName={displayUnit}
         />
       )}
 

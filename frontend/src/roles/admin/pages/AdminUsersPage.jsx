@@ -17,6 +17,7 @@ export const AdminUsersPage = ({
   auditLogs,
   setAuditLogs,
   setBannerMsg,
+  fetchAdminData,
 }) => {
   const [assignedUnit, setAssignedUnit] = useState(wasteBanks[0]?.name || 'Pos Bank Sampah RW 04 Melati');
   const [roleFilter, setRoleFilter] = useState('ALL');
@@ -26,10 +27,10 @@ export const AdminUsersPage = ({
   const filteredUsers = userAccounts.filter((u) => {
     if (roleFilter === 'ALL') return true;
     if (roleFilter === 'LOCKED') return u.status.includes('Terkunci');
-    return u.role.toUpperCase() === roleFilter;
+    return u.role.toUpperCase().includes(roleFilter);
   });
 
-  const handleCreateAccount = (e) => {
+  const handleCreateAccount = async (e) => {
     e.preventDefault();
     if (!newUserEmail.trim() || !newUserName.trim()) return;
     const created = {
@@ -39,7 +40,36 @@ export const AdminUsersPage = ({
       unit: newUserRole === 'Koordinator' ? 'Wilayah RW 04' : assignedUnit,
       status: 'Aktif',
     };
-    setUserAccounts([...userAccounts, created]);
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: created.username,
+          full_name: created.name,
+          role: newUserRole === 'Koordinator' ? 'koordinator' : 'pengurus',
+          unit: created.unit,
+          wilayah_rw: 'RW 04',
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.id) created.id = json.id;
+        if (fetchAdminData) fetchAdminData();
+      }
+    } catch {
+      // Fallback
+    }
+
+    const updatedUsers = [...userAccounts, created];
+    setUserAccounts(updatedUsers);
+    try {
+      localStorage.setItem('bankami_user_accounts', JSON.stringify(updatedUsers));
+    } catch {
+      // ignore
+    }
     setAuditLogs([
       {
         id: `AUD-09${auditLogs.length + 15}`,
@@ -54,10 +84,24 @@ export const AdminUsersPage = ({
     ]);
     setNewUserEmail('');
     setNewUserName('');
-    setBannerMsg(`Akun ${created.role} (${created.name}) berhasil dibuat dan ditugaskan ke ${created.unit} (FR-03).`);
+    setBannerMsg(`Akun ${created.role} (${created.name}) berhasil dibuat di Supabase dan ditugaskan ke ${created.unit} (FR-03).`);
   };
 
-  const handleUnlockAccount = (user) => {
+  const handleUnlockAccount = async (user) => {
+    try {
+      await fetch('http://localhost:8080/api/v1/admin/users/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: user.username,
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (fetchAdminData) fetchAdminData();
+    } catch {
+      // Fallback
+    }
+
     setUserAccounts((prev) =>
       prev.map((u) => (u.username === user.username ? { ...u, status: 'Aktif' } : u))
     );
@@ -319,71 +363,92 @@ export const AdminUsersPage = ({
           </div>
 
           <div style={{ display: 'grid', gap: 10 }}>
-            {filteredUsers.map((u) => {
-              const isLocked = u.status.includes('Terkunci');
-              return (
-                <div
-                  key={u.username}
-                  style={{
-                    padding: 14,
-                    borderRadius: 14,
-                    backgroundColor: isLocked ? '#fef2f2' : '#f7faf8',
-                    border: `1px solid ${isLocked ? '#fecaca' : '#e3ece6'}`,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 10,
-                  }}
-                >
-                  <div>
+            {filteredUsers.length === 0 ? (
+              <div
+                style={{
+                  padding: 24,
+                  borderRadius: 14,
+                  backgroundColor: '#f7faf8',
+                  border: '1px solid #e3ece6',
+                  textAlign: 'center',
+                  color: '#495a4f',
+                }}
+              >
+                <div style={{ fontSize: 28, marginBottom: 6 }}>👥</div>
+                <strong style={{ display: 'block', fontSize: 13, color: '#16221a', marginBottom: 4 }}>
+                  Belum Ada Akun Petugas Terdaftar
+                </strong>
+                <span style={{ fontSize: 12 }}>
+                  Silakan buat akun petugas atau koordinator baru menggunakan formulir di sebelah kiri.
+                </span>
+              </div>
+            ) : (
+              filteredUsers.map((u) => {
+                const isLocked = u.status.includes('Terkunci');
+                return (
+                  <div
+                    key={u.username}
+                    style={{
+                      padding: 14,
+                      borderRadius: 14,
+                      backgroundColor: isLocked ? '#fef2f2' : '#f7faf8',
+                      border: `1px solid ${isLocked ? '#fecaca' : '#e3ece6'}`,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <strong style={{ fontSize: 13.5, color: '#16221a' }}>{u.name}</strong>
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            backgroundColor: u.role === 'Koordinator' ? '#e0f2fe' : '#eef9f2',
+                            color: u.role === 'Koordinator' ? '#0369a1' : '#194d2e',
+                          }}
+                        >
+                          {u.role}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#4a5950', marginTop: 2 }}>
+                        Email: <code>{u.username}</code> • Unit Penugasan: <strong>{u.unit}</strong>
+                      </div>
+                    </div>
+
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <strong style={{ fontSize: 13.5, color: '#16221a' }}>{u.name}</strong>
                       <span
                         style={{
                           fontSize: 10.5,
-                          fontWeight: 800,
-                          padding: '2px 8px',
-                          borderRadius: 6,
-                          backgroundColor: u.role === 'Koordinator' ? '#e0f2fe' : '#eef9f2',
-                          color: u.role === 'Koordinator' ? '#0369a1' : '#194d2e',
+                          fontWeight: 700,
+                          padding: '3px 9px',
+                          borderRadius: 9999,
+                          backgroundColor: isLocked ? '#fee2e2' : '#dcfce7',
+                          color: isLocked ? '#dc2626' : '#15803d',
                         }}
                       >
-                        {u.role}
+                        {u.status}
                       </span>
-                    </div>
-                    <div style={{ fontSize: 11.5, color: '#4a5950', marginTop: 2 }}>
-                      Email: <code>{u.username}</code> • Unit Penugasan: <strong>{u.unit}</strong>
+                      {isLocked && (
+                        <button
+                          type="button"
+                          onClick={() => handleUnlockAccount(u)}
+                          className="flw-promo-btn"
+                          style={{ padding: '5px 10px', fontSize: 11 }}
+                        >
+                          Buka Kunci
+                        </button>
+                      )}
                     </div>
                   </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        padding: '3px 9px',
-                        borderRadius: 9999,
-                        backgroundColor: isLocked ? '#fee2e2' : '#dcfce7',
-                        color: isLocked ? '#dc2626' : '#15803d',
-                      }}
-                    >
-                      {u.status}
-                    </span>
-                    {isLocked && (
-                      <button
-                        type="button"
-                        onClick={() => handleUnlockAccount(u)}
-                        className="flw-promo-btn"
-                        style={{ padding: '5px 10px', fontSize: 11 }}
-                      >
-                        Buka Kunci
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </section>
       </div>

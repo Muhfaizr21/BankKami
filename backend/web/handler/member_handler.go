@@ -24,7 +24,21 @@ func (h *MemberHandler) GetDashboard() http.HandlerFunc {
 			return
 		}
 
-		profile, deposits, ledger, err := h.memberService.GetDashboard("USR-SARI")
+		userID := r.URL.Query().Get("user_id")
+		if userID == "" {
+			userID = r.URL.Query().Get("username")
+		}
+		if userID == "" {
+			userID = r.URL.Query().Get("kode_anggota")
+		}
+		if userID == "" {
+			userID = r.Header.Get("X-User-ID")
+		}
+		if userID == "" {
+			userID = "USR-SARI"
+		}
+
+		profile, deposits, ledger, err := h.memberService.GetDashboard(userID)
 		if err != nil {
 			http.Error(w, `{"error":"Gagal memuat data warga"}`, http.StatusInternalServerError)
 			return

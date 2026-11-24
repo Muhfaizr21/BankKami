@@ -6,15 +6,18 @@ import { HeroPersonaPortrait } from '../../../components/flowora/FloworaIcons';
  * 100% Sesuai FITUR.md Bab 5.2.1 (Dipertahankan 100% sesuai instruksi user)
  */
 export const AdminOverviewPage = ({
-  wasteBanks,
-  corrections,
-  auditLogs,
+  wasteBanks = [],
+  corrections = [],
+  auditLogs = [],
+  userAccounts = [],
   cfgThreshold,
   cfgMaxMb,
   cfgTimeoutSec,
   cfgRetentionDays,
   handleDecisionCorrection,
   setActiveTab,
+  displayName = 'Tim Pengelola',
+  unitName = 'Kelurahan Sukamaju',
 }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -26,9 +29,9 @@ export const AdminOverviewPage = ({
               <HeroPersonaPortrait role="superadmin" />
             </div>
             <div className="flw-hero-greeting">
-              <div className="flw-hero-hello">Tata Kelola Sistem Pilot Bankami • Kelurahan Sukamaju</div>
+              <div className="flw-hero-hello">Tata Kelola Sistem Pilot Bankami • {unitName}</div>
               <div className="flw-hero-name">
-                <span>Tim Pengelola</span>
+                <span>{displayName}</span>
               </div>
               <div className="flw-hero-quote">
                 Otorisasi dua orang (Maker-Checker), jejak audit permanen append-only, dan evaluasi jujur performa AI.
@@ -89,9 +92,9 @@ export const AdminOverviewPage = ({
             </div>
             <div>
               <div className="flw-stat-label">Total Pengguna Role</div>
-              <div className="flw-stat-val">155 Akun</div>
+              <div className="flw-stat-val">{userAccounts.length} Akun</div>
               <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-                142 Warga • 8 Pengurus • 4 Koord
+                {userAccounts.length > 0 ? `${userAccounts.length} Akun Petugas & Koordinator Terdata` : 'Belum ada akun terdata'}
               </div>
             </div>
           </div>

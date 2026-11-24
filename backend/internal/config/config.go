@@ -22,15 +22,15 @@ type Config struct {
 
 // LoadConfig memuat konfigurasi dari .env dan environment variables
 func LoadConfig() *Config {
-	// Cari file .env di lokasi saat ini atau direktori induk
-	for _, path := range []string{".env", "../.env", "../../.env"} {
+	// Cari file .env di lokasi saat ini, backend/, atau direktori induk
+	for _, path := range []string{".env", "backend/.env", "../.env", "../../.env"} {
 		if err := godotenv.Load(path); err == nil {
 			break
 		}
 	}
 
 	port := getEnv("PORT", "8080")
-	dbURL := getEnv("DATABASE_URL", "postgresql://postgres.qytiradkyxfjoodrktgk:[YOUR-DATABASE-PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres")
+	dbURL := getEnv("DATABASE_URL", "postgresql://postgres.qytiradkyxfjoodrktgk:G7zU4hGLYUC7Y9jC@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres")
 	secret := getEnv("APP_SECRET", "bankami-pilot-secret-key-32chars-min!!")
 	aiURL := getEnv("AI_SERVICE_URL", "http://localhost:8001")
 	storagePath := getEnv("PHOTO_STORAGE_PATH", "./uploads/photos")

@@ -273,6 +273,8 @@ const AuthPage = ({
 
           const sessionData = {
             mode: 'register',
+            id: user.id,
+            memberCode: user.kode_anggota || null,
             role: user.role,
             roleLabel: roleMatch.label,
             fullName: user.nama_lengkap,
@@ -317,6 +319,8 @@ const AuthPage = ({
 
           const sessionData = {
             mode: 'login',
+            id: user.id,
+            memberCode: user.kode_anggota || null,
             role: user.role,
             roleLabel: roleMatch.label,
             fullName: user.nama_lengkap,

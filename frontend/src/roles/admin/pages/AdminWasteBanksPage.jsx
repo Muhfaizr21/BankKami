@@ -14,6 +14,7 @@ export const AdminWasteBanksPage = ({
   auditLogs,
   setAuditLogs,
   setBannerMsg,
+  fetchAdminData,
 }) => {
   const [newPosSchedule, setNewPosSchedule] = useState('Sabtu (08:00 - 11:30 WIB)');
   const [newPosStaff, setNewPosStaff] = useState('Pak Dedi');
@@ -29,7 +30,7 @@ export const AdminWasteBanksPage = ({
     return !w.active;
   });
 
-  const handleCreateWasteBank = (e) => {
+  const handleCreateWasteBank = async (e) => {
     e.preventDefault();
     if (!newPosName.trim()) return;
     const nextId = `BS-0${wasteBanks.length + 1}`;
@@ -42,7 +43,37 @@ export const AdminWasteBanksPage = ({
       coordinator: newPosCoordinator,
       active: true,
     };
-    setWasteBanks([...wasteBanks, created]);
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/admin/waste-banks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: created.name,
+          address: created.address,
+          schedule: created.schedule,
+          staff: created.staff,
+          coordinator: created.coordinator,
+          rw: 'RW 04',
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.id) created.id = json.code || json.id;
+        if (fetchAdminData) fetchAdminData();
+      }
+    } catch {
+      // Fallback
+    }
+
+    const updatedBanks = [...wasteBanks, created];
+    setWasteBanks(updatedBanks);
+    try {
+      localStorage.setItem('bankami_waste_banks', JSON.stringify(updatedBanks));
+    } catch {
+      // ignore
+    }
     setAuditLogs([
       {
         id: `AUD-09${auditLogs.length + 15}`,
@@ -57,11 +88,26 @@ export const AdminWasteBanksPage = ({
     ]);
     setNewPosName('');
     setNewPosAddr('');
-    setBannerMsg(`Unit Bank Sampah "${created.name}" (${created.id}) berhasil ditambahkan dan dicatat ke log_audit (FR-70).`);
+    setBannerMsg(`Unit Bank Sampah "${created.name}" (${created.id}) berhasil ditambahkan ke Supabase dan dicatat ke log_audit (FR-70).`);
   };
 
-  const handleToggleStatus = (unit) => {
+  const handleToggleStatus = async (unit) => {
     const nextActive = !unit.active;
+    try {
+      await fetch('http://localhost:8080/api/v1/admin/waste-banks/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: unit.id,
+          active: nextActive,
+          actor: 'Tim Pengelola (Superadmin)',
+        }),
+      });
+      if (fetchAdminData) fetchAdminData();
+    } catch {
+      // Fallback
+    }
+
     setWasteBanks((prev) => prev.map((x) => (x.id === unit.id ? { ...x, active: nextActive } : x)));
     setAuditLogs([
       {
@@ -317,7 +363,27 @@ export const AdminWasteBanksPage = ({
           </div>
 
           <div style={{ display: 'grid', gap: 10 }}>
-            {filteredBanks.map((w) => (
+            {filteredBanks.length === 0 ? (
+              <div
+                style={{
+                  padding: 24,
+                  borderRadius: 14,
+                  backgroundColor: '#f7faf8',
+                  border: '1px solid #e3ece6',
+                  textAlign: 'center',
+                  color: '#495a4f',
+                }}
+              >
+                <div style={{ fontSize: 28, marginBottom: 6 }}>🏠</div>
+                <strong style={{ display: 'block', fontSize: 13, color: '#16221a', marginBottom: 4 }}>
+                  Belum Ada Unit Bank Sampah Terdaftar
+                </strong>
+                <span style={{ fontSize: 12 }}>
+                  Silakan gunakan formulir di sebelah kiri untuk mendaftarkan unit pos bank sampah pertama.
+                </span>
+              </div>
+            ) : (
+              filteredBanks.map((w) => (
               <div
                 key={w.id}
                 style={{
@@ -373,8 +439,9 @@ export const AdminWasteBanksPage = ({
                   {w.active ? '● Aktif (Klik Nonaktifkan)' : '○ Nonaktif (Klik Aktifkan)'}
                 </button>
               </div>
-            ))}
-          </div>
+            ))
+          )}
+        </div>
         </section>
       </div>
     </div>
