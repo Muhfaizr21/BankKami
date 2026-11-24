@@ -50,5 +50,3 @@ venv/
 ENV/
 
 
-# AI Datasets raw binary data (keep scripts, models, and json manifests)
-ai-service/data/
