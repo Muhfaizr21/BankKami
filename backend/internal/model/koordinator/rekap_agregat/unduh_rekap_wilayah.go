@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// PermintaanUnduhRekapAgregat request menu `📥 Unduh Rekap Agregat Bulanan` oleh Koordinator (FR-62, FR-63)
+// PermintaanUnduhRekapAgregat request menu `📥 Unduh Rekap Agregat Bulanan` oleh Koordinator
 type PermintaanUnduhRekapAgregat struct {
 	WilayahRW string `json:"wilayah_rw"`
 	Bulan     int    `json:"bulan"` // 1 - 12
@@ -26,7 +26,7 @@ func (r *PermintaanUnduhRekapAgregat) Validate() error {
 	return nil
 }
 
-// DokumenRekapAgregatWilayah payload rekapitulasi kolektif tanpa PII (FR-62, FR-63)
+// DokumenRekapAgregatWilayah payload rekapitulasi kolektif tanpa PII
 type DokumenRekapAgregatWilayah struct {
 	WilayahRW              string                     `json:"wilayah_rw"`
 	PeriodeBulan           int                        `json:"periode_bulan"`

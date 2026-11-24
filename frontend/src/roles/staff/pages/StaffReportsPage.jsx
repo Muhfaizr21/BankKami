@@ -5,11 +5,11 @@ const REPORT_MONTH_OPTIONS = [
   { value: 'November', label: 'November', code: 'BLN-11', badge: 'Periode Aktif' },
   { value: 'Oktober', label: 'Oktober', code: 'BLN-10', badge: 'Arsip Final' },
   { value: 'September', label: 'September', code: 'BLN-09', badge: 'Arsip Final' },
-];
+  ];
 
 const REPORT_YEAR_OPTIONS = [
   { value: '2026', label: 'Tahun 2026', dotColor: '#1f7a46', badge: 'Pilot V1' },
-];
+  ];
 
 /**
  * StaffReportsPage - Halaman 7: Laporan Bulanan CSV / PDF (/staff/reports)
@@ -23,7 +23,7 @@ export const StaffReportsPage = ({
   handleDownloadReport,
 }) => {
   const reportRows = [
-    { cat: 'Kertas & Kardus Lipat', code: 'PAP-02', tx: 42, kg: 268.4, pct: 43.8, color: '#1f8a4c' },
+ { cat: 'Kertas & Kardus', code: 'PAP-02', tx: 42, kg: 268.4, pct: 43.8, color: '#1f8a4c' },
     { cat: 'Plastik PET (Bening)', code: 'PET-01', tx: 51, kg: 234.0, pct: 38.2, color: '#2563eb' },
     { cat: 'Kaleng Logam / Aluminium', code: 'MET-03', tx: 19, kg: 72.5, pct: 11.8, color: '#7c3aed' },
     { cat: 'Kaca / Botol Beling', code: 'GLS-04', tx: 12, kg: 37.5, pct: 6.2, color: '#d97706' },
@@ -34,14 +34,14 @@ export const StaffReportsPage = ({
       <section className="flw-hero-card">
         <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px', overflow: 'visible' }}>
           <div>
-            <div className="flw-hero-hello">Pelaporan Operasional & Pembukuan Pos • FR-80</div>
+ <div className="flw-hero-hello">Pelaporan Operasional & Pembukuan Pos</div>
             <div className="flw-hero-name" style={{ fontSize: 20 }}>
               <span>Laporan Bulanan Pos Bank Sampah RW 04 Melati ({reportMonth} {reportYear})</span>
-            </div>
+    </div>
             <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
               Rekapitulasi setoran terverifikasi, rincian tonase per kategori material, dan ekspor berkas resmi CSV / PDF.
-            </div>
-          </div>
+    </div>
+    </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <EnterpriseDropdown
@@ -60,9 +60,9 @@ export const StaffReportsPage = ({
               compact={true}
               alignRight={true}
             />
-          </div>
-        </div>
-      </section>
+    </div>
+    </div>
+        </section>
 
       <div className="flw-subpage-grid">
         {/* KIRI: TABEL REKAPITULASI PER KATEGORI MATERIAL */}
@@ -70,7 +70,7 @@ export const StaffReportsPage = ({
           <div className="flw-card-header">
             <h2 className="flw-card-title">1. Rekapitulasi Material Terverifikasi ({reportMonth} {reportYear})</h2>
             <span style={{ fontSize: 11.5, fontWeight: 700, color: '#15803d' }}>Total: 612.4 kg</span>
-          </div>
+    </div>
 
           <div className="stf-table-wrap">
             <table className="stf-table">
@@ -95,11 +95,11 @@ export const StaffReportsPage = ({
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <div style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: '#edf3ef', overflow: 'hidden' }}>
                           <div style={{ width: `${r.pct}%`, height: '100%', backgroundColor: r.color }} />
-                        </div>
+    </div>
                         <span style={{ fontSize: 11, fontWeight: 700, minWidth: 38, textAlign: 'right' }}>{r.pct}%</span>
-                      </div>
+    </div>
                     </td>
-                  </tr>
+                </tr>
                 ))}
                 <tr style={{ backgroundColor: '#eef9f2', fontWeight: 800 }}>
                   <td>TOTAL AKUMULASI POS RW 04</td>
@@ -109,33 +109,33 @@ export const StaffReportsPage = ({
                 </tr>
               </tbody>
             </table>
-          </div>
+    </div>
         </section>
 
-        {/* KANAN: PANEL EKSPOR BERKAS LAPORAN RESMI CSV / PDF (FR-80) */}
+ {/* KANAN: PANEL EKSPOR BERKAS LAPORAN RESMI CSV / PDF */}
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">2. Ekspor Dokumen Laporan Resmi (FR-80)</h2>
-          </div>
+ <h2 className="flw-card-title">2. Ekspor Dokumen Laporan Resmi</h2>
+    </div>
 
           <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Unit Bank Sampah:</span>
               <strong>Pos Bank Sampah RW 04 Melati</strong>
-            </div>
+    </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Periode Rekapitulasi:</span>
               <strong>{reportMonth} {reportYear}</strong>
-            </div>
+    </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
               <span style={{ color: '#5c6b61' }}>Petugas Verifikator Pos:</span>
               <strong>Pak Dedi (Pengurus RW 04)</strong>
-            </div>
+    </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 11px', borderRadius: 9, backgroundColor: '#eef9f2', border: '1px solid #cce8d6' }}>
               <span style={{ color: '#194d2e', fontWeight: 700 }}>Status Rekonsiliasi Ledger:</span>
               <strong style={{ color: '#15803d' }}>✓ 100% Sinkron mutasi_saldo</strong>
-            </div>
-          </div>
+    </div>
+    </div>
 
           <div style={{ display: 'grid', gap: 10 }}>
             <button
@@ -161,9 +161,9 @@ export const StaffReportsPage = ({
             >
               Unduh / Cetak Dokumen Resmi (Format PDF) →
             </button>
-          </div>
+    </div>
         </section>
-      </div>
+    </div>
     </div>
   );
 };

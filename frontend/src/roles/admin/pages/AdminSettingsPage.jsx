@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * AdminSettingsPage - Halaman 8: Konfigurasi Sistem & Retensi (/admin/settings)
- * 100% Sesuai FITUR.md Bab 5.2.8 (FR-72, Tabel konfigurasi)
+ * 100% Sesuai FITUR.md Bab 5.2.8 (Tabel konfigurasi)
  */
 export const AdminSettingsPage = ({
   cfgThreshold,
@@ -21,7 +21,7 @@ export const AdminSettingsPage = ({
 }) => {
   const handleSaveConfig = async (e) => {
     e.preventDefault();
-    const reasonText = cfgNote.trim() || 'Pembaruan parameter operasional sistem & retensi foto oleh Superadmin (FR-72)';
+    const reasonText = cfgNote.trim() || 'Pembaruan parameter operasional sistem & retensi foto oleh Superadmin';
 
     try {
       const res = await fetch('http://localhost:8080/api/v1/admin/settings/update', {
@@ -58,21 +58,21 @@ export const AdminSettingsPage = ({
       ...auditLogs,
     ]);
     setCfgNote('');
-    setBannerMsg('Parameter konfigurasi berhasil disimpan ke tabel konfigurasi Supabase dan otomatis tercatat ke dalam log_audit (FR-72).');
+    setBannerMsg('Parameter konfigurasi berhasil disimpan ke tabel konfigurasi Supabase dan otomatis tercatat ke dalam log_audit.');
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* Top Banner Parameter Operasional & Retensi (FR-72) */}
+      {/* Top Banner Parameter Operasional & Retensi */}
       <section className="flw-hero-card">
         <div className="flw-hero-banner" style={{ minHeight: 90, padding: '14px 20px' }}>
           <div>
-            <div className="flw-hero-hello">Parameter Operasional Tabel konfigurasi • FR-72</div>
+            <div className="flw-hero-hello">Parameter Operasional Tabel konfigurasi</div>
             <div className="flw-hero-name" style={{ fontSize: 21 }}>
               <span>Konfigurasi Sistem, Threshold AI, & Kebijakan Retensi Foto</span>
             </div>
             <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
-              Setiap perubahan nilai parameter operasional wajib disertai catatan alasan dan otomatis ditulis ke dalam tabel log_audit (FR-72).
+              Setiap perubahan nilai parameter operasional wajib disertai catatan alasan dan otomatis ditulis ke dalam tabel log_audit.
             </div>
           </div>
           <span
@@ -86,14 +86,14 @@ export const AdminSettingsPage = ({
               border: '1px solid #cce8d6',
             }}
           >
-            ✓ Jejak Audit Konfigurasi Aktif (FR-72)
+            ✓ Jejak Audit Konfigurasi Aktif
           </span>
         </div>
       </section>
 
       {/* 2-Column Split: Form Parameter Konfigurasi & Ringkasan Kebijakan Retensi */}
       <div className="flw-subpage-grid">
-        {/* LEFT COLUMN: FORMULIR PARAMETER KONFIGURASI SISTEM (FR-72) */}
+        {/* LEFT COLUMN: FORMULIR PARAMETER KONFIGURASI SISTEM */}
         <section className="flw-card">
           <div className="flw-card-header">
             <h2 className="flw-card-title">1. Pengaturan Parameter Operasional Sistem (Tabel konfigurasi)</h2>
@@ -103,7 +103,7 @@ export const AdminSettingsPage = ({
             <div className="flw-form-row-2">
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-                  Confidence Threshold AI (Default 0.70 - FR-22):
+                  Confidence Threshold AI (Default 0.70):
                 </label>
                 <input
                   type="text"
@@ -127,7 +127,7 @@ export const AdminSettingsPage = ({
 
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-                  Batas Maksimal Ukuran Foto (Default 5 MB - FR-11):
+                  Batas Maksimal Ukuran Foto (Default 5 MB):
                 </label>
                 <input
                   type="text"
@@ -153,7 +153,7 @@ export const AdminSettingsPage = ({
             <div className="flw-form-row-2">
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-                  Timeout Klasifikasi Worker AI (Default 30 Detik - FR-13):
+                  Timeout Klasifikasi Worker AI (Default 30 Detik):
                 </label>
                 <input
                   type="text"
@@ -202,7 +202,7 @@ export const AdminSettingsPage = ({
 
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-                Catatan Alasan Perubahan Konfigurasi (Wajib Tercatat di log_audit - FR-72):
+                Catatan Alasan Perubahan Konfigurasi (Wajib Tercatat di log_audit):
               </label>
               <textarea
                 rows={2}
@@ -226,7 +226,7 @@ export const AdminSettingsPage = ({
               className="flw-promo-btn"
               style={{ justifyContent: 'center', padding: '11px 18px', fontSize: 13 }}
             >
-              Simpan Perubahan Konfigurasi & Tulis ke Log Audit (FR-72) →
+              Simpan Perubahan Konfigurasi & Tulis ke Log Audit →
             </button>
           </form>
         </section>

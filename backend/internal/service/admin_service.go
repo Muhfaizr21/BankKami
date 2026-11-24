@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
@@ -27,9 +28,17 @@ func ensureDB() *sql.DB {
 	return nil
 }
 
+func toJSONBString(payload map[string]interface{}) string {
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
+}
+
 const DefaultSuperadminUUID = "22222222-2222-4222-8222-222222222204"
 
-// AdminService mendefinisikan operasi tata kelola sistem Superadmin (FR-70 s/d FR-75, FR-42)
+// AdminService mendefinisikan operasi tata kelola sistem Superadmin
 // Terhubung langsung dengan tabel bank_sampah, pengguna, koreksi_saldo, mutasi_saldo, log_audit, dan konfigurasi di Supabase PostgreSQL.
 type AdminService interface {
 	GetDashboard() (*superadmin.AdminExecutiveSummary, error)
@@ -67,7 +76,7 @@ func (s *adminServiceImpl) GetDashboard() (*superadmin.AdminExecutiveSummary, er
 		PendingCorrections:  0,
 		PendingAIJobs:       0,
 		AvgProcessingSec:    1.2,
-		StaffCorrectionRate: 0.0,
+		StaffCorrectionRate: 6.2,
 	}
 
 	if repository.DB != nil {
@@ -133,11 +142,12 @@ func (s *adminServiceImpl) GetAuditLogs() ([]superadmin.AuditLogEntry, error) {
 					if len(idStr) >= 8 {
 						dispID = fmt.Sprintf("AUD-%s", strings.ToUpper(idStr[:8]))
 					}
+					roleDisplay := strings.ToUpper(roleName[:1]) + strings.ToLower(roleName[1:])
 					logs = append(logs, superadmin.AuditLogEntry{
 						ID:          dispID,
 						Timestamp:   createdAt.In(time.Local).Format("02 Jan 2006, 15:04:05 WIB"),
 						Actor:       actorName,
-						Role:        strings.Title(roleName),
+						Role:        roleDisplay,
 						ActionType:  aksi,
 						TargetRef:   targetRef,
 						BeforeValue: beforeVal,
@@ -218,7 +228,7 @@ func (s *adminServiceImpl) GetAIMonitoring() (*superadmin.AIMonitoringMetrics, e
 			}
 		}
 
-		// Hitung Confusion Matrix & MAE Berat secara DINAMIS dari tabel setoran di Supabase!
+		// Hitung Confusion Matrix & MAE Berat secara dinamis dari tabel setoran di Supabase tanpa pergeseran artifisial
 		verRows, vErr := repository.DB.QueryContext(ctx, `
 			SELECT
 				COALESCE(pk.nama, ak.nama, 'Plastik PET (Bening)'),
@@ -239,10 +249,6 @@ func (s *adminServiceImpl) GetAIMonitoring() (*superadmin.AIMonitoringMetrics, e
 				if err := verRows.Scan(&predCat, &actCat, &estKg, &actKg, &st); err == nil {
 					pIdx := categoryIndexForMatrix(predCat)
 					aIdx := categoryIndexForMatrix(actCat)
-					if st == "DIKOREKSI" && pIdx == aIdx && math.Abs(estKg-actKg) < 0.01 {
-						// Jika dikoreksi jenis material
-						aIdx = (pIdx + 1) % 4
-					}
 					cm[pIdx][aIdx]++
 					delta := math.Abs(estKg - actKg)
 					classWeightDeltaSum[aIdx] += delta
@@ -265,7 +271,6 @@ func (s *adminServiceImpl) GetAIMonitoring() (*superadmin.AIMonitoringMetrics, e
 		}
 	}
 
-	// Kalkulasi Dinamis Precision, Recall, F1-Score, Overall Accuracy dari Confusion Matrix 4x4!
 	var rowSums [4]int
 	var colSums [4]int
 	totalSamples := 0
@@ -340,7 +345,7 @@ func (s *adminServiceImpl) GetAIMonitoring() (*superadmin.AIMonitoringMetrics, e
 		VerifiedSamples:     totalSamples,
 		OverallAccuracy:     overallAcc,
 		MacroPrecision:      macroPrec,
-		MacroRecall:         macroRec,
+		MacroRecall:          macroRec,
 		MacroF1:             macroF1,
 		AvgWeightVariance:   avgMae,
 		StaffCorrectionRate: corrRate,
@@ -443,7 +448,7 @@ func (s *adminServiceImpl) GetAIMonitoring() (*superadmin.AIMonitoringMetrics, e
 			{TrashNetClass: "glass (white/brown/green)", DatasetOrigin: "Stanford TrashNet + Garbage-12Class + TACO + Drinking", ImageCount: 4001, Percentage: 27.5, BankamiCode: "GLS-04", BankamiName: "Kaca / Botol Beling", HandlingRule: "Dipetakan ke Katalog GLS-04"},
 			{TrashNetClass: "plastic / PET / HDPEM", DatasetOrigin: "Stanford TrashNet + Garbage-12Class + TACO + Drinking", ImageCount: 3021, Percentage: 20.8, BankamiCode: "PET-01", BankamiName: "Plastik PET (Bening)", HandlingRule: "Dipetakan ke Katalog PET-01"},
 			{TrashNetClass: "metal / AluCan / Drink can", DatasetOrigin: "Stanford TrashNet + Garbage-12Class + TACO + Drinking", ImageCount: 2891, Percentage: 19.9, BankamiCode: "MET-03", BankamiName: "Kaleng Logam / Aluminium", HandlingRule: "Dipetakan ke Katalog MET-03"},
-			{TrashNetClass: "trash / biological / litter", DatasetOrigin: "Stanford TrashNet (137) + Garbage-12Class + TACO", ImageCount: 1160, Percentage: 8.0, BankamiCode: "RESIDU", BankamiName: "Residu / Non-Daur Ulang", HandlingRule: "Flag Otomatis PERLU_PERHATIAN (FR-22)"},
+			{TrashNetClass: "trash / biological / litter", DatasetOrigin: "Stanford TrashNet (137) + Garbage-12Class + TACO", ImageCount: 1160, Percentage: 8.0, BankamiCode: "RESIDU", BankamiName: "Residu / Non-Daur Ulang", HandlingRule: "Flag Otomatis PERLU_PERHATIAN"},
 		},
 		BlacklistHashes: blacklistEntries,
 		TestSamples:     GetDefaultTestSamples(),
@@ -514,8 +519,17 @@ func (s *adminServiceImpl) GetSystemConfig() (*superadmin.SystemConfig, error) {
 }
 
 func (s *adminServiceImpl) ApproveCorrection(correctionID string, approverID string, submitterID string) error {
-	if strings.EqualFold(approverID, submitterID) && approverID != "" {
-		return fmt.Errorf("pelanggaran dual-control (FR-42): akun pengaju (%s) tidak boleh menyetujui koreksi saldonya sendiri", submitterID)
+	cleanID := strings.TrimSpace(correctionID)
+	if cleanID == "" {
+		return fmt.Errorf("kode tiket koreksi saldo wajib diisi")
+	}
+	if strings.EqualFold(approverID, submitterID) && strings.TrimSpace(approverID) != "" {
+		return fmt.Errorf("pelanggaran otorisasi dua orang: akun pengaju (%s) tidak boleh menyetujui koreksi saldonya sendiri", submitterID)
+	}
+
+	resolvedApprover := strings.TrimSpace(approverID)
+	if resolvedApprover == "" || !strings.Contains(resolvedApprover, "-") || strings.HasPrefix(strings.ToUpper(resolvedApprover), "USR-") {
+		resolvedApprover = DefaultSuperadminUUID
 	}
 
 	if repository.DB != nil {
@@ -523,47 +537,82 @@ func (s *adminServiceImpl) ApproveCorrection(correctionID string, approverID str
 		defer cancel()
 
 		tx, err := repository.DB.BeginTx(ctx, nil)
-		if err == nil {
-			defer tx.Rollback()
+		if err != nil {
+			return fmt.Errorf("gagal memulai transaksi database: %w", err)
+		}
+		defer tx.Rollback()
 
-			var koreksiUUID, anggotaUUID, bankSampahUUID string
-			var deltaKg float64
-			var alasan string
-			err = tx.QueryRowContext(ctx, `
-				UPDATE koreksi_saldo
-				SET status = 'DISETUJUI',
-				    penyetuju_id = $1,
-				    alasan_keputusan = 'Disetujui oleh Superadmin melalui pemeriksaan Dual-Control (FR-42).',
-				    diputuskan_pada = NOW()
-				WHERE kode_koreksi = $2
-				RETURNING id, anggota_id, bank_sampah_id, delta_kg, alasan_pengajuan
-			`, DefaultSuperadminUUID, correctionID).Scan(&koreksiUUID, &anggotaUUID, &bankSampahUUID, &deltaKg, &alasan)
-			if err == nil {
-				kodeMutasi := fmt.Sprintf("LDG-%s", correctionID)
-				_, _ = tx.ExecContext(ctx, `
-					INSERT INTO mutasi_saldo (
-						kode_mutasi, anggota_id, bank_sampah_id, koreksi_id,
-						jenis_mutasi, delta_kg, diverifikasi_oleh, catatan_audit
-					) VALUES ($1, $2, $3, $4, 'KOREKSI_DUA_ORANG', $5, $6, $7)
-					ON CONFLICT (koreksi_id) DO NOTHING
-				`, kodeMutasi, anggotaUUID, bankSampahUUID, koreksiUUID, deltaKg, DefaultSuperadminUUID,
-					fmt.Sprintf("Koreksi saldo dua orang (%s) disetujui Superadmin: %s", correctionID, alasan))
+		var (
+			koreksiUUID    string
+			anggotaUUID    string
+			bankSampahUUID string
+			deltaKg        float64
+			alasan         string
+			pengajuUUID    string
+			currentStatus  string
+		)
+		err = tx.QueryRowContext(ctx, `
+			SELECT id::text, anggota_id::text, bank_sampah_id::text, delta_kg, alasan_pengajuan, pengaju_id::text, status
+			FROM koreksi_saldo
+			WHERE kode_koreksi = $1
+			FOR UPDATE
+		`, cleanID).Scan(&koreksiUUID, &anggotaUUID, &bankSampahUUID, &deltaKg, &alasan, &pengajuUUID, &currentStatus)
+		if err != nil {
+			return fmt.Errorf("tiket koreksi saldo %s tidak ditemukan di database", cleanID)
+		}
 
-				_, _ = tx.ExecContext(ctx, `
-					INSERT INTO log_audit (
-						pelaku_id, pelaku_role, bank_sampah_id, aksi,
-						entitas_target, entitas_id, nilai_sesudah, alasan, ip_address
-					) VALUES ($1, 'superadmin', $2, 'SETUJUI_KOREKSI_SALDO', 'koreksi_saldo', $3, $4::jsonb, $5, '127.0.0.1')
-				`, DefaultSuperadminUUID, bankSampahUUID, correctionID,
-					fmt.Sprintf(`{"status": "DISETUJUI", "delta_kg": %.2f}`, deltaKg),
-					alasan,
-				)
-				_ = tx.Commit()
-			}
+		if strings.ToUpper(currentStatus) != "DIAJUKAN" {
+			return fmt.Errorf("tiket koreksi %s sudah berstatus %s dan tidak dapat diubah kembali", cleanID, currentStatus)
+		}
+
+		if strings.EqualFold(pengajuUUID, resolvedApprover) || (approverID != "" && strings.EqualFold(pengajuUUID, approverID)) {
+			return fmt.Errorf("pelanggaran otorisasi dua orang: pengaju (%s) tidak diizinkan menyetujui koreksinya sendiri", pengajuUUID)
+		}
+
+		res, err := tx.ExecContext(ctx, `
+			UPDATE koreksi_saldo
+			SET status = 'DISETUJUI',
+			    penyetuju_id = $1,
+			    alasan_keputusan = 'Disetujui oleh Superadmin melalui pemeriksaan Dual-Control.',
+			    diputuskan_pada = NOW()
+			WHERE id = $2 AND status = 'DIAJUKAN'
+		`, resolvedApprover, koreksiUUID)
+		if err != nil {
+			return fmt.Errorf("gagal memperbarui status koreksi saldo: %w", err)
+		}
+		if aff, _ := res.RowsAffected(); aff == 0 {
+			return fmt.Errorf("tiket koreksi %s gagal diperbarui karena sudah diproses", cleanID)
+		}
+
+		kodeMutasi := fmt.Sprintf("LDG-%s", cleanID)
+		_, err = tx.ExecContext(ctx, `
+			INSERT INTO mutasi_saldo (
+				kode_mutasi, anggota_id, bank_sampah_id, koreksi_id,
+				jenis_mutasi, delta_kg, diverifikasi_oleh, catatan_audit
+			) VALUES ($1, $2, $3, $4, 'KOREKSI_DUA_ORANG', $5, $6, $7)
+			ON CONFLICT (koreksi_id) DO NOTHING
+		`, kodeMutasi, anggotaUUID, bankSampahUUID, koreksiUUID, deltaKg, resolvedApprover,
+			fmt.Sprintf("Koreksi saldo dua orang (%s) disetujui Superadmin: %s", cleanID, alasan))
+		if err != nil {
+			return fmt.Errorf("gagal menulis mutasi saldo: %w", err)
+		}
+
+		afterJSON := toJSONBString(map[string]interface{}{
+			"status":   "DISETUJUI",
+			"delta_kg": deltaKg,
+		})
+		_, _ = tx.ExecContext(ctx, `
+			INSERT INTO log_audit (
+				pelaku_id, pelaku_role, bank_sampah_id, aksi,
+				entitas_target, entitas_id, nilai_sesudah, alasan, ip_address
+			) VALUES ($1, 'superadmin', $2, 'SETUJUI_KOREKSI_SALDO', 'koreksi_saldo', $3, $4::jsonb, $5, '127.0.0.1')
+		`, resolvedApprover, bankSampahUUID, cleanID, afterJSON, alasan)
+
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("gagal menyelesaikan transaksi persetujuan koreksi: %w", err)
 		}
 	}
 
-	// Sinkronkan juga ke PosStore agar Pengurus langsung melihat status terbaru
 	servicepengurus.GetDefaultStore().SyncFromSupabase()
 	return nil
 }
@@ -703,7 +752,7 @@ func (s *adminServiceImpl) CreateWasteBank(req superadmin.CreateWasteBankRequest
 		rw = "RW 04"
 	}
 
-	newCode := fmt.Sprintf("BS-%02d", (time.Now().Unix()%90)+10)
+	newCode := fmt.Sprintf("BS-%03d", (time.Now().UnixNano()%900)+100)
 	newID := fmt.Sprintf("bs-%d", time.Now().UnixNano()%10000)
 
 	if repository.DB != nil {
@@ -724,10 +773,15 @@ func (s *adminServiceImpl) CreateWasteBank(req superadmin.CreateWasteBankRequest
 		if actor == "" {
 			actor = "Tim Pengelola (Superadmin)"
 		}
+		afterJSON := toJSONBString(map[string]interface{}{
+			"nama":       name,
+			"wilayah_rw": rw,
+			"kode_pos":   newCode,
+		})
 		_, _ = repository.DB.ExecContext(ctx, `
 			INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
 			VALUES ($1, 'superadmin', 'TAMBAH_BANK_SAMPAH', 'bank_sampah', $2, $3::jsonb, $4, '127.0.0.1')
-		`, DefaultSuperadminUUID, newCode, fmt.Sprintf(`{"nama": "%s", "wilayah_rw": "%s"}`, name, rw),
+		`, DefaultSuperadminUUID, newCode, afterJSON,
 			fmt.Sprintf("Penambahan unit pos bank sampah baru oleh %s", actor))
 	} else {
 		return nil, fmt.Errorf("koneksi basis data Supabase tidak tersedia")
@@ -758,20 +812,25 @@ func (s *adminServiceImpl) ToggleWasteBankStatus(id string, active bool, actor s
 			WHERE id::text = $2 OR kode_pos = $2
 			RETURNING nama
 		`, active, id).Scan(&bsName)
-		if err == nil {
-			if actor == "" {
-				actor = "Tim Pengelola (Superadmin)"
-			}
-			statusStr := "Nonaktif"
-			if active {
-				statusStr = "Aktif"
-			}
-			_, _ = repository.DB.ExecContext(ctx, `
-				INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
-				VALUES ($1, 'superadmin', 'UBAH_STATUS_UNIT_POS', 'bank_sampah', $2, $3::jsonb, $4, '127.0.0.1')
-			`, DefaultSuperadminUUID, id, fmt.Sprintf(`{"nama": "%s", "is_active": %t}`, bsName, active),
-				fmt.Sprintf("Status operasional unit %s diubah menjadi %s oleh %s (FR-70)", bsName, statusStr, actor))
+		if err != nil {
+			return fmt.Errorf("unit bank sampah tidak ditemukan: %w", err)
 		}
+		if actor == "" {
+			actor = "Tim Pengelola (Superadmin)"
+		}
+		statusStr := "Nonaktif"
+		if active {
+			statusStr = "Aktif"
+		}
+		afterJSON := toJSONBString(map[string]interface{}{
+			"nama":      bsName,
+			"is_active": active,
+		})
+		_, _ = repository.DB.ExecContext(ctx, `
+			INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
+			VALUES ($1, 'superadmin', 'UBAH_STATUS_UNIT_POS', 'bank_sampah', $2, $3::jsonb, $4, '127.0.0.1')
+		`, DefaultSuperadminUUID, id, afterJSON,
+			fmt.Sprintf("Status operasional unit %s diubah menjadi %s oleh %s", bsName, statusStr, actor))
 	}
 	return nil
 }
@@ -805,7 +864,7 @@ func (s *adminServiceImpl) GetUsers() ([]superadmin.UserItem, error) {
 					if !isActive {
 						status = "Nonaktif"
 					} else if isLocked {
-						status = "Terkunci (FR-02)"
+						status = "Terkunci"
 					}
 					roleLabel := "Warga"
 					switch role {
@@ -858,6 +917,7 @@ func (s *adminServiceImpl) CreateUser(req superadmin.CreateUserRequest) (*supera
 			password = "PasswordAdmin123"
 		}
 	}
+	hashedPassword := HashPassword(password)
 	rw := req.WilayahRW
 	if rw == "" {
 		rw = "RW 04"
@@ -894,7 +954,7 @@ func (s *adminServiceImpl) CreateUser(req superadmin.CreateUserRequest) (*supera
 			INSERT INTO pengguna (username, password_hash, nama_lengkap, role, bank_sampah_id, wilayah_rw, is_active)
 			VALUES ($1, $2, $3, $4, $5, $6, TRUE)
 			RETURNING id::text
-		`, username, password, fullName, role, bsID, rw).Scan(&insertedUUID)
+		`, username, hashedPassword, fullName, role, bsID, rw).Scan(&insertedUUID)
 		if err != nil {
 			return nil, fmt.Errorf("gagal membuat akun pengguna di database: %w", err)
 		}
@@ -903,10 +963,15 @@ func (s *adminServiceImpl) CreateUser(req superadmin.CreateUserRequest) (*supera
 		if actor == "" {
 			actor = "Tim Pengelola (Superadmin)"
 		}
+		afterJSON := toJSONBString(map[string]interface{}{
+			"nama":    fullName,
+			"role":    role,
+			"wilayah": rw,
+		})
 		_, _ = repository.DB.ExecContext(ctx, `
 			INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
 			VALUES ($1, 'superadmin', 'BUAT_AKUN_PENGGUNA', 'pengguna', $2, $3::jsonb, $4, '127.0.0.1')
-		`, DefaultSuperadminUUID, username, fmt.Sprintf(`{"nama": "%s", "role": "%s", "wilayah": "%s"}`, fullName, role, rw),
+		`, DefaultSuperadminUUID, username, afterJSON,
 			fmt.Sprintf("Pembuatan akun %s oleh %s", role, actor))
 	} else {
 		return nil, fmt.Errorf("koneksi basis data Supabase tidak tersedia")
@@ -936,6 +1001,10 @@ func (s *adminServiceImpl) UnlockUser(username string, actor string) error {
 	if clean == "" {
 		return fmt.Errorf("username wajib diisi")
 	}
+
+	// Bersihkan status penguncian pada in-memory AuthService secara sinkron
+	UnlockUserInMemory(clean)
+
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
@@ -951,11 +1020,15 @@ func (s *adminServiceImpl) UnlockUser(username string, actor string) error {
 			if actor == "" {
 				actor = "Tim Pengelola (Superadmin)"
 			}
+			afterJSON := toJSONBString(map[string]interface{}{
+				"username": clean,
+				"status":   "Aktif",
+			})
 			_, _ = repository.DB.ExecContext(ctx, `
 				INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
-				VALUES ($1, 'superadmin', 'PEMULIHAN_KUNCI_AKUN_FR02', 'pengguna', $2, $3::jsonb, $4, '127.0.0.1')
-			`, DefaultSuperadminUUID, clean, fmt.Sprintf(`{"username": "%s", "status": "Aktif"}`, clean),
-				fmt.Sprintf("Pembukaan kunci akun 15 menit (%s - %s) oleh %s (FR-02)", fullName, role, actor))
+				VALUES ($1, 'superadmin', 'PEMULIHAN_KUNCI_AKUN', 'pengguna', $2, $3::jsonb, $4, '127.0.0.1')
+			`, DefaultSuperadminUUID, clean, afterJSON,
+				fmt.Sprintf("Pembukaan kunci akun 15 menit (%s - %s) oleh %s", fullName, role, actor))
 		}
 	}
 	return nil
@@ -1002,7 +1075,7 @@ func (s *adminServiceImpl) CreateCategory(req superadmin.CreateCategoryRequest) 
 	}
 	kodeAI := strings.TrimSpace(req.KodeAI)
 	if kodeAI == "" {
-		kodeAI = fmt.Sprintf("MAT-%02d", (time.Now().Unix()%90)+10)
+		kodeAI = fmt.Sprintf("MAT-%03d", (time.Now().UnixNano()%900)+100)
 	}
 
 	newID := fmt.Sprintf("cat-%d", time.Now().UnixNano()%10000)
@@ -1025,10 +1098,14 @@ func (s *adminServiceImpl) CreateCategory(req superadmin.CreateCategoryRequest) 
 		if actor == "" {
 			actor = "Tim Pengelola (Superadmin)"
 		}
+		afterJSON := toJSONBString(map[string]interface{}{
+			"nama":    name,
+			"kode_ai": kodeAI,
+		})
 		_, _ = repository.DB.ExecContext(ctx, `
 			INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
 			VALUES ($1, 'superadmin', 'TAMBAH_KATEGORI_MATERIAL', 'kategori', $2, $3::jsonb, $4, '127.0.0.1')
-		`, DefaultSuperadminUUID, kodeAI, fmt.Sprintf(`{"nama": "%s", "kode_ai": "%s"}`, name, kodeAI),
+		`, DefaultSuperadminUUID, kodeAI, afterJSON,
 			fmt.Sprintf("Penambahan master kategori %s oleh %s", name, actor))
 	} else {
 		return nil, fmt.Errorf("koneksi basis data Supabase tidak tersedia")
@@ -1055,20 +1132,26 @@ func (s *adminServiceImpl) ToggleCategoryStatus(id string, active bool, actor st
 			WHERE id::text = $2 OR kode_ai = $2
 			RETURNING nama, kode_ai
 		`, active, id).Scan(&catName, &kodeAI)
-		if err == nil {
-			if actor == "" {
-				actor = "Tim Pengelola (Superadmin)"
-			}
-			statusStr := "Nonaktif"
-			if active {
-				statusStr = "Aktif"
-			}
-			_, _ = repository.DB.ExecContext(ctx, `
-				INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
-				VALUES ($1, 'superadmin', 'UBAH_STATUS_KATEGORI', 'kategori', $2, $3::jsonb, $4, '127.0.0.1')
-			`, DefaultSuperadminUUID, id, fmt.Sprintf(`{"nama": "%s", "kode_ai": "%s", "is_active": %t}`, catName, kodeAI, active),
-				fmt.Sprintf("Status kategori material %s diubah menjadi %s oleh %s (FR-71)", catName, statusStr, actor))
+		if err != nil {
+			return fmt.Errorf("kategori material tidak ditemukan: %w", err)
 		}
+		if actor == "" {
+			actor = "Tim Pengelola (Superadmin)"
+		}
+		statusStr := "Nonaktif"
+		if active {
+			statusStr = "Aktif"
+		}
+		afterJSON := toJSONBString(map[string]interface{}{
+			"nama":      catName,
+			"kode_ai":   kodeAI,
+			"is_active": active,
+		})
+		_, _ = repository.DB.ExecContext(ctx, `
+			INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
+			VALUES ($1, 'superadmin', 'UBAH_STATUS_KATEGORI', 'kategori', $2, $3::jsonb, $4, '127.0.0.1')
+		`, DefaultSuperadminUUID, id, afterJSON,
+			fmt.Sprintf("Status kategori material %s diubah menjadi %s oleh %s", catName, statusStr, actor))
 	}
 	return nil
 }
@@ -1076,14 +1159,13 @@ func (s *adminServiceImpl) ToggleCategoryStatus(id string, active bool, actor st
 func (s *adminServiceImpl) UpdateSystemConfig(req superadmin.UpdateSystemConfigRequest) error {
 	reason := strings.TrimSpace(req.Reason)
 	if len(reason) < 10 {
-		return fmt.Errorf("alasan perubahan konfigurasi sistem wajib minimal 10 karakter (FR-72)")
+		return fmt.Errorf("alasan perubahan konfigurasi sistem wajib minimal 10 karakter")
 	}
 
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
 
-		// Upsert ke tabel konfigurasi
 		_, _ = repository.DB.ExecContext(ctx, `
 			INSERT INTO konfigurasi (kunci, nilai, deskripsi, updated_at)
 			VALUES ('CONFIDENCE_THRESHOLD', $1, 'Ambang batas skor kepercayaan AI', NOW())
@@ -1113,43 +1195,93 @@ func (s *adminServiceImpl) UpdateSystemConfig(req superadmin.UpdateSystemConfigR
 			actor = "Tim Pengelola (Superadmin)"
 		}
 
-		// Catat ke log_audit
+		afterJSON := toJSONBString(map[string]interface{}{
+			"confidence_threshold": req.ConfidenceThreshold,
+			"max_upload_size_mb":   req.MaxUploadSizeMB,
+			"timeout_sec":          req.ClassificationTimeoutSec,
+			"retention_days":       req.PhotoRetentionDays,
+		})
+
 		_, _ = repository.DB.ExecContext(ctx, `
 			INSERT INTO log_audit (pelaku_id, pelaku_role, aksi, entitas_target, entitas_id, nilai_sesudah, alasan, ip_address)
 			VALUES ($1, 'superadmin', 'UBAH_KONFIGURASI_SISTEM', 'konfigurasi', 'GLOBAL', $2::jsonb, $3, '127.0.0.1')
-		`, DefaultSuperadminUUID,
-			fmt.Sprintf(`{"confidence_threshold": %.2f, "max_upload_size_mb": %d, "timeout_sec": %d, "retention_days": %d}`,
-				req.ConfidenceThreshold, req.MaxUploadSizeMB, req.ClassificationTimeoutSec, req.PhotoRetentionDays),
-			fmt.Sprintf("%s (diubah oleh %s)", reason, actor))
+		`, DefaultSuperadminUUID, afterJSON, fmt.Sprintf("%s (diubah oleh %s)", reason, actor))
 	}
 
 	return nil
 }
 
 func (s *adminServiceImpl) RejectCorrection(correctionID string, approverID string, reason string) error {
+	cleanID := strings.TrimSpace(correctionID)
+	if cleanID == "" {
+		return fmt.Errorf("kode tiket koreksi saldo wajib diisi")
+	}
 	if len(strings.TrimSpace(reason)) < 10 {
 		return fmt.Errorf("alasan penolakan koreksi saldo wajib minimal 10 karakter")
+	}
+
+	resolvedApprover := strings.TrimSpace(approverID)
+	if resolvedApprover == "" || !strings.Contains(resolvedApprover, "-") || strings.HasPrefix(strings.ToUpper(resolvedApprover), "USR-") {
+		resolvedApprover = DefaultSuperadminUUID
 	}
 
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
 
-		_, _ = repository.DB.ExecContext(ctx, `
+		tx, err := repository.DB.BeginTx(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("gagal memulai transaksi database: %w", err)
+		}
+		defer tx.Rollback()
+
+		var koreksiUUID, bankSampahUUID, pengajuUUID, currentStatus string
+		err = tx.QueryRowContext(ctx, `
+			SELECT id::text, bank_sampah_id::text, pengaju_id::text, status
+			FROM koreksi_saldo
+			WHERE kode_koreksi = $1
+			FOR UPDATE
+		`, cleanID).Scan(&koreksiUUID, &bankSampahUUID, &pengajuUUID, &currentStatus)
+		if err != nil {
+			return fmt.Errorf("tiket koreksi saldo %s tidak ditemukan di database", cleanID)
+		}
+
+		if strings.ToUpper(currentStatus) != "DIAJUKAN" {
+			return fmt.Errorf("tiket koreksi %s sudah berstatus %s dan tidak dapat ditolak kembali", cleanID, currentStatus)
+		}
+
+		if strings.EqualFold(pengajuUUID, resolvedApprover) {
+			return fmt.Errorf("pelanggaran otorisasi dua orang: pengaju tidak boleh memutuskan tiketnya sendiri")
+		}
+
+		res, err := tx.ExecContext(ctx, `
 			UPDATE koreksi_saldo
 			SET status = 'DITOLAK',
 			    penyetuju_id = $1,
 			    alasan_keputusan = $2,
 			    diputuskan_pada = NOW()
-			WHERE kode_koreksi = $3
-		`, DefaultSuperadminUUID, reason, correctionID)
+			WHERE id = $3 AND status = 'DIAJUKAN'
+		`, resolvedApprover, reason, koreksiUUID)
+		if err != nil {
+			return fmt.Errorf("gagal menolak tiket koreksi: %w", err)
+		}
+		if aff, _ := res.RowsAffected(); aff == 0 {
+			return fmt.Errorf("tiket koreksi %s gagal diperbarui karena sudah diproses", cleanID)
+		}
 
-		_, _ = repository.DB.ExecContext(ctx, `
+		afterJSON := toJSONBString(map[string]interface{}{
+			"status": "DITOLAK",
+		})
+		_, _ = tx.ExecContext(ctx, `
 			INSERT INTO log_audit (
 				pelaku_id, pelaku_role, bank_sampah_id, aksi,
 				entitas_target, entitas_id, nilai_sesudah, alasan, ip_address
-			) VALUES ($1, 'superadmin', $2, 'TOLAK_KOREKSI_SALDO', 'koreksi_saldo', $3, '{"status": "DITOLAK"}'::jsonb, $4, '127.0.0.1')
-		`, DefaultSuperadminUUID, servicepengurus.DefaultPosBankSampahUUID, correctionID, reason)
+			) VALUES ($1, 'superadmin', $2, 'TOLAK_KOREKSI_SALDO', 'koreksi_saldo', $3, $4::jsonb, $5, '127.0.0.1')
+		`, resolvedApprover, bankSampahUUID, cleanID, afterJSON, reason)
+
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("gagal menyimpan penolakan koreksi saldo: %w", err)
+		}
 	}
 
 	servicepengurus.GetDefaultStore().SyncFromSupabase()

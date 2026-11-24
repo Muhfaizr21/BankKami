@@ -1,6 +1,6 @@
 package pengurus
 
-// StaffQueueItem merepresentasikan item antrean di meja timbang pos RW (FR-30 s/d FR-35)
+// StaffQueueItem merepresentasikan item antrean di meja timbang pos RW
 type StaffQueueItem struct {
 	ID                 string  `json:"id"`
 	MemberCode         string  `json:"member_code"`
@@ -34,7 +34,7 @@ type DecisionPayload struct {
 	VerifiedBy        string  `json:"verified_by"`
 }
 
-// BalanceCorrectionRequest merepresentasikan pengajuan koreksi saldo dua akun (FR-41)
+// BalanceCorrectionRequest merepresentasikan pengajuan koreksi saldo dua akun
 type BalanceCorrectionRequest struct {
 	ID              string  `json:"id"`
 	MemberCode      string  `json:"member_code"`

@@ -2,7 +2,7 @@
 train_and_evaluate.py
 Pipeline Pelatihan (Fine-Tuning) CNN MobileNetV2 pada Dataset Stanford TrashNet
 (`garythung/trashnet` - 2.527 citra, 6 kelas) + Foto Sampel Pos Bank Sampah Pilot,
-serta Ekstraksi Per-Class Precision, Recall, Confusion Matrix, dan Hash SHA-256/pHash (FR-51).
+serta Ekstraksi Per-Class Precision, Recall, Confusion Matrix, dan Hash SHA-256/pHash.
 
 Sesuai Proposal GDG ITB Poin 6 (Planned Technologies) & ARCHITECTURE.md Bab 2, 3, 6.3.
 """

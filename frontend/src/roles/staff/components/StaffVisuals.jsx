@@ -441,7 +441,7 @@ export const WasteIllustrationSvg = ({ category, isManual }) => {
 };
 
 /**
- * DepositPhotoPreview - Studio Pemeriksaan Bukti Foto Warga & Forensik pHash (FR-31, FR-35)
+ * DepositPhotoPreview - Studio Pemeriksaan Bukti Foto Warga & Forensik pHash
  */
 export const DepositPhotoPreview = ({ item }) => {
   if (!item) return null;
@@ -467,7 +467,7 @@ export const DepositPhotoPreview = ({ item }) => {
             }}
           />
           <span style={{ fontSize: 11.5, fontWeight: 700, color: '#d5ece0' }}>
-            {item.isManual ? 'Pencatatan Fisik Meja Timbang (FR-34)' : `Bukti Foto Warga: ${item.photoName || 'setoran_warga.jpg'}`}
+            {item.isManual ? 'Pencatatan Fisik Meja Timbang' : `Bukti Foto Warga: ${item.photoName || 'setoran_warga.jpg'}`}
           </span>
         </div>
 
@@ -528,7 +528,7 @@ export const DepositPhotoPreview = ({ item }) => {
               <div className="stf-meta-val">{item.estimatedWeightKg} kg</div>
             </div>
             <div className="stf-meta-box">
-              <div className="stf-meta-label">Forensik pHash & TrashNet (FR-51)</div>
+              <div className="stf-meta-label">Forensik pHash & TrashNet</div>
               <div
                 className="stf-meta-val"
                 style={{ fontSize: 11.5, color: item.isDuplicate ? '#fca5a5' : '#a7f3d0' }}
@@ -710,10 +710,10 @@ export const Staff5W1HAnalyticsMatrix = ({
       seriesBName: 'Jumlah Transaksi Setoran',
       points: [
         { label: 'Pak Rahmat', valA: 22.4, valB: 15, meta: 'ANG-019 • RT 03 • Kamera AI' },
-        { label: 'Mbah Joyo', valA: 18.0, valB: 11, meta: 'ANG-099 • RT 01 • Lansia Manual (FR-34)' },
+        { label: 'Mbah Joyo', valA: 18.0, valB: 11, meta: 'ANG-099 • RT 01 • Lansia Manual' },
         { label: 'Bu Sari', valA: 14.8, valB: 12, meta: 'ANG-041 • RT 02 • Kamera AI' },
         { label: 'Ibu Dewi', valA: 11.2, valB: 8, meta: 'ANG-052 • RT 04 • Kamera AI' },
-        { label: 'Pak Hendra', valA: 7.4, valB: 5, meta: 'ANG-064 • RT 02 • Lansia Manual (FR-34)' },
+        { label: 'Pak Hendra', valA: 7.4, valB: 5, meta: 'ANG-064 • RT 02 • Lansia Manual' },
         { label: 'Budi Santoso', valA: 5.2, valB: 4, meta: 'ANG-088 • RT 05 • Kamera AI' },
       ],
     },
@@ -734,7 +734,7 @@ export const Staff5W1HAnalyticsMatrix = ({
       ],
     },
     WHY: {
-      headline: 'Evaluasi Skor Kepercayaan AI (Confidence) vs Ambang Batas 70% (FR-22)',
+      headline: 'Evaluasi Skor Kepercayaan AI (Confidence) vs Ambang Batas 70%',
       subtitle: 'Distribusi tingkat kepercayaan kamera AI per kode setoran terhadap ambang batas verifikasi otomatis 70%.',
       yLabels: ['100%', '75%', '50%', '25%', '0%'],
       yMax: 100,
@@ -743,11 +743,11 @@ export const Staff5W1HAnalyticsMatrix = ({
       seriesBName: 'Ambang Batas Minimum (70%)',
       points: [
         { label: 'SET-012', valA: 95, valB: 70, meta: 'Bu Sari • Lolos Konfirmasi Fisik (1.8 kg)' },
-        { label: 'SET-014', valA: 62, valB: 70, meta: 'Bu Sari • < 70% Pencahayaan Redup (FR-22)' },
+        { label: 'SET-014', valA: 62, valB: 70, meta: 'Bu Sari • < 70% Pencahayaan Redup' },
         { label: 'SET-015', valA: 94, valB: 70, meta: 'Pak Rahmat • Lolos Verifikasi Citra (2.4 kg)' },
         { label: 'SET-016', valA: 92, valB: 70, meta: 'Budi Santoso • Indikasi Duplikat pHash Jarak 2' },
         { label: 'SET-017', valA: 89, valB: 70, meta: 'Ibu Dewi • Lolos Verifikasi Citra (2.0 kg)' },
-        { label: 'MAN-010', valA: 100, valB: 70, meta: 'Mbah Joyo • Timbangan Manual Meja Pos (FR-34)' },
+        { label: 'MAN-010', valA: 100, valB: 70, meta: 'Mbah Joyo • Timbangan Manual Meja Pos' },
       ],
     },
     HOW: {

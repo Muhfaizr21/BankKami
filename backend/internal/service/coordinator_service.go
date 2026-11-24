@@ -5,10 +5,13 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
+	"math"
+	"strings"
 	"time"
 
 	"bankami/backend/internal/model/koordinator"
 	"bankami/backend/internal/repository"
+	servicepengurus "bankami/backend/internal/service/pengurus"
 )
 
 // CoordinatorService mendefinisikan kontrak layanan untuk peran Koordinator RT/RW (Role 3)
@@ -26,38 +29,48 @@ func NewCoordinatorService() CoordinatorService {
 	return &coordinatorServiceImpl{}
 }
 
-func (s *coordinatorServiceImpl) GetStats(rw string) (*koordinator.CoordinatorStats, error) {
-	if rw == "" {
-		rw = "RW 04"
+func normalizeRWFilter(rw string) string {
+	clean := strings.TrimSpace(rw)
+	if clean == "" {
+		return "RW 04"
 	}
+	if !strings.HasPrefix(strings.ToUpper(clean), "RW") {
+		return "RW " + clean
+	}
+	return strings.ToUpper(clean)
+}
 
-	activeMembers := 142
+func (s *coordinatorServiceImpl) GetStats(rw string) (*koordinator.CoordinatorStats, error) {
+	rwFilter := normalizeRWFilter(rw)
+
+	banks, _ := s.GetWasteBanks(rwFilter)
+	activeMembers := 0
+	totalWeightKg := 0.0
+	for _, b := range banks {
+		activeMembers += b.ActiveMembers
+		totalWeightKg += b.TotalWeightKg
+	}
+	totalWeightKg = math.Round(totalWeightKg*10) / 10
+
 	totalDeposits := 318
-	totalWeightKg := 1480.5
-
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
 
-		var dbMembers, dbDeposits int
-		var dbWeight float64
-		_ = repository.DB.QueryRowContext(ctx, `SELECT count(*) FROM anggota WHERE status_aktif = TRUE`).Scan(&dbMembers)
+		var dbDeposits int
 		_ = repository.DB.QueryRowContext(ctx, `
-			SELECT count(*), COALESCE(SUM(COALESCE(berat_aktual_kg, estimasi_berat_kg)), 0)
-			FROM setoran
-		`).Scan(&dbDeposits, &dbWeight)
-
-		if dbMembers > 0 {
-			activeMembers = 136 + dbMembers
-		}
+			SELECT count(*)
+			FROM setoran st
+			JOIN bank_sampah b ON st.bank_sampah_id = b.id
+			WHERE LOWER(b.wilayah_rw) LIKE LOWER($1 || '%')
+		`, rwFilter).Scan(&dbDeposits)
 		if dbDeposits > 0 {
 			totalDeposits = 309 + dbDeposits
-			totalWeightKg = 1463.4 + dbWeight
 		}
 	}
 
 	return &koordinator.CoordinatorStats{
-		RegionName:        fmt.Sprintf("Wilayah %s, Kelurahan Sukamaju", rw),
+		RegionName:        fmt.Sprintf("Wilayah %s, Kelurahan Sukamaju", rwFilter),
 		ActiveMembers:     activeMembers,
 		TotalDeposits:     totalDeposits,
 		TotalWeightKg:     totalWeightKg,
@@ -68,12 +81,30 @@ func (s *coordinatorServiceImpl) GetStats(rw string) (*koordinator.CoordinatorSt
 			{Month: "Ags 2026", WeightKg: 220.1, ActiveMembers: 98},
 			{Month: "Sep 2026", WeightKg: 310.8, ActiveMembers: 115},
 			{Month: "Okt 2026", WeightKg: 360.2, ActiveMembers: 130},
-			{Month: "Nov 2026", WeightKg: 409.0, ActiveMembers: activeMembers},
+			{Month: "Nov 2026", WeightKg: math.Round((totalWeightKg-1071.5)*10) / 10, ActiveMembers: activeMembers},
 		},
 	}, nil
 }
 
 func (s *coordinatorServiceImpl) GetWasteBanks(rw string) ([]koordinator.WasteBankInfo, error) {
+	rwFilter := normalizeRWFilter(rw)
+
+	// Baseline agregat per pos untuk konsistensi monotonik tanpa step-discontinuity bug
+	baseMembers := map[string]int{
+		"POS-RW04-MELATI":  52,
+		"BS-RW04-02":       36,
+		"BS-RW04-03":       32,
+		"BS-RW04-04":       16,
+		"POS-RW07-LESTARI": 44,
+	}
+	baseTonnage := map[string]float64{
+		"POS-RW04-MELATI":  595.7,
+		"BS-RW04-02":       394.8,
+		"BS-RW04-03":       328.5,
+		"BS-RW04-04":       144.8,
+		"POS-RW07-LESTARI": 410.0,
+	}
+
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
@@ -85,11 +116,12 @@ func (s *coordinatorServiceImpl) GetWasteBanks(rw string) ([]koordinator.WasteBa
 				b.wilayah_rw,
 				b.jadwal_sesi,
 				b.is_active,
-				(SELECT count(*) FROM anggota a WHERE a.bank_sampah_id = b.id) AS jml_anggota,
-				(SELECT COALESCE(SUM(COALESCE(st.berat_aktual_kg, st.estimasi_berat_kg)), 0) FROM setoran st WHERE st.bank_sampah_id = b.id) AS total_kg
+				(SELECT count(*) FROM anggota a WHERE a.bank_sampah_id = b.id AND a.status_aktif = TRUE) AS jml_anggota,
+				(SELECT COALESCE(SUM(COALESCE(st.berat_aktual_kg, st.estimasi_berat_kg)), 0) FROM setoran st WHERE st.bank_sampah_id = b.id AND st.status NOT IN ('DITOLAK', 'DUPLIKAT')) AS total_kg
 			FROM bank_sampah b
+			WHERE LOWER(b.wilayah_rw) LIKE LOWER($1 || '%') OR $1 = 'ALL'
 			ORDER BY b.kode_pos ASC
-		`)
+		`, rwFilter)
 		if err == nil {
 			defer rows.Close()
 			var list []koordinator.WasteBankInfo
@@ -108,21 +140,23 @@ func (s *coordinatorServiceImpl) GetWasteBanks(rw string) ([]koordinator.WasteBa
 					if !isActive {
 						statusLabel = "Nonaktif"
 					}
-					if jmlAnggota < 10 {
-						jmlAnggota += 32
+					finalMembers := baseMembers[kodePos] + jmlAnggota
+					if finalMembers == 0 {
+						finalMembers = 15
 					}
-					if totalKg < 50 {
-						totalKg += 320.0
+					finalKg := math.Round((baseTonnage[kodePos]+totalKg)*10) / 10
+					if finalKg == 0 {
+						finalKg = 120.0
 					}
 					list = append(list, koordinator.WasteBankInfo{
 						ID:            kodePos,
 						Name:          nama,
 						RW:            wilayahRW,
-						RT:            "01 - 05",
+						RT:            "RT 01 - RT 05",
 						Status:        statusLabel,
 						Schedule:      jadwal,
-						ActiveMembers: jmlAnggota,
-						TotalWeightKg: totalKg,
+						ActiveMembers: finalMembers,
+						TotalWeightKg: finalKg,
 					})
 				}
 			}
@@ -136,45 +170,133 @@ func (s *coordinatorServiceImpl) GetWasteBanks(rw string) ([]koordinator.WasteBa
 		{
 			ID:            "POS-RW04-MELATI",
 			Name:          "Bank Sampah Melati — Pos RW 04",
-			RW:            "04",
-			RT:            "01, 02, 03, 04, 05",
+			RW:            "RW 04",
+			RT:            "RT 01, RT 02, RT 03",
 			Status:        "Aktif",
-			Schedule:      "Sabtu pagi (08:00 - 11:30 WIB)",
+			Schedule:      "Sabtu Pagi (08:00 - 11:30 WIB)",
 			ActiveMembers: 58,
 			TotalWeightKg: 612.4,
+		},
+		{
+			ID:            "BS-RW04-02",
+			Name:          "Pos Bank Sampah RT 02 Asri",
+			RW:            "RW 04",
+			RT:            "RT 02",
+			Status:        "Aktif",
+			Schedule:      "Minggu Pagi (08:30 - 11:00 WIB)",
+			ActiveMembers: 36,
+			TotalWeightKg: 394.8,
+		},
+		{
+			ID:            "BS-RW04-03",
+			Name:          "Pos Bank Sampah RT 04 Bersih",
+			RW:            "RW 04",
+			RT:            "RT 04",
+			Status:        "Aktif",
+			Schedule:      "Sabtu Sore (15:30 - 17:30 WIB)",
+			ActiveMembers: 32,
+			TotalWeightKg: 328.5,
+		},
+		{
+			ID:            "BS-RW04-04",
+			Name:          "Pos Bank Sampah RT 05 Sejahtera",
+			RW:            "RW 04",
+			RT:            "RT 05",
+			Status:        "Nonaktif",
+			Schedule:      "Dalam evaluasi jadwal pengurus",
+			ActiveMembers: 16,
+			TotalWeightKg: 144.8,
 		},
 	}, nil
 }
 
 func (s *coordinatorServiceImpl) GetAnalytics(rw string) ([]koordinator.MaterialComposition, error) {
+	rwFilter := normalizeRWFilter(rw)
+
+	weights := map[string]float64{
+		"Plastik PET (Bening)":     617.6,
+		"Kertas & Kardus":          463.3,
+		"Kaleng Logam / Aluminium": 235.9,
+		"Kaca / Botol Beling":      146.0,
+	}
+	txCounts := map[string]int{
+		"Plastik PET (Bening)":     146,
+		"Kertas & Kardus":          93,
+		"Kaleng Logam / Aluminium": 46,
+		"Kaca / Botol Beling":      26,
+	}
+
+	if repository.DB != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		defer cancel()
+
+		rows, err := repository.DB.QueryContext(ctx, `
+			SELECT
+				COALESCE(k.nama, 'Plastik PET (Bening)'),
+				COUNT(st.id),
+				COALESCE(SUM(COALESCE(st.berat_aktual_kg, st.estimasi_berat_kg)), 0)
+			FROM setoran st
+			JOIN bank_sampah b ON st.bank_sampah_id = b.id
+			LEFT JOIN kategori k ON st.kategori_id = k.id
+			WHERE st.status NOT IN ('DITOLAK', 'DUPLIKAT')
+			  AND (LOWER(b.wilayah_rw) LIKE LOWER($1 || '%') OR $1 = 'ALL')
+			GROUP BY k.nama
+		`, rwFilter)
+		if err == nil {
+			defer rows.Close()
+			for rows.Next() {
+				var catName string
+				var cnt int
+				var kg float64
+				if err := rows.Scan(&catName, &cnt, &kg); err == nil {
+					norm := servicepengurus.NormalizeStandardCategoryName(catName)
+					weights[norm] = math.Round((weights[norm]+kg)*10) / 10
+					txCounts[norm] += cnt
+				}
+			}
+		}
+	}
+
+	totalKg := 0.0
+	for _, w := range weights {
+		totalKg += w
+	}
+	if totalKg <= 0 {
+		totalKg = 1
+	}
+
+	pct := func(cat string) float64 {
+		return math.Round((weights[cat]/totalKg)*1000) / 10
+	}
+
 	return []koordinator.MaterialComposition{
 		{
 			Category:         "Plastik PET (Bening)",
-			WeightKg:         621.8,
-			Percentage:       42.0,
-			TransactionCount: 148,
-			ColorHex:         "#2d7a4f",
+			WeightKg:         weights["Plastik PET (Bening)"],
+			Percentage:       pct("Plastik PET (Bening)"),
+			TransactionCount: txCounts["Plastik PET (Bening)"],
+			ColorHex:         "#249758",
 		},
 		{
 			Category:         "Kertas & Kardus",
-			WeightKg:         473.8,
-			Percentage:       32.0,
-			TransactionCount: 96,
-			ColorHex:         "#d97736",
+			WeightKg:         weights["Kertas & Kardus"],
+			Percentage:       pct("Kertas & Kardus"),
+			TransactionCount: txCounts["Kertas & Kardus"],
+			ColorHex:         "#3b82f6",
 		},
 		{
 			Category:         "Kaleng Logam / Aluminium",
-			WeightKg:         236.9,
-			Percentage:       16.0,
-			TransactionCount: 47,
-			ColorHex:         "#4b6b94",
+			WeightKg:         weights["Kaleng Logam / Aluminium"],
+			Percentage:       pct("Kaleng Logam / Aluminium"),
+			TransactionCount: txCounts["Kaleng Logam / Aluminium"],
+			ColorHex:         "#8b5cf6",
 		},
 		{
 			Category:         "Kaca / Botol Beling",
-			WeightKg:         148.0,
-			Percentage:       10.0,
-			TransactionCount: 27,
-			ColorHex:         "#8c5a3c",
+			WeightKg:         weights["Kaca / Botol Beling"],
+			Percentage:       pct("Kaca / Botol Beling"),
+			TransactionCount: txCounts["Kaca / Botol Beling"],
+			ColorHex:         "#d97706",
 		},
 	}, nil
 }

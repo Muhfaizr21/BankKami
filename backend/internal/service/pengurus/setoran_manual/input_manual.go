@@ -10,7 +10,7 @@ import (
 	servicepengurus "bankami/backend/internal/service/pengurus"
 )
 
-// InputManualService mendefinisikan kontrak logika bisnis Fitur 3: Input Setoran Manual (FR-34, FR-82)
+// InputManualService mendefinisikan kontrak logika bisnis Fitur 3: Input Setoran Manual
 type InputManualService interface {
 	CatatSetoranManual(req modelmanual.InputSetoranManualRequest) (*modelmanual.SetoranManualResponse, error)
 }
@@ -26,6 +26,32 @@ func NewInputManualService(store *servicepengurus.PosStore) InputManualService {
 	return &inputManualServiceImpl{store: store}
 }
 
+func (s *inputManualServiceImpl) generateUniqueManualID() string {
+	seq := len(s.store.Queue) + len(s.store.History) + 20
+	for {
+		candidate := fmt.Sprintf("MAN-2026-%03d", seq)
+		exists := false
+		for _, q := range s.store.Queue {
+			if q.ID == candidate {
+				exists = true
+				break
+			}
+		}
+		if !exists {
+			for _, h := range s.store.History {
+				if h.SetoranID == candidate || h.KodeSetoran == candidate {
+					exists = true
+					break
+				}
+			}
+		}
+		if !exists {
+			return candidate
+		}
+		seq++
+	}
+}
+
 func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoranManualRequest) (*modelmanual.SetoranManualResponse, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
@@ -34,7 +60,7 @@ func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoran
 	s.store.Mu.Lock()
 	defer s.store.Mu.Unlock()
 
-	newID := fmt.Sprintf("MAN-2026-0%d", len(s.store.Queue)+len(s.store.History)+20)
+	newID := s.generateUniqueManualID()
 	tanpaVerifikasiKedua := req.RequiresSingleStaffAuditFlag()
 
 	memberDisplayName := req.AnggotaID
@@ -45,12 +71,14 @@ func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoran
 		}
 	}
 
+	normCategory := servicepengurus.NormalizeStandardCategoryName(req.KategoriID)
+
 	queueItem := modelpengurus.StaffQueueItem{
 		ID:                 newID,
 		MemberCode:         req.AnggotaID,
 		MemberName:         memberDisplayName,
 		SubmittedAt:        time.Now().Format("15:04 WIB"),
-		Category:           req.KategoriID,
+		Category:           normCategory,
 		EstimatedWeightKg:  req.BeratTimbanganKg,
 		Confidence:         1.0,
 		Status:             "SIAP_TIMBANG",
@@ -60,7 +88,7 @@ func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoran
 		SHA256Short:        "MANUAL-POS-RW04",
 		PhotoName:          "tanpa_foto_hp.manual",
 		Version:            1,
-		Notes:              fmt.Sprintf("Setoran fisik meja timbang (FR-34). %s Penanda audit: tanpa verifikasi kedua=%v (FR-82).", req.CatatanPencatatan, tanpaVerifikasiKedua),
+		Notes:              fmt.Sprintf("Setoran fisik meja timbang. %s Penanda audit: tanpa verifikasi kedua=%v.", req.CatatanPencatatan, tanpaVerifikasiKedua),
 		IsManual:           true,
 	}
 
@@ -70,7 +98,7 @@ func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoran
 	servicepengurus.PersistManualDepositToSupabase(
 		newID,
 		req.AnggotaID,
-		req.KategoriID,
+		normCategory,
 		req.BeratTimbanganKg,
 		req.JadwalSesi,
 		queueItem.Notes,
@@ -84,7 +112,7 @@ func (s *inputManualServiceImpl) CatatSetoranManual(req modelmanual.InputSetoran
 		Status:               common.StatusMenungguVerifikasi,
 		IsManual:             true,
 		TanpaVerifikasiKedua: tanpaVerifikasiKedua,
-		LabelAudit:           "FR-82: Penanda audit otomatis 'tanpa verifikasi kedua' diterapkan",
+		LabelAudit:           "Penanda audit otomatis 'tanpa verifikasi kedua' diterapkan",
 		CreatedAt:            time.Now(),
 	}, nil
 }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 /**
  * CoordinatorWasteBanksPage - Halaman 2: Daftar & Status Bank Sampah (/coordinator/waste-banks)
- * 100% Sesuai FITUR.md Bab 4.2.2 (FR-61) & Batasan Privasi Zero PII (FR-63 / NFR-05).
+ * 100% Sesuai FITUR.md Bab 4.2.2 & Batasan Privasi Zero PII.
  */
 export const CoordinatorWasteBanksPage = ({
   wasteBanks,
@@ -32,7 +32,7 @@ export const CoordinatorWasteBanksPage = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* 4 Kartu Ringkasan Unit Bank Sampah Wilayah (FR-61) */}
+      {/* 4 Kartu Ringkasan Unit Bank Sampah Wilayah */}
       <div className="flw-stat-row" style={{ padding: 0, backgroundColor: 'transparent' }}>
         <div
           className="flw-stat-pill is-green"
@@ -52,7 +52,7 @@ export const CoordinatorWasteBanksPage = ({
             <div className="flw-stat-label">Total Unit Wilayah</div>
             <div className="flw-stat-val">{wasteBanks.length} Pos RW 04</div>
             <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-              Cakupan RT 01 s/d RT 05 (FR-61)
+              Cakupan RT 01 s/d RT 05
             </div>
           </div>
         </div>
@@ -122,7 +122,7 @@ export const CoordinatorWasteBanksPage = ({
         </div>
       </div>
 
-      {/* Filter Bar & Banner Zero PII (FR-63) */}
+      {/* Filter Bar & Banner Zero PII */}
       <section className="flw-card" style={{ padding: '12px 16px' }}>
         <div className="flw-filter-bar">
           <div className="flw-filter-pills">
@@ -142,7 +142,7 @@ export const CoordinatorWasteBanksPage = ({
             ))}
           </div>
           <div style={{ fontSize: 11.5, color: '#0c4a6e', fontWeight: 700 }}>
-            🔒 Kepatuhan Privasi FR-63: Hanya menampilkan agregat jumlah anggota & tonase per pos (Tanpa Nama/Saldo Individu).
+            🔒 Kepatuhan Privasi Hanya menampilkan agregat jumlah anggota & tonase per pos (Tanpa Nama/Saldo Individu).
           </div>
         </div>
       </section>
@@ -153,7 +153,7 @@ export const CoordinatorWasteBanksPage = ({
         <section className="flw-card">
           <div className="flw-card-header">
             <div>
-              <h2 className="flw-card-title">Daftar Unit Bank Sampah di Bawah Koordinasi Wilayah RW 04 (FR-61)</h2>
+              <h2 className="flw-card-title">Daftar Unit Bank Sampah di Bawah Koordinasi Wilayah RW 04</h2>
               <div style={{ fontSize: 11.5, color: '#68776d', marginTop: 2 }}>
                 Klik salah satu unit pos untuk melihat rincian jadwal sesi, komposisi material agregat, dan kontribusi tonase pos.
               </div>
@@ -265,7 +265,7 @@ export const CoordinatorWasteBanksPage = ({
               <div>
                 <h2 className="flw-card-title">Profil Agregat Pos: {activeBank.id}</h2>
                 <div style={{ fontSize: 11, color: '#68776d', marginTop: 2 }}>
-                  Mode Monitoring Hanya-Baca (FR-61 & FR-63)
+                  Mode Monitoring Hanya-Baca
                 </div>
               </div>
               <span
@@ -340,7 +340,7 @@ export const CoordinatorWasteBanksPage = ({
               }}
             >
               <div style={{ fontWeight: 800, marginBottom: 3 }}>
-                🔒 Batasan Privasi Koordinator (FR-63 & NFR-05):
+                🔒 Batasan Privasi Koordinator:
               </div>
               <div>
                 Daftar nama anggota perorangan, rincian mutasi saldo individu, dan foto sampah rumah tangga pada{' '}

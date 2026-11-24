@@ -8,7 +8,7 @@ import (
 	"bankami/backend/internal/model/common"
 )
 
-// ItemAntreanOtorisasiKoreksi mewakili permohonan pada menu `✅ Persetujuan Koreksi Saldo` Superadmin (FR-42, FR-43)
+// ItemAntreanOtorisasiKoreksi mewakili permohonan pada menu `✅ Persetujuan Koreksi Saldo` Superadmin
 type ItemAntreanOtorisasiKoreksi struct {
 	KoreksiID           string               `json:"koreksi_id" db:"id"`
 	KodeKoreksi         string               `json:"kode_koreksi" db:"kode_koreksi"`
@@ -28,8 +28,8 @@ type ItemAntreanOtorisasiKoreksi struct {
 	WaktuDiajukan       time.Time            `json:"waktu_diajukan" db:"created_at"`
 }
 
-// KeputusanOtorisasiKoreksiRequest DTO saat Superadmin menyetujui atau menolak koreksi saldo (FR-42, FR-43, FR-75)
-// Catatan SOLID: Superadmin wajib merujuk pada `KoreksiID` yang diajukan Pengurus (tidak bisa mengedit saldo langsung sesuai FR-75).
+// KeputusanOtorisasiKoreksiRequest DTO saat Superadmin menyetujui atau menolak koreksi saldo
+// Catatan SOLID: Superadmin wajib merujuk pada `KoreksiID` yang diajukan Pengurus (tidak bisa mengedit saldo langsung).
 type KeputusanOtorisasiKoreksiRequest struct {
 	KoreksiID          string               `json:"koreksi_id"`
 	PengajuID          string               `json:"pengaju_id"`          // Diambil dari record koreksi_saldo di DB
@@ -38,7 +38,7 @@ type KeputusanOtorisasiKoreksiRequest struct {
 	CatatanKeputusan   string               `json:"catatan_keputusan"`
 }
 
-// Validate menegakkan prinsip Dual-Control / Maker-Checker (FR-42 & FR-75)
+// Validate menegakkan prinsip Dual-Control / Maker-Checker
 func (r *KeputusanOtorisasiKoreksiRequest) Validate() error {
 	if strings.TrimSpace(r.KoreksiID) == "" {
 		return common.ErrDirectBalanceEditDenied
@@ -46,7 +46,7 @@ func (r *KeputusanOtorisasiKoreksiRequest) Validate() error {
 	if strings.TrimSpace(r.PengajuID) == "" || strings.TrimSpace(r.PenyetujuAdminID) == "" {
 		return errors.New("identitas pengaju dan penyetuju wajib terisi")
 	}
-	// FR-42: Pengaju tidak boleh menyetujui koreksinya sendiri
+	// Pengaju tidak boleh menyetujui koreksinya sendiri
 	if r.PengajuID == r.PenyetujuAdminID {
 		return common.ErrSelfApprovalForbidden
 	}
@@ -56,11 +56,11 @@ func (r *KeputusanOtorisasiKoreksiRequest) Validate() error {
 	return common.ValidateMinReason(r.CatatanKeputusan)
 }
 
-// HasilOtorisasiKoreksiResponse DTO hasil transaksi atomik (update koreksi_saldo + tulis mutasi_saldo + tulis log_audit FR-43)
+// HasilOtorisasiKoreksiResponse DTO hasil transaksi atomik (update koreksi_saldo + tulis mutasi_saldo + tulis log_audit)
 type HasilOtorisasiKoreksiResponse struct {
 	KoreksiID      string               `json:"koreksi_id"`
 	StatusAkhir    common.StatusKoreksi `json:"status_akhir"`
-	MutasiLedgerID *string              `json:"mutasi_ledger_id,omitempty"` // Terisi jika DISETUJUI (FR-43)
-	LogAuditID     string               `json:"log_audit_id"`               // Wajib tercatat di log audit (FR-43)
+	MutasiLedgerID *string              `json:"mutasi_ledger_id,omitempty"` // Terisi jika DISETUJUI
+	LogAuditID     string               `json:"log_audit_id"`               // Wajib tercatat di log audit
 	DiputuskanPada time.Time            `json:"diputuskan_pada"`
 }

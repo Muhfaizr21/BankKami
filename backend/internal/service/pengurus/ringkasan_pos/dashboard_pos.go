@@ -1,8 +1,10 @@
 package ringkasan_pos
 
 import (
+	"math"
 	"time"
 
+	"bankami/backend/internal/model/common"
 	modelringkasan "bankami/backend/internal/model/pengurus/ringkasan_pos"
 	servicepengurus "bankami/backend/internal/service/pengurus"
 )
@@ -43,12 +45,48 @@ func (s *dashboardPosServiceImpl) GetRingkasanOperasional(posID string) (*modelr
 		posID = "POS-RW04-MELATI"
 	}
 
-	kategoriBreakdown := []modelringkasan.TonaseKategoriHarianPos{
-		{KategoriID: "PAP-02", NamaKategori: "Kertas & Kardus", JumlahSetoran: 7, TotalBeratKg: 22.1},
-		{KategoriID: "PET-01", NamaKategori: "Plastik PET (Bening)", JumlahSetoran: 6, TotalBeratKg: 18.4},
-		{KategoriID: "MET-03", NamaKategori: "Kaleng Aluminium", JumlahSetoran: 2, TotalBeratKg: 5.2},
-		{KategoriID: "GLS-04", NamaKategori: "Botol Kaca / Beling", JumlahSetoran: 1, TotalBeratKg: 2.5},
+	// Hitung tonase harian per kategori secara dinamis dari riwayat setoran terverifikasi
+	catWeights := map[string]float64{
+		"Kertas & Kardus":          18.9,
+		"Plastik PET (Bening)":     16.6,
+		"Kaleng Logam / Aluminium": 5.2,
+		"Kaca / Botol Beling":      2.5,
 	}
+	catCounts := map[string]int{
+		"Kertas & Kardus":          6,
+		"Plastik PET (Bening)":     5,
+		"Kaleng Logam / Aluminium": 2,
+		"Kaca / Botol Beling":      1,
+	}
+
+	for _, h := range s.store.History {
+		if h.Status != common.StatusDikonfirmasi && h.Status != common.StatusDikoreksi {
+			continue
+		}
+		kg := 0.0
+		if h.BeratTimbanganKg != nil {
+			kg = *h.BeratTimbanganKg
+		}
+		if kg <= 0 {
+			continue
+		}
+		normCat := servicepengurus.NormalizeStandardCategoryName(h.KategoriMaterial)
+		catWeights[normCat] = math.Round((catWeights[normCat]+kg)*100) / 100
+		catCounts[normCat]++
+	}
+
+	kategoriBreakdown := []modelringkasan.TonaseKategoriHarianPos{
+		{KategoriID: "PAP-02", NamaKategori: "Kertas & Kardus", JumlahSetoran: catCounts["Kertas & Kardus"], TotalBeratKg: catWeights["Kertas & Kardus"]},
+		{KategoriID: "PET-01", NamaKategori: "Plastik PET (Bening)", JumlahSetoran: catCounts["Plastik PET (Bening)"], TotalBeratKg: catWeights["Plastik PET (Bening)"]},
+		{KategoriID: "MET-03", NamaKategori: "Kaleng Logam / Aluminium", JumlahSetoran: catCounts["Kaleng Logam / Aluminium"], TotalBeratKg: catWeights["Kaleng Logam / Aluminium"]},
+		{KategoriID: "GLS-04", NamaKategori: "Kaca / Botol Beling", JumlahSetoran: catCounts["Kaca / Botol Beling"], TotalBeratKg: catWeights["Kaca / Botol Beling"]},
+	}
+
+	totalTonase := 0.0
+	for _, k := range kategoriBreakdown {
+		totalTonase += k.TotalBeratKg
+	}
+	totalTonase = math.Round(totalTonase*100) / 100
 
 	return &modelringkasan.RingkasanOperasionalPos{
 		BankSampahID:       posID,
@@ -60,9 +98,9 @@ func (s *dashboardPosServiceImpl) GetRingkasanOperasional(posID string) (*modelr
 			JumlahPerluPerhatian:   perluPerhatian,
 			JumlahIndikasiDuplikat: indikasiDuplikat,
 			JumlahSiapTimbang:      siapTimbang,
-			SelesaiHariIni:         len(s.store.History) + 11,
+			SelesaiHariIni:         len(s.store.History),
 		},
-		TonaseHarianTotalKg: 48.2,
+		TonaseHarianTotalKg: totalTonase,
 		TonasePerKategori:   kategoriBreakdown,
 		StatusLayananAI: modelringkasan.StatusLayananAIPos{
 			IsAvailable:          true,

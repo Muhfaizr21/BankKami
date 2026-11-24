@@ -12,12 +12,12 @@ import (
 type PrioritasAntrean int
 
 const (
-	Prioritas1PerluPerhatian   PrioritasAntrean = 1 // Tampil paling atas (FR-22, Bab 7.2)
-	Prioritas2IndikasiDuplikat PrioritasAntrean = 2 // Tampil urutan kedua (FR-35, Bab 7.2)
+	Prioritas1PerluPerhatian   PrioritasAntrean = 1 // Tampil paling atas (Bab 7.2)
+	Prioritas2IndikasiDuplikat PrioritasAntrean = 2 // Tampil urutan kedua (Bab 7.2)
 	Prioritas3SiapTimbang      PrioritasAntrean = 3 // Tampil urutan normal
 )
 
-// TipeKeputusanPengurus mendefinisikan 4 tombol aksi keputusan pengurus (FR-31)
+// TipeKeputusanPengurus mendefinisikan 4 tombol aksi keputusan pengurus
 type TipeKeputusanPengurus string
 
 const (
@@ -27,17 +27,17 @@ const (
 	KeputusanDuplikat   TipeKeputusanPengurus = "DUPLIKAT"
 )
 
-// AffectsBalance menegakkan FR-33 ("Setoran hanya memengaruhi saldo setelah dikonfirmasi atau dikoreksi")
+// AffectsBalance menegakkan ("Setoran hanya memengaruhi saldo setelah dikonfirmasi atau dikoreksi")
 func (k TipeKeputusanPengurus) AffectsBalance() bool {
 	return k == KeputusanKonfirmasi || k == KeputusanKoreksi
 }
 
-// RequiresMandatoryReason menegakkan FR-32 ("Koreksi dan penolakan wajib disertai alasan minimal 10 karakter")
+// RequiresMandatoryReason menegakkan ("Koreksi dan penolakan wajib disertai alasan minimal 10 karakter")
 func (k TipeKeputusanPengurus) RequiresMandatoryReason() bool {
 	return k == KeputusanKoreksi || k == KeputusanTolak || k == KeputusanDuplikat
 }
 
-// ItemAntreanVerifikasi mewakili satu kartu setoran pada menu `⚖️ Antrean Verifikasi` (FR-30..FR-35)
+// ItemAntreanVerifikasi mewakili satu kartu setoran pada menu `⚖️ Antrean Verifikasi`
 type ItemAntreanVerifikasi struct {
 	SetoranID            string                `json:"setoran_id" db:"id"`
 	KodeSetoran          string                `json:"kode_setoran" db:"kode_setoran"`
@@ -68,7 +68,7 @@ type BarisMaterialCampur struct {
 	Catatan    string  `json:"catatan,omitempty" db:"catatan"`
 }
 
-// KeputusanVerifikasiRequest DTO saat pengurus menekan Konfirmasi / Koreksi / Tolak / Duplikat (FR-31..FR-35)
+// KeputusanVerifikasiRequest DTO saat pengurus menekan Konfirmasi / Koreksi / Tolak / Duplikat
 type KeputusanVerifikasiRequest struct {
 	SetoranID                  string                `json:"setoran_id"`
 	BankSampahID               string                `json:"bank_sampah_id"`
@@ -83,7 +83,7 @@ type KeputusanVerifikasiRequest struct {
 	Version                    int                   `json:"version"` // Wajib cocok dengan version di DB (ARCHITECTURE Bab 4.3)
 }
 
-// Validate menegakkan seluruh aturan bisnis FR-31, FR-32, FR-33, FR-35, dan OCC
+// Validate menegakkan seluruh aturan bisnis,,,, dan OCC
 func (r *KeputusanVerifikasiRequest) Validate() error {
 	if strings.TrimSpace(r.SetoranID) == "" || strings.TrimSpace(r.PengurusID) == "" {
 		return errors.New("id setoran dan identitas pengurus verifikator wajib diisi")
@@ -91,17 +91,17 @@ func (r *KeputusanVerifikasiRequest) Validate() error {
 	if r.Version <= 0 {
 		return errors.New("nomor version wajib dikirim untuk mencegah konflik konkurensi")
 	}
-	// FR-35: Setoran yang ditandai duplikat tidak bisa langsung dikonfirmasi sebelum pengurus memutuskan
+	// Setoran yang ditandai duplikat tidak bisa langsung dikonfirmasi sebelum pengurus memutuskan
 	if r.IsFlaggedDuplikatOlehSistem && r.Keputusan == KeputusanKonfirmasi && !r.SudahDiperiksaFisikDuplikat {
 		return common.ErrDuplicateUnresolved
 	}
-	// FR-32: Koreksi dan penolakan wajib disertai alasan minimal 10 karakter
+	// Koreksi dan penolakan wajib disertai alasan minimal 10 karakter
 	if r.Keputusan.RequiresMandatoryReason() {
 		if err := common.ValidateMinReason(r.Alasan); err != nil {
 			return err
 		}
 	}
-	// FR-33: Jika memengaruhi saldo (Konfirmasi / Koreksi), berat timbangan fisik wajib > 0
+	// Jika memengaruhi saldo (Konfirmasi / Koreksi), berat timbangan fisik wajib > 0
 	if r.Keputusan.AffectsBalance() {
 		if r.BeratTimbanganAktualKg <= 0 {
 			return errors.New("berat timbangan fisik aktual wajib lebih besar dari 0 kg")

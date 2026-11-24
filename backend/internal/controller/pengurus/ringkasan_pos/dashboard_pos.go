@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"bankami/backend/internal/middleware"
 	serviceringkasan "bankami/backend/internal/service/pengurus/ringkasan_pos"
 )
 
@@ -21,7 +22,7 @@ func NewDashboardPosController(svc serviceringkasan.DashboardPosService) *Dashbo
 
 func (c *DashboardPosController) HandleGetDashboard() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -38,10 +39,4 @@ func (c *DashboardPosController) HandleGetDashboard() http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(dashboard)
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

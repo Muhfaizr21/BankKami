@@ -24,7 +24,7 @@
   --radius-small: 10px;
 }
 
-/* Base interactive cursor affordances (R-39) */
+/* Base interactive cursor affordances */
 a[href],
 button:not(:disabled),
 summary,
@@ -46,7 +46,7 @@ textarea:disabled,
   cursor: not-allowed;
 }
 
-/* Accessible keyboard focus indicator (R-32) */
+/* Accessible keyboard focus indicator */
 :focus-visible {
   outline: 3px solid var(--color-ink-black) !important;
   outline-offset: 3px !important;
@@ -99,7 +99,7 @@ textarea:disabled,
   height: 100%;
 }
 
-/* Contrast-safe overrides for NumbersStack cards so all text meets WCAG AA >= 4.5:1 (R-25) */
+/* Contrast-safe overrides for NumbersStack cards so all text meets WCAG AA >= 4.5:1 */
 .c-numbers-stack_card.-blue {
   --background-color: #ffffff !important;
   --color: #1659a8 !important;
@@ -515,7 +515,7 @@ c-deluxe-callout {
   display: block;
 }
 
-/* Ensure minimum 44px touch targets on interactive controls (R-03) */
+/* Ensure minimum 44px touch targets on interactive controls */
 .c-menu-desktop_link,
 .c-menu-desktop_button,
 .c-button-quote,

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 /**
  * CoordinatorAnalyticsPage - Halaman 3: Tren & Komposisi Material (/coordinator/analytics)
- * 100% Sesuai FITUR.md Bab 4.2.3 & FR-60, FR-63
+ * 100% Sesuai FITUR.md Bab 4.2.3
  */
 export const CoordinatorAnalyticsPage = ({
   monthlyTrends,
@@ -58,7 +58,7 @@ export const CoordinatorAnalyticsPage = ({
         <section className="flw-card">
           <div className="flw-card-header">
             <div>
-              <h2 className="flw-card-title">Tren Bulanan Tonase Sampah Terpilah & Partisipasi Warga (FR-60)</h2>
+              <h2 className="flw-card-title">Tren Bulanan Tonase Sampah Terpilah & Partisipasi Warga</h2>
               <div style={{ fontSize: 11.5, color: '#68776d', marginTop: 2 }}>
                 Perkembangan kolektif wilayah RW 04 dari Juli hingga November 2026 (Data Agregat Tanpa PII).
               </div>

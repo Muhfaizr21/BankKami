@@ -1,6 +1,6 @@
 package anggota
 
-// MemberProfile merepresentasikan profil anggota warga (FR-01, FR-03)
+// MemberProfile merepresentasikan profil anggota warga
 type MemberProfile struct {
 	ID             string  `json:"id"`
 	UserID         string  `json:"user_id"`
@@ -13,7 +13,7 @@ type MemberProfile struct {
 	TotalDisposed  float64 `json:"total_disposed_kg"`
 }
 
-// MemberDepositItem merepresentasikan item setoran dalam antrean warga (FR-12, FR-14)
+// MemberDepositItem merepresentasikan item setoran dalam antrean warga
 type MemberDepositItem struct {
 	ID                 string  `json:"id"`
 	SubmittedAt        string  `json:"submitted_at"`
@@ -28,7 +28,7 @@ type MemberDepositItem struct {
 	PhotoURL           string  `json:"photo_url,omitempty"`
 }
 
-// LedgerEntry merepresentasikan baris mutasi saldo buku tabungan (FR-15, FR-40)
+// LedgerEntry merepresentasikan baris mutasi saldo buku tabungan
 type LedgerEntry struct {
 	EntryID     string  `json:"entry_id"`
 	DepositID   string  `json:"deposit_id"`

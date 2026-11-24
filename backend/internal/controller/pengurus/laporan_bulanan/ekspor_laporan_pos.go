@@ -7,11 +7,12 @@ import (
 	"strconv"
 	"time"
 
+	"bankami/backend/internal/middleware"
 	modellaporan "bankami/backend/internal/model/pengurus/laporan_bulanan"
 	servicelaporan "bankami/backend/internal/service/pengurus/laporan_bulanan"
 )
 
-// EksporLaporanPosController menangani HTTP request Fitur 7: Laporan Bulanan Pos (CSV / PDF - FR-80)
+// EksporLaporanPosController menangani HTTP request Fitur 7: Laporan Bulanan Pos (CSV / PDF)
 type EksporLaporanPosController struct {
 	service servicelaporan.EksporLaporanPosService
 }
@@ -25,7 +26,7 @@ func NewEksporLaporanPosController(svc servicelaporan.EksporLaporanPosService) *
 
 func (c *EksporLaporanPosController) HandleGetLaporan() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -46,7 +47,7 @@ func (c *EksporLaporanPosController) HandleGetLaporan() http.HandlerFunc {
 
 func (c *EksporLaporanPosController) HandleExportCSV() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -86,10 +87,4 @@ func parseReportParams(r *http.Request) modellaporan.ParameterLaporanBulananPos 
 		Tahun:        tahun,
 		Format:       modellaporan.FormatCSV,
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

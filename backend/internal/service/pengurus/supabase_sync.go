@@ -3,6 +3,7 @@ package pengurus
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strconv"
@@ -20,6 +21,31 @@ const (
 	DefaultPosBankSampahUUID = "a1b2c3d4-e5f6-4890-abcd-ef1234567801"
 	DefaultPengurusUserUUID  = "22222222-2222-4222-8222-222222222202"
 )
+
+func marshalAuditJSON(data map[string]interface{}) string {
+	b, err := json.Marshal(data)
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
+}
+
+// NormalizeStandardCategoryName menyeragamkan nama kategori material di seluruh role dan database
+func NormalizeStandardCategoryName(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch {
+	case strings.Contains(s, "kertas") || strings.Contains(s, "kardus") || strings.Contains(s, "pap") || strings.Contains(s, "cardboard") || strings.Contains(s, "paper"):
+		return "Kertas & Kardus"
+	case strings.Contains(s, "kaleng") || strings.Contains(s, "logam") || strings.Contains(s, "aluminium") || strings.Contains(s, "met") || strings.Contains(s, "metal"):
+		return "Kaleng Logam / Aluminium"
+	case strings.Contains(s, "kaca") || strings.Contains(s, "beling") || strings.Contains(s, "gls") || strings.Contains(s, "glass"):
+		return "Kaca / Botol Beling"
+	case strings.Contains(s, "residu") || strings.Contains(s, "trash"):
+		return "Residu / Sampah Campur"
+	default:
+		return "Plastik PET (Bening)"
+	}
+}
 
 // SyncFromSupabase memuat data antrean, riwayat, koreksi saldo, dan anggota langsung dari tabel PostgreSQL Supabase.
 // Jika database belum terkoneksi atau kosong, PosStore tetap mempertahankan seed data in-memory yang aman.
@@ -99,6 +125,8 @@ func (s *PosStore) SyncFromSupabase() {
 				continue
 			}
 
+			namaKategori = NormalizeStandardCategoryName(namaKategori)
+
 			phashDist, _ := strconv.Atoi(phashStr)
 			if phashDist == 0 && !isDuplikat {
 				phashDist = 20
@@ -175,8 +203,22 @@ func (s *PosStore) SyncFromSupabase() {
 			}
 		}
 
+		// Urutkan antrean sesuai 3 prioritas: PERLU_PERHATIAN -> INDIKASI_DUPLIKAT -> SIAP_TIMBANG
 		if len(loadedQueue) > 0 || len(loadedHistory) > 0 {
-			s.Queue = loadedQueue
+			var prio1, prio2, prio3 []modelpengurus.StaffQueueItem
+			for _, item := range loadedQueue {
+				switch item.PriorityGroup {
+				case "PERLU_PERHATIAN":
+					prio1 = append(prio1, item)
+				case "INDIKASI_DUPLIKAT":
+					prio2 = append(prio2, item)
+				default:
+					prio3 = append(prio3, item)
+				}
+			}
+			sortedQueue := append(prio1, prio2...)
+			sortedQueue = append(sortedQueue, prio3...)
+			s.Queue = sortedQueue
 			s.History = loadedHistory
 		}
 	}
@@ -258,7 +300,7 @@ func (s *PosStore) SyncFromSupabase() {
 		}
 	}
 
-	// 3. Muat Daftar Anggota Pos RW dari Supabase
+	// 3. Muat Daftar Anggota Pos RW dari Supabase menggunakan rumus saldo seragam ComputeSyncedBalance
 	memRows, err := repository.DB.QueryContext(ctx, `
 		SELECT
 			a.id::text,
@@ -269,21 +311,14 @@ func (s *PosStore) SyncFromSupabase() {
 			a.status_aktif,
 			a.created_at,
 			(SELECT COALESCE(SUM(m.delta_kg), 0) FROM mutasi_saldo m WHERE m.anggota_id = a.id) AS mutasi_sum,
-			(SELECT COUNT(*) FROM setoran st WHERE st.anggota_id = a.id AND st.status IN ('DIKONFIRMASI', 'DIKOREKSI')) AS tx_count
+			(SELECT COUNT(*) FROM setoran st WHERE st.anggota_id = a.id AND st.status IN ('DIKONFIRMASI', 'DIKOREKSI')) AS tx_count,
+			(SELECT MAX(st.created_at) FROM setoran st WHERE st.anggota_id = a.id) AS last_tx
 		FROM anggota a
 		JOIN pengguna p ON a.user_id = p.id
 		ORDER BY a.kode_anggota ASC
 	`)
 	if err == nil {
 		defer memRows.Close()
-		baselineBalances := map[string]float64{
-			"ANG-041": 10.1,
-			"ANG-019": 22.4,
-			"ANG-099": 13.8,
-			"ANG-088": 8.5,
-			"ANG-052": 11.2,
-			"ANG-064": 9.6,
-		}
 		var loadedMembers []daftar_anggota.ItemAnggotaPos
 		for memRows.Next() {
 			var (
@@ -296,19 +331,21 @@ func (s *PosStore) SyncFromSupabase() {
 				createdAt   time.Time
 				mutasiSum   float64
 				txCount     int
+				lastTxNull  sql.NullTime
 			)
 			if scanErr := memRows.Scan(
 				&anggotaUUID, &userUUID, &kodeAnggota, &namaLengkap,
-				&username, &statusAktif, &createdAt, &mutasiSum, &txCount,
+				&username, &statusAktif, &createdAt, &mutasiSum, &txCount, &lastTxNull,
 			); scanErr != nil {
 				continue
 			}
 
-			totalSaldo := baselineBalances[kodeAnggota] + mutasiSum
-			if totalSaldo < 0 {
-				totalSaldo = 0
+			totalSaldo := ComputeSyncedBalance(kodeAnggota, mutasiSum)
+			lastTime := createdAt
+			if lastTxNull.Valid {
+				lastTime = lastTxNull.Time
 			}
-			nowTime := time.Now()
+
 			loadedMembers = append(loadedMembers, daftar_anggota.ItemAnggotaPos{
 				AnggotaID:            anggotaUUID,
 				UserID:               userUUID,
@@ -317,8 +354,8 @@ func (s *PosStore) SyncFromSupabase() {
 				NamaLengkap:          namaLengkap,
 				Username:             username,
 				SaldoTerkonfirmasiKg: totalSaldo,
-				TotalSetoranSelesai:  txCount + 6,
-				SetoranTerakhirPada:  &nowTime,
+				TotalSetoranSelesai:  txCount,
+				SetoranTerakhirPada:  &lastTime,
 				StatusAktif:          statusAktif,
 				TerdaftarPada:        createdAt,
 			})
@@ -357,6 +394,8 @@ func PersistVerificationToSupabase(
 	}
 	defer tx.Rollback()
 
+	normalizedCat := NormalizeStandardCategoryName(finalCategory)
+
 	var setoranUUID, anggotaUUID, bankSampahUUID string
 	err = tx.QueryRowContext(ctx, `
 		UPDATE setoran
@@ -366,11 +405,11 @@ func PersistVerificationToSupabase(
 		    diverifikasi_oleh = $4,
 		    diverifikasi_pada = NOW(),
 		    version = $5,
-		    kategori_id = COALESCE((SELECT id FROM kategori WHERE nama = $6 LIMIT 1), kategori_id),
+		    kategori_id = COALESCE((SELECT id FROM kategori WHERE LOWER(nama) = LOWER($6) OR LOWER(kode_ai) = LOWER($6) LIMIT 1), kategori_id),
 		    updated_at = NOW()
 		WHERE kode_setoran = $7
 		RETURNING id, anggota_id, bank_sampah_id
-	`, status, finalWeightKg, reason, DefaultPengurusUserUUID, newVersion, finalCategory, depositCode).Scan(
+	`, status, finalWeightKg, reason, DefaultPengurusUserUUID, newVersion, normalizedCat, depositCode).Scan(
 		&setoranUUID, &anggotaUUID, &bankSampahUUID,
 	)
 	if err != nil {
@@ -380,18 +419,19 @@ func PersistVerificationToSupabase(
 
 	// Jika ada pecah baris material campur (setoran_baris)
 	if secondaryWeightKg > 0 && strings.TrimSpace(secondaryCategory) != "" {
+		normSecCat := NormalizeStandardCategoryName(secondaryCategory)
 		_, _ = tx.ExecContext(ctx, `
 			INSERT INTO setoran_baris (setoran_id, kategori_id, berat_kg, catatan)
 			VALUES (
 				$1,
-				COALESCE((SELECT id FROM kategori WHERE nama = $2 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
+				COALESCE((SELECT id FROM kategori WHERE LOWER(nama) = LOWER($2) OR LOWER(kode_ai) = LOWER($2) LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
 				$3,
 				$4
 			)
-		`, setoranUUID, secondaryCategory, secondaryWeightKg, reason)
+		`, setoranUUID, normSecCat, secondaryWeightKg, reason)
 	}
 
-	// Jika dikonfirmasi atau dikoreksi dengan berat > 0, catat ke tabel append-only mutasi_saldo (FR-33, FR-40)
+	// Jika dikonfirmasi atau dikoreksi dengan berat > 0, catat ke tabel append-only mutasi_saldo
 	if finalWeightKg > 0 && (status == "DIKONFIRMASI" || status == "DIKOREKSI") {
 		jenisMutasi := "SETORAN_TERKONFIRMASI"
 		if status == "DIKOREKSI" {
@@ -407,7 +447,12 @@ func PersistVerificationToSupabase(
 		`, kodeMutasi, anggotaUUID, bankSampahUUID, setoranUUID, jenisMutasi, finalWeightKg, DefaultPengurusUserUUID, reason)
 	}
 
-	// Catat ke log_audit global (FR-74, FR-81)
+	// Catat ke log_audit global menggunakan json.Marshal aman
+	afterJSON := marshalAuditJSON(map[string]interface{}{
+		"status":          status,
+		"berat_aktual_kg": finalWeightKg,
+		"kategori":        normalizedCat,
+	})
 	_, _ = tx.ExecContext(ctx, `
 		INSERT INTO log_audit (
 			pelaku_id, pelaku_role, bank_sampah_id, aksi,
@@ -416,10 +461,7 @@ func PersistVerificationToSupabase(
 			$1, 'pengurus', $2, 'VERIFIKASI_TIMBANGAN_FISIK',
 			'setoran', $3, $4::jsonb, $5, '127.0.0.1'
 		)
-	`, DefaultPengurusUserUUID, bankSampahUUID, depositCode,
-		fmt.Sprintf(`{"status": %q, "berat_aktual_kg": %.2f}`, status, finalWeightKg),
-		reason,
-	)
+	`, DefaultPengurusUserUUID, bankSampahUUID, depositCode, afterJSON, reason)
 
 	if err := tx.Commit(); err != nil {
 		log.Printf("[SUPABASE] Gagal commit verifikasi %s: %v", depositCode, err)
@@ -428,7 +470,7 @@ func PersistVerificationToSupabase(
 	}
 }
 
-// PersistManualDepositToSupabase menyimpan input setoran manual warga lansia (FR-34 & FR-82) ke Supabase
+// PersistManualDepositToSupabase menyimpan input setoran manual warga lansia ke Supabase
 func PersistManualDepositToSupabase(
 	kodeSetoran string,
 	kodeAnggota string,
@@ -450,6 +492,9 @@ func PersistManualDepositToSupabase(
 		idempotencyKey = fmt.Sprintf("IDEMP-%s-%d", kodeSetoran, time.Now().UnixNano())
 	}
 
+	normCat := NormalizeStandardCategoryName(namaKategori)
+	cleanAnggota := strings.Fields(strings.TrimSpace(kodeAnggota))[0]
+
 	_, err := repository.DB.ExecContext(ctx, `
 		INSERT INTO setoran (
 			kode_setoran, anggota_id, bank_sampah_id, kategori_id, jadwal_sesi,
@@ -460,21 +505,26 @@ func PersistManualDepositToSupabase(
 			$1,
 			COALESCE((SELECT id FROM anggota WHERE kode_anggota = $2 LIMIT 1), '33333333-3333-4333-8333-333333333303'),
 			$3,
-			COALESCE((SELECT id FROM kategori WHERE nama = $4 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
+			COALESCE((SELECT id FROM kategori WHERE LOWER(nama) = LOWER($4) OR LOWER(kode_ai) = LOWER($4) LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
 			$5,
 			'tanpa_foto_hp.manual', 'MANUAL-POS-RW04', '99', $6,
-			COALESCE((SELECT id FROM kategori WHERE nama = $4 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
+			COALESCE((SELECT id FROM kategori WHERE LOWER(nama) = LOWER($4) OR LOWER(kode_ai) = LOWER($4) LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
 			$7, 1.0000, 'MENUNGGU_VERIFIKASI', TRUE, $8,
 			FALSE, $9, 1
 		)
 		ON CONFLICT (kode_setoran) DO NOTHING
-	`, kodeSetoran, kodeAnggota, DefaultPosBankSampahUUID, namaKategori, jadwalSesi,
+	`, kodeSetoran, cleanAnggota, DefaultPosBankSampahUUID, normCat, jadwalSesi,
 		idempotencyKey, beratKg, tanpaVerifikasiKedua, catatan)
 	if err != nil {
 		log.Printf("[SUPABASE] Gagal menyimpan setoran manual %s: %v", kodeSetoran, err)
 		return
 	}
 
+	afterJSON := marshalAuditJSON(map[string]interface{}{
+		"berat_kg":               beratKg,
+		"kategori":               normCat,
+		"tanpa_verifikasi_kedua": tanpaVerifikasiKedua,
+	})
 	_, _ = repository.DB.ExecContext(ctx, `
 		INSERT INTO log_audit (
 			pelaku_id, pelaku_role, bank_sampah_id, aksi,
@@ -483,14 +533,11 @@ func PersistManualDepositToSupabase(
 			$1, 'pengurus', $2, 'INPUT_SETORAN_MANUAL',
 			'setoran', $3, $4::jsonb, $5, '127.0.0.1'
 		)
-	`, DefaultPengurusUserUUID, DefaultPosBankSampahUUID, kodeSetoran,
-		fmt.Sprintf(`{"berat_kg": %.2f, "tanpa_verifikasi_kedua": %v}`, beratKg, tanpaVerifikasiKedua),
-		catatan,
-	)
+	`, DefaultPengurusUserUUID, DefaultPosBankSampahUUID, kodeSetoran, afterJSON, catatan)
 	log.Printf("[SUPABASE] Setoran manual %s (%.1f kg) tersimpan ke Supabase", kodeSetoran, beratKg)
 }
 
-// PersistCorrectionToSupabase menyimpan tiket pengajuan koreksi saldo dua orang (FR-41) ke Supabase
+// PersistCorrectionToSupabase menyimpan tiket pengajuan koreksi saldo dua orang ke Supabase
 func PersistCorrectionToSupabase(
 	kodeKoreksi string,
 	kodeAnggota string,
@@ -505,7 +552,7 @@ func PersistCorrectionToSupabase(
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 
-	cleanCode := strings.Fields(kodeAnggota)[0]
+	cleanCode := strings.Fields(strings.TrimSpace(kodeAnggota))[0]
 	_, err := repository.DB.ExecContext(ctx, `
 		INSERT INTO koreksi_saldo (
 			kode_koreksi, anggota_id, bank_sampah_id, setoran_id,
@@ -524,6 +571,10 @@ func PersistCorrectionToSupabase(
 		return
 	}
 
+	afterJSON := marshalAuditJSON(map[string]interface{}{
+		"status":   "DIAJUKAN",
+		"delta_kg": deltaKg,
+	})
 	_, _ = repository.DB.ExecContext(ctx, `
 		INSERT INTO log_audit (
 			pelaku_id, pelaku_role, bank_sampah_id, aksi,
@@ -532,9 +583,6 @@ func PersistCorrectionToSupabase(
 			$1, 'pengurus', $2, 'AJUKAN_KOREKSI_SALDO',
 			'koreksi_saldo', $3, $4::jsonb, $5, '127.0.0.1'
 		)
-	`, DefaultPengurusUserUUID, DefaultPosBankSampahUUID, kodeKoreksi,
-		fmt.Sprintf(`{"status": "DIAJUKAN", "delta_kg": %.2f}`, deltaKg),
-		reason,
-	)
+	`, DefaultPengurusUserUUID, DefaultPosBankSampahUUID, kodeKoreksi, afterJSON, reason)
 	log.Printf("[SUPABASE] Tiket koreksi %s (%.1f kg) tersimpan ke Supabase", kodeKoreksi, deltaKg)
 }

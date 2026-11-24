@@ -8,7 +8,7 @@ import (
 	"bankami/backend/internal/service"
 )
 
-// AdminHandler menangani rute HTTP untuk peran Superadmin / Pengelola (FR-70 s/d FR-75)
+// AdminHandler menangani rute HTTP untuk peran Superadmin / Pengelola
 type AdminHandler struct {
 	adminService service.AdminService
 }

@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// FormatEksporLaporan jenis format unduhan laporan sesuai FR-80 (CSV atau PDF)
+// FormatEksporLaporan jenis format unduhan laporan (CSV atau PDF)
 type FormatEksporLaporan string
 
 const (
@@ -13,7 +13,7 @@ const (
 	FormatPDF FormatEksporLaporan = "PDF"
 )
 
-// ParameterLaporanBulananPos request untuk menu `📥 Laporan Bulanan (CSV / PDF)` (FR-80)
+// ParameterLaporanBulananPos request untuk menu `📥 Laporan Bulanan (CSV / PDF)`
 type ParameterLaporanBulananPos struct {
 	BankSampahID string              `json:"bank_sampah_id"`
 	Bulan        int                 `json:"bulan"` // 1 - 12
@@ -32,7 +32,7 @@ func (p *ParameterLaporanBulananPos) Validate() error {
 		return errors.New("tahun laporan tidak valid")
 	}
 	if p.Format != FormatCSV && p.Format != FormatPDF {
-		return errors.New("format laporan harus CSV atau PDF (FR-80)")
+		return errors.New("format laporan harus CSV atau PDF")
 	}
 	return nil
 }

@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * CoordinatorReportsPage - Halaman 4: Unduh Rekap Agregat Bulanan (/coordinator/reports)
- * 100% Sesuai FITUR.md Bab 4.2.4 (FR-62) & Batasan Privasi Zero PII (FR-63 / NFR-05).
+ * 100% Sesuai FITUR.md Bab 4.2.4 & Batasan Privasi Zero PII.
  */
 export const CoordinatorReportsPage = ({
   wasteBanks,
@@ -23,12 +23,12 @@ export const CoordinatorReportsPage = ({
       <section className="flw-hero-card">
         <div className="flw-hero-banner" style={{ minHeight: 92, padding: '14px 20px' }}>
           <div>
-            <div className="flw-hero-hello">Laporan Kolektif Musyawarah Warga & Kelurahan • FR-62 & FR-63</div>
+            <div className="flw-hero-hello">Laporan Kolektif Musyawarah Warga & Kelurahan</div>
             <div className="flw-hero-name" style={{ fontSize: 21 }}>
               <span>Unduh Rekapitulasi Agregat Bulanan Wilayah RW 04 ({reportMonth} {reportYear})</span>
             </div>
             <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
-              Berkas laporan resmi tingkat wilayah yang memuat agregasi per pos dan per kategori material tanpa menyertakan data pribadi warga (Zero PII - NFR-05).
+              Berkas laporan resmi tingkat wilayah yang memuat agregasi per pos dan per kategori material tanpa menyertakan data pribadi warga (Zero PII).
             </div>
           </div>
 
@@ -86,13 +86,13 @@ export const CoordinatorReportsPage = ({
                 color: '#0369a1',
               }}
             >
-              ✓ Lolos Filter Zero PII (FR-63)
+              ✓ Lolos Filter Zero PII
             </span>
           </div>
 
           {/* Bagian A: Tabel Rekapitulasi per Pos Bank Sampah */}
           <div style={{ fontSize: 12, fontWeight: 800, color: '#18241c', marginBottom: 6 }}>
-            A. Rekapitulasi Agregat per Unit Bank Sampah (FR-61 & FR-62)
+            A. Rekapitulasi Agregat per Unit Bank Sampah
           </div>
           <div style={{ overflowX: 'auto', marginBottom: 16 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, textAlign: 'left' }}>
@@ -172,7 +172,7 @@ export const CoordinatorReportsPage = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <section className="flw-card">
             <div className="flw-card-header">
-              <h2 className="flw-card-title">2. Ekspor Berkas Rekapitulasi Kolektif (FR-62)</h2>
+              <h2 className="flw-card-title">2. Ekspor Berkas Rekapitulasi Kolektif</h2>
             </div>
 
             <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 14 }}>
@@ -190,7 +190,7 @@ export const CoordinatorReportsPage = ({
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
                 <span style={{ color: '#194d2e' }}>Standar Privasi Berkas:</span>
-                <strong style={{ color: '#1f7a4c' }}>Zero PII (FR-63 & NFR-05)</strong>
+                <strong style={{ color: '#1f7a4c' }}>Zero PII</strong>
               </div>
             </div>
 
@@ -224,7 +224,7 @@ export const CoordinatorReportsPage = ({
 
           <section className="flw-card">
             <div className="flw-card-header" style={{ marginBottom: 6 }}>
-              <h2 className="flw-card-title">Verifikasi Kepatuhan Privasi Laporan (FR-63 & NFR-05)</h2>
+              <h2 className="flw-card-title">Verifikasi Kepatuhan Privasi Laporan</h2>
             </div>
             <div style={{ display: 'grid', gap: 7, fontSize: 11.5, color: '#2b3a30' }}>
               <div style={{ padding: '7px 10px', borderRadius: 9, backgroundColor: '#eef9f2', color: '#194d2e' }}>

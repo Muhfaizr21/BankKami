@@ -6,11 +6,12 @@ import (
 	"net/http"
 	"time"
 
+	"bankami/backend/internal/middleware"
 	modelmanual "bankami/backend/internal/model/pengurus/setoran_manual"
 	servicemanual "bankami/backend/internal/service/pengurus/setoran_manual"
 )
 
-// InputManualController menangani HTTP request Fitur 3: Input Setoran Manual (FR-34, FR-82)
+// InputManualController menangani HTTP request Fitur 3: Input Setoran Manual
 type InputManualController struct {
 	service servicemanual.InputManualService
 }
@@ -24,7 +25,7 @@ func NewInputManualController(svc servicemanual.InputManualService) *InputManual
 
 func (c *InputManualController) HandleInputManual() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -69,10 +70,4 @@ func (c *InputManualController) HandleInputManual() http.HandlerFunc {
 			"data":    resp,
 		})
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"bankami/backend/internal/middleware"
 	modelanggota "bankami/backend/internal/model/pengurus/daftar_anggota"
 	serviceanggota "bankami/backend/internal/service/pengurus/daftar_anggota"
 )
@@ -22,7 +23,7 @@ func NewAnggotaPosController(svc serviceanggota.AnggotaPosService) *AnggotaPosCo
 
 func (c *AnggotaPosController) HandleGetAnggota() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -50,10 +51,4 @@ func (c *AnggotaPosController) HandleGetAnggota() http.HandlerFunc {
 			"members": members,
 		})
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

@@ -4,34 +4,38 @@
 -- anggota, setoran (antrean & riwayat), koreksi_saldo, mutasi_saldo, log_audit
 -- ============================================================================
 
--- 1. MASTER KATEGORI MATERIAL (FR-71)
+-- 1. MASTER KATEGORI MATERIAL
 INSERT INTO kategori (nama, kode_ai, deskripsi, is_active) VALUES
     ('Plastik PET (Bening)', 'PET-01', 'Botol plastik minuman bening bersih tanpa tutup dan label', TRUE),
     ('Kertas & Kardus', 'PAP-02', 'Kardus kemasan kering dilipat rata, koran, buku, dan kertas HVS', TRUE),
     ('Kaleng Logam / Aluminium', 'MET-03', 'Kaleng minuman aluminium, kaleng susu, dan wadah logam ringan', TRUE),
     ('Kaca / Botol Beling', 'GLS-04', 'Botol kaca sirup, kecap, dan stoples beling utuh', TRUE)
-ON CONFLICT (nama) DO NOTHING;
+ON CONFLICT (nama) DO UPDATE SET
+    kode_ai = EXCLUDED.kode_ai,
+    deskripsi = EXCLUDED.deskripsi,
+    is_active = TRUE;
 
--- 2. KONFIGURASI SISTEM (FR-72)
+-- 2. KONFIGURASI SISTEM
 INSERT INTO konfigurasi (kunci, nilai, tipe_data, deskripsi) VALUES
-    ('CONFIDENCE_THRESHOLD', '0.70', 'float', 'Ambang skor kepercayaan minimal AI sebelum ditandai perlu perhatian (FR-22)'),
-    ('PHOTO_RETENTION_DAYS', '90', 'int', 'Masa retensi penyimpanan foto setoran dalam hari sebelum dihapus worker (NFR-05)'),
-    ('MAX_UPLOAD_SIZE_MB', '5', 'int', 'Batas ukuran maksimal unggahan foto setoran dalam MB (FR-11)'),
-    ('CLASSIFICATION_TIMEOUT_SEC', '30', 'int', 'Batas waktu tunggu maksimal inferensi layanan AI dalam detik (NFR-03)'),
-    ('LOGIN_LOCKOUT_MINUTES', '15', 'int', 'Durasi penguncian akun dalam menit setelah gagal login berulang (FR-02)'),
-    ('MAX_LOGIN_ATTEMPTS', '5', 'int', 'Batas maksimal gagal login berturut-turut sebelum akun dikunci (FR-02)'),
-    ('MIN_REASON_LENGTH', '10', 'int', 'Panjang minimal alasan koreksi atau penolakan oleh pengurus dalam karakter (FR-32)')
+    ('CONFIDENCE_THRESHOLD', '0.70', 'float', 'Ambang skor kepercayaan minimal AI sebelum ditandai perlu perhatian'),
+    ('PHOTO_RETENTION_DAYS', '90', 'int', 'Masa retensi penyimpanan foto setoran dalam hari sebelum dihapus worker'),
+    ('MAX_UPLOAD_SIZE_MB', '5', 'int', 'Batas ukuran maksimal unggahan foto setoran dalam MB'),
+    ('CLASSIFICATION_TIMEOUT_SEC', '30', 'int', 'Batas waktu tunggu maksimal inferensi layanan AI dalam detik'),
+    ('LOGIN_LOCKOUT_MINUTES', '15', 'int', 'Durasi penguncian akun dalam menit setelah gagal login berulang'),
+    ('MAX_LOGIN_ATTEMPTS', '5', 'int', 'Batas maksimal gagal login berturut-turut sebelum akun dikunci'),
+    ('MIN_REASON_LENGTH', '10', 'int', 'Panjang minimal alasan koreksi atau penolakan oleh pengurus dalam karakter')
 ON CONFLICT (kunci) DO NOTHING;
 
--- 3. UNIT BANK SAMPAH KELURAHAN PILOT (FR-70)
+-- 3. UNIT BANK SAMPAH KELURAHAN PILOT
 INSERT INTO bank_sampah (id, kode_pos, nama, alamat, kelurahan, wilayah_rw, jadwal_sesi, is_active) VALUES
     ('a1b2c3d4-e5f6-4890-abcd-ef1234567801', 'POS-RW04-MELATI', 'Bank Sampah Melati — Pos RW 04', 'Balai Warga RW 04, Jl. Kenanga No. 12', 'Kelurahan Sukamaju', 'RW 04', 'Sabtu Pagi (08:00 - 11:30 WIB)', TRUE),
     ('a1b2c3d4-e5f6-4890-abcd-ef1234567802', 'BS-RW04-02', 'Pos Bank Sampah RT 02 Asri', 'Pos Kamling RT 02, Jl. Melati Raya', 'Kelurahan Sukamaju', 'RW 04', 'Minggu Pagi (08:30 - 11:00 WIB)', TRUE),
     ('a1b2c3d4-e5f6-4890-abcd-ef1234567803', 'BS-RW04-03', 'Pos Bank Sampah RT 04 Bersih', 'Halaman Masjid Al-Ikhlas RT 04', 'Kelurahan Sukamaju', 'RW 04', 'Sabtu Sore (15:30 - 17:30 WIB)', TRUE),
-    ('a1b2c3d4-e5f6-4890-abcd-ef1234567804', 'BS-RW04-04', 'Pos Bank Sampah RT 05 Sejahtera', 'Lapangan Warga RT 05', 'Kelurahan Sukamaju', 'RW 04', 'Dalam evaluasi jadwal pengurus', FALSE)
+    ('a1b2c3d4-e5f6-4890-abcd-ef1234567804', 'BS-RW04-04', 'Pos Bank Sampah RT 05 Sejahtera', 'Lapangan Warga RT 05', 'Kelurahan Sukamaju', 'RW 04', 'Dalam evaluasi jadwal pengurus', FALSE),
+    ('a1b2c3d4-e5f6-4890-abcd-ef1234567805', 'POS-RW07-LESTARI', 'Bank Sampah Hijau Lestari — Pos RW 07', 'Balai Warga RW 07, Jl. Cendana No. 8', 'Kelurahan Sukamaju', 'RW 07', 'Minggu Pagi (08:00 - 11:00 WIB)', TRUE)
 ON CONFLICT (kode_pos) DO NOTHING;
 
--- 4. PENGGUNA (4 AKUN ROLE UTAMA + 5 AKUN WARGA ANGGOTA POS RW 04) (FR-01..04)
+-- 4. PENGGUNA (4 AKUN ROLE UTAMA + 5 AKUN WARGA ANGGOTA POS RW 04)
 INSERT INTO pengguna (id, username, password_hash, nama_lengkap, role, bank_sampah_id, wilayah_rw, is_active) VALUES
     -- 4 Role Utama
     ('22222222-2222-4222-8222-222222222201', 'sari.warga@bankami.id', 'PasswordWarga123', 'Bu Sari', 'anggota', 'a1b2c3d4-e5f6-4890-abcd-ef1234567801', 'RW 04 (RT 02)', TRUE),
@@ -64,7 +68,7 @@ INSERT INTO setoran (
     is_manual, tanpa_verifikasi_kedua, is_duplikat_flag, alasan_keputusan,
     diverifikasi_oleh, diverifikasi_pada, version
 ) VALUES
-    -- 4 Antrean Aktif Meja Timbang (FR-30)
+    -- 4 Antrean Aktif Meja Timbang
     (
         '44444444-4444-4444-8444-444444444401', 'SET-2026-014',
         '33333333-3333-4333-8333-333333333301', 'a1b2c3d4-e5f6-4890-abcd-ef1234567801',
@@ -73,7 +77,7 @@ INSERT INTO setoran (
         'IDEMP-SEED-SET-2026-014', (SELECT id FROM kategori WHERE nama = 'Kertas & Kardus' LIMIT 1),
         3.100, 0.6200, NULL, 'PERLU_PERHATIAN',
         FALSE, FALSE, FALSE,
-        'Skor kepercayaan AI 0.62 (< 0.70) akibat pencahayaan redup di teras rumah (FR-22). Periksa kondisi fisik kelembapan kardus.',
+        'Skor kepercayaan AI 0.62 (< 0.70) akibat pencahayaan redup di teras rumah. Periksa kondisi fisik kelembapan kardus.',
         NULL, NULL, 1
     ),
     (
@@ -84,7 +88,7 @@ INSERT INTO setoran (
         'IDEMP-SEED-SET-2026-016', (SELECT id FROM kategori WHERE nama = 'Kaleng Logam / Aluminium' LIMIT 1),
         1.000, 0.9200, NULL, 'MENUNGGU_VERIFIKASI',
         FALSE, FALSE, TRUE,
-        'Kemiripan perceptual hash 98% (jarak pHash 2) dengan foto setoran SET-2026-004. Tombol Konfirmasi dikunci sampai pemeriksaan fisik selesai (FR-35).',
+        'Kemiripan perceptual hash 98% (jarak pHash 2) dengan foto setoran SET-2026-004. Tombol Konfirmasi dikunci sampai pemeriksaan fisik selesai.',
         NULL, NULL, 1
     ),
     (
@@ -129,7 +133,7 @@ INSERT INTO setoran (
         'IDEMP-SEED-MAN-2026-010', (SELECT id FROM kategori WHERE nama = 'Kertas & Kardus' LIMIT 1),
         4.200, 1.0000, 4.200, 'DIKONFIRMASI',
         TRUE, TRUE, FALSE,
-        'Setoran manual warga tanpa HP (Penanda audit: tanpa verifikasi kedua - FR-82).',
+        'Setoran manual warga tanpa HP (Penanda audit: tanpa verifikasi kedua).',
         '22222222-2222-4222-8222-222222222202', NOW() - INTERVAL '3 hours', 2
     ),
     (
@@ -151,7 +155,7 @@ INSERT INTO setoran (
         'IDEMP-SEED-SET-2026-006', (SELECT id FROM kategori WHERE nama = 'Plastik PET (Bening)' LIMIT 1),
         2.000, 0.9000, 0.000, 'DUPLIKAT',
         FALSE, FALSE, TRUE,
-        'Ditolak karena menggunakan foto yang sama berulang kali (FR-35). Saldo tidak bertambah.',
+        'Ditolak karena menggunakan foto yang sama berulang kali. Saldo tidak bertambah.',
         '22222222-2222-4222-8222-222222222202', NOW() - INTERVAL '4 days', 2
     ),
     (
@@ -167,7 +171,7 @@ INSERT INTO setoran (
     )
 ON CONFLICT (kode_setoran) DO NOTHING;
 
--- 7. KOREKSI SALDO DUAL-CONTROL (FR-41, FR-42)
+-- 7. KOREKSI SALDO DUAL-CONTROL
 INSERT INTO koreksi_saldo (
     id, kode_koreksi, anggota_id, bank_sampah_id, setoran_id, delta_kg,
     alasan_pengajuan, pengaju_id, penyetuju_id, alasan_keputusan, status, diputuskan_pada
@@ -197,7 +201,7 @@ INSERT INTO koreksi_saldo (
     )
 ON CONFLICT (kode_koreksi) DO NOTHING;
 
--- 8. MUTASI SALDO / APPEND-ONLY LEDGER (FR-40)
+-- 8. MUTASI SALDO / APPEND-ONLY LEDGER
 INSERT INTO mutasi_saldo (
     id, kode_mutasi, anggota_id, bank_sampah_id, setoran_id, koreksi_id,
     jenis_mutasi, delta_kg, diverifikasi_oleh, catatan_audit
@@ -214,7 +218,7 @@ INSERT INTO mutasi_saldo (
         '33333333-3333-4333-8333-333333333303', 'a1b2c3d4-e5f6-4890-abcd-ef1234567801',
         '44444444-4444-4444-8444-444444444406', NULL,
         'SETORAN_TERKONFIRMASI', 4.200, '22222222-2222-4222-8222-222222222202',
-        'Setoran manual warga lansia tanpa HP (FR-34 & FR-82).'
+        'Setoran manual warga lansia tanpa HP.'
     ),
     (
         '66666666-6666-4666-8666-666666666603', 'LDG-2026-0089',
@@ -232,7 +236,7 @@ INSERT INTO mutasi_saldo (
     )
 ON CONFLICT (kode_mutasi) DO NOTHING;
 
--- 9. LOG AUDIT GLOBAL (APPEND-ONLY - FR-74, FR-81)
+-- 9. LOG AUDIT GLOBAL (APPEND-ONLY)
 INSERT INTO log_audit (
     id, pelaku_id, pelaku_role, bank_sampah_id, aksi, entitas_target, entitas_id,
     nilai_sebelum, nilai_sesudah, alasan, ip_address
@@ -259,6 +263,6 @@ INSERT INTO log_audit (
         '77777777-7777-4777-8777-777777777704', '22222222-2222-4222-8222-222222222202', 'pengurus',
         'a1b2c3d4-e5f6-4890-abcd-ef1234567801', 'INPUT_SETORAN_MANUAL', 'setoran', 'MAN-2026-010',
         '{"is_manual": true}'::jsonb, '{"berat_aktual_kg": 4.2, "tanpa_verifikasi_kedua": true}'::jsonb,
-        'Setoran manual warga lansia tanpa HP (Penanda audit FR-82).', '127.0.0.1'
+        'Setoran manual warga lansia tanpa HP (Penanda audit tanpa verifikasi kedua).', '127.0.0.1'
     )
 ON CONFLICT (id) DO NOTHING;

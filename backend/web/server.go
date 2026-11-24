@@ -1,101 +1,75 @@
 package web
 
 import (
-	"bufio"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 
+	"bankami/backend/internal/config"
 	ctrlpengurus "bankami/backend/internal/controller/pengurus"
+	"bankami/backend/internal/middleware"
 	"bankami/backend/internal/repository"
 	"bankami/backend/internal/service"
+	servicepengurus "bankami/backend/internal/service/pengurus"
+	"bankami/backend/internal/view"
 	"bankami/backend/web/handler"
 )
 
-// loadEnv membaca berkas .env secara otomatis jika ada
-func loadEnv() {
-	envPaths := []string{".env", filepath.Join("..", ".env"), "backend/.env"}
-	for _, p := range envPaths {
-		file, err := os.Open(p)
-		if err != nil {
-			continue
-		}
-		defer file.Close()
-
-		scanner := bufio.NewScanner(file)
-		for scanner.Scan() {
-			line := strings.TrimSpace(scanner.Text())
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				k := strings.TrimSpace(parts[0])
-				v := strings.TrimSpace(parts[1])
-				// Set jika belum diset dari sistem
-				if os.Getenv(k) == "" {
-					os.Setenv(k, v)
-				}
-			}
-		}
-		break
-	}
-}
-
-// Start menginisialisasi dan menjalankan HTTP REST API server
+// Start menginisialisasi koneksi database, menjalankan migrasi idempotent, dan menjalankan HTTP REST API server
 func Start() {
-	loadEnv()
+	cfg := config.LoadConfig()
 
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL != "" && repository.DB == nil {
-		if _, err := repository.InitDB(dbURL); err != nil {
+	if cfg.DatabaseURL != "" && repository.DB == nil {
+		if db, err := repository.InitDB(cfg.DatabaseURL); err != nil {
 			log.Printf("[INFO] Database Supabase belum terkoneksi: %v", err)
 		} else {
-			log.Println("[SUCCESS] Terhubung ke Supabase PostgreSQL via web.Start()")
+			_ = repository.RunMigrationFile(db, "migrations/001_init_bankami_schema.sql")
+			_ = repository.RunMigrationFile(db, "migrations/002_seed_demo_accounts.sql")
+			_ = repository.RunMigrationFile(db, "migrations/003_seed_trashnet_dataset.sql")
+			_ = repository.RunMigrationFile(db, "migrations/004_seed_real_4datasets_hashes.sql")
+			servicepengurus.GetDefaultStore().SyncFromSupabase()
 		}
-	}
-
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
 	}
 
 	mux := http.NewServeMux()
 
-	// Endpoint health check sesuai spesifikasi arsitektur
+	// Endpoint health check
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]string{
-			"status":   "ok",
-			"service":  "bankami-backend",
-			"version":  "1.0.0-pilot",
-			"database": "supabase-pooler-configured",
+		dbStatus := "DISCONNECTED"
+		if repository.DB != nil && repository.DB.Ping() == nil {
+			dbStatus = "CONNECTED"
+		}
+		view.SendSuccess(w, "Bankami Backend API is healthy", map[string]string{
+			"status":   "UP",
+			"env":      "pilot",
+			"database": dbStatus,
 		})
 	})
 
 	// Endpoint status dasar API v1
 	mux.HandleFunc("/api/v1", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"message": "Selamat datang di API Bankami V1",
+		view.SendSuccess(w, "Selamat datang di API Bankami V1", map[string]interface{}{
 			"endpoints": []string{
 				"/healthz",
-				"/api/v1/deposits",
+				"/api/v1/auth/login",
+				"/api/v1/auth/register",
+				"/api/v1/auth/change-password",
+				"/api/v1/member/dashboard",
+				"/api/v1/member/deposits",
+				"/api/v1/member/deposits/retry",
+				"/api/v1/staff/dashboard",
+				"/api/v1/staff/queue",
+				"/api/v1/staff/decision",
 				"/api/v1/coordinator/stats",
 				"/api/v1/coordinator/waste-banks",
 				"/api/v1/coordinator/analytics",
-				"/api/v1/coordinator/reports/export",
+				"/api/v1/admin/dashboard",
 			},
 		})
 	})
 
-	// Inisialisasi service dan handler seluruh 4 Role + Auth (FR-01 s/d FR-75)
+	// Inisialisasi service dan handler seluruh 4 Role + Auth
 	authSvc := service.NewAuthService()
 	authHdl := handler.NewAuthHandler(authSvc)
 
@@ -105,30 +79,32 @@ func Start() {
 	memberSvc := service.NewMemberService()
 	memberHdl := handler.NewMemberHandler(memberSvc)
 
-	pengurusCtrl := ctrlpengurus.NewPengurusController(nil)
+	pengurusCtrl := ctrlpengurus.NewPengurusController(servicepengurus.GetDefaultStore())
 
 	adminSvc := service.NewAdminService()
 	adminHdl := handler.NewAdminHandler(adminSvc)
 
-	// Rute Autentikasi (FR-01 s/d FR-04)
+	// Rute Autentikasi
 	mux.HandleFunc("/api/v1/auth/login", authHdl.Login())
 	mux.HandleFunc("/api/v1/auth/register", authHdl.Register())
+	mux.HandleFunc("/api/v1/auth/change-password", authHdl.ChangePassword())
 	mux.HandleFunc("/api/v1/auth/accounts", authHdl.GetDemoAccounts())
 
-	// Rute Koordinator RT/RW (FR-60 s/d FR-63)
+	// Rute Koordinator RT/RW
 	mux.HandleFunc("/api/v1/coordinator/stats", coordinatorHdl.GetStats())
 	mux.HandleFunc("/api/v1/coordinator/waste-banks", coordinatorHdl.GetWasteBanks())
 	mux.HandleFunc("/api/v1/coordinator/analytics", coordinatorHdl.GetAnalytics())
 	mux.HandleFunc("/api/v1/coordinator/reports/export", coordinatorHdl.ExportReport())
 
-	// Rute Warga / Anggota (FR-10 s/d FR-15)
+	// Rute Warga / Anggota
 	mux.HandleFunc("/api/v1/member/dashboard", memberHdl.GetDashboard())
 	mux.HandleFunc("/api/v1/member/deposits", memberHdl.CreateDeposit())
+	mux.HandleFunc("/api/v1/member/deposits/retry", memberHdl.RetryClassification())
 
-	// Rute Pengurus Pos RW Hierarkis: controller/pengurus/<fitur>/<isi_fitur>.go (FR-30 s/d FR-35, FR-41, FR-80, FR-82)
+	// Rute Pengurus Pos RW Hierarkis: controller/pengurus/<fitur>/<isi_fitur>.go
 	pengurusCtrl.RegisterRoutes(mux)
 
-	// Rute Superadmin / Pengelola & AI Dataset Engine (FR-70 s/d FR-75, FR-50, FR-51)
+	// Rute Superadmin / Pengelola & AI Dataset Engine
 	mux.HandleFunc("/api/v1/admin/dashboard", adminHdl.GetDashboard())
 	mux.HandleFunc("/api/v1/admin/audit-logs", adminHdl.GetAuditLogs())
 	mux.HandleFunc("/api/v1/admin/ai-monitoring", adminHdl.GetAIMonitoring())
@@ -146,22 +122,20 @@ func Start() {
 	mux.HandleFunc("/api/v1/ai/dataset", adminHdl.GetAIMonitoring())
 	mux.HandleFunc("/api/v1/ai/classify", adminHdl.ClassifyImage())
 
-	addr := fmt.Sprintf(":%s", port)
-	log.Printf("[Bankami] Server aktif di http://localhost:%s\n", port)
-	log.Printf("[Bankami] Database URL: %s\n", maskDatabaseURL(os.Getenv("DATABASE_URL")))
-	log.Printf("[Bankami] Endpoint health check: http://localhost:%s/healthz\n", port)
+	addr := fmt.Sprintf(":%s", cfg.Port)
+	log.Printf("[Bankami] Server aktif di http://localhost:%s\n", cfg.Port)
+	log.Printf("[Bankami] Database URL: %s\n", maskDatabaseURL(cfg.DatabaseURL))
+	log.Printf("[Bankami] Endpoint health check: http://localhost:%s/healthz\n", cfg.Port)
 
-	if err := http.ListenAndServe(addr, mux); err != nil && err != http.ErrServerClosed {
+	if err := http.ListenAndServe(addr, middleware.Logger(mux)); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("[Bankami] Gagal menjalankan server: %v", err)
 	}
 }
 
-// maskDatabaseURL menyamarkan password pada string koneksi database di log console
 func maskDatabaseURL(url string) string {
 	if url == "" {
 		return "(belum diatur)"
 	}
-	// Masking sederhana agar password tidak terekspos di terminal log
 	parts := strings.Split(url, "@")
 	if len(parts) > 1 {
 		return "postgresql://***:***@" + parts[1]

@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"bankami/backend/internal/middleware"
 	modelpengurus "bankami/backend/internal/model/pengurus"
 	servicekoreksi "bankami/backend/internal/service/pengurus/koreksi_saldo"
 )
 
-// PengajuanKoreksiController menangani HTTP request Fitur 5: Pengajuan Koreksi Saldo (FR-41, FR-42)
+// PengajuanKoreksiController menangani HTTP request Fitur 5: Pengajuan Koreksi Saldo
 type PengajuanKoreksiController struct {
 	service servicekoreksi.PengajuanKoreksiService
 }
@@ -22,7 +23,7 @@ func NewPengajuanKoreksiController(svc servicekoreksi.PengajuanKoreksiService) *
 
 func (c *PengajuanKoreksiController) HandleGetKoreksi() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -46,7 +47,7 @@ func (c *PengajuanKoreksiController) HandleGetKoreksi() http.HandlerFunc {
 
 func (c *PengajuanKoreksiController) HandleAjukanKoreksi() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -74,14 +75,8 @@ func (c *PengajuanKoreksiController) HandleAjukanKoreksi() http.HandlerFunc {
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": true,
-			"message": "Pengajuan koreksi saldo berhasil dibuat dan menunggu persetujuan Superadmin (FR-42)",
+			"message": "Pengajuan koreksi saldo berhasil dibuat dan menunggu persetujuan Superadmin",
 			"data":    created,
 		})
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

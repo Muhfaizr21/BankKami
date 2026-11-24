@@ -6,12 +6,12 @@ import (
 	"bankami/backend/internal/model/common"
 )
 
-// BukuTabunganAnggota mewakili tampilan menu `📒 Saldo & Riwayat Mutasi` milik warga (FR-15, FR-40)
+// BukuTabunganAnggota mewakili tampilan menu `📒 Saldo & Riwayat Mutasi` milik warga
 type BukuTabunganAnggota struct {
 	AnggotaID            string              `json:"anggota_id" db:"anggota_id"`
 	KodeAnggota          string              `json:"kode_anggota" db:"kode_anggota"`
 	NamaBankSampah       string              `json:"nama_bank_sampah" db:"nama_bank_sampah"`
-	TotalSaldoKg         float64             `json:"total_saldo_kg" db:"total_saldo_kg"` // Jumlah seluruh entri ledger (FR-40)
+	TotalSaldoKg         float64             `json:"total_saldo_kg" db:"total_saldo_kg"` // Jumlah seluruh entri ledger
 	TotalTransaksiMasuk  int                 `json:"total_transaksi_masuk" db:"total_transaksi_masuk"`
 	TotalTransaksiKoreksi int                `json:"total_transaksi_koreksi" db:"total_transaksi_koreksi"`
 	RiwayatMutasi        []BarisMutasiWarga  `json:"riwayat_mutasi"`
@@ -32,7 +32,7 @@ type BarisMutasiWarga struct {
 	WaktuTercatat    time.Time         `json:"waktu_tercatat" db:"created_at"`
 }
 
-// IsAppendOnly menandakan bahwa entri buku tabungan tidak pernah bisa diedit/dihapus (FR-40, NFR-06)
+// IsAppendOnly menandakan bahwa entri buku tabungan tidak pernah bisa diedit/dihapus
 func (b BarisMutasiWarga) IsAppendOnly() bool {
 	return true
 }

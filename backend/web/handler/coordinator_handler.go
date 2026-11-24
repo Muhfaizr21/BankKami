@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"net/http"
 
+	"bankami/backend/internal/middleware"
 	"bankami/backend/internal/service"
 )
 
-// CoordinatorHandler menangani rute HTTP untuk peran Koordinator RT/RW (FR-60 s/d FR-63)
+// CoordinatorHandler menangani rute HTTP untuk peran Koordinator RT/RW
 type CoordinatorHandler struct {
 	coordinatorService service.CoordinatorService
 }
@@ -18,19 +19,15 @@ func NewCoordinatorHandler(s service.CoordinatorService) *CoordinatorHandler {
 	return &CoordinatorHandler{coordinatorService: s}
 }
 
-// setCORSAndSecurityHeaders menambahkan header CORS dan penanda Zero PII
+// setCORSAndSecurityHeaders menyetel CORS standar untuk kompatibilitas dalam package handler
 func setCORSAndSecurityHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key")
-	w.Header().Set("X-Privacy-Mode", "Zero-PII-Aggregate-Only")
-	w.Header().Set("X-Role-Scope", "Coordinator-RW")
+	middleware.SetCORSHeaders(w)
 }
 
-// GetStats mengembalikan ringkasan statistik wilayah agregat (FR-60)
+// GetStats mengembalikan ringkasan statistik wilayah agregat
 func (h *CoordinatorHandler) GetStats() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCoordinatorPrivacyHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -49,10 +46,10 @@ func (h *CoordinatorHandler) GetStats() http.HandlerFunc {
 	}
 }
 
-// GetWasteBanks mengembalikan daftar bank sampah di wilayah RT/RW (FR-61)
+// GetWasteBanks mengembalikan daftar bank sampah di wilayah RT/RW
 func (h *CoordinatorHandler) GetWasteBanks() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCoordinatorPrivacyHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -74,10 +71,10 @@ func (h *CoordinatorHandler) GetWasteBanks() http.HandlerFunc {
 	}
 }
 
-// GetAnalytics mengembalikan data komposisi material dan tren wilayah (FR-60, FITUR 4.2)
+// GetAnalytics mengembalikan data komposisi material dan tren wilayah
 func (h *CoordinatorHandler) GetAnalytics() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCoordinatorPrivacyHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -98,10 +95,10 @@ func (h *CoordinatorHandler) GetAnalytics() http.HandlerFunc {
 	}
 }
 
-// ExportReport mengunduh rekap bulanan agregat dalam format CSV (FR-62)
+// ExportReport mengunduh rekap bulanan agregat dalam format CSV
 func (h *CoordinatorHandler) ExportReport() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCoordinatorPrivacyHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return

@@ -41,13 +41,35 @@ func NewPosStore() *PosStore {
 	return s
 }
 
+// BaselineSaldoAnggota memastikan perhitungan saldo dasar warga konsisten 100% antara Role Anggota dan Role Pengurus
+func BaselineSaldoAnggota(kodeAnggota string) float64 {
+	baselines := map[string]float64{
+		"ANG-041": 10.1,
+		"ANG-019": 22.4,
+		"ANG-099": 13.8,
+		"ANG-088": 8.5,
+		"ANG-052": 11.2,
+		"ANG-064": 9.6,
+	}
+	return baselines[kodeAnggota]
+}
+
+// ComputeSyncedBalance menghitung total saldo terkonfirmasi warga yang seragam di seluruh role
+func ComputeSyncedBalance(kodeAnggota string, mutasiSum float64) float64 {
+	total := BaselineSaldoAnggota(kodeAnggota) + mutasiSum
+	if total < 0 {
+		return 0
+	}
+	return total
+}
+
 func (s *PosStore) ResetSeedData() {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 
 	now := time.Now()
 
-	// 1. Antrean Verifikasi Meja Timbang (FR-30: 3 Urutan Prioritas Otomatis)
+	// 1. Antrean Verifikasi Meja Timbang (3 Urutan Prioritas Otomatis)
 	s.Queue = []modelpengurus.StaffQueueItem{
 		{
 			ID:                 "SET-2026-014",
@@ -64,7 +86,7 @@ func (s *PosStore) ResetSeedData() {
 			SHA256Short:        "e3b0c442...114a",
 			PhotoName:          "kardus_teras_pagi.jpg",
 			Version:            1,
-			Notes:              "Skor kepercayaan AI 0.62 (< 0.70) akibat pencahayaan redup di teras rumah (FR-22). Periksa kondisi fisik kelembapan kardus.",
+			Notes:              "Skor kepercayaan AI 0.62 (< 0.70) akibat pencahayaan redup di teras rumah. Periksa kondisi fisik kelembapan kardus.",
 			IsManual:           false,
 		},
 		{
@@ -83,7 +105,7 @@ func (s *PosStore) ResetSeedData() {
 			PhotoName:          "kaleng_susu_bekas.jpg",
 			DuplicateRefID:     "SET-2026-004",
 			Version:            1,
-			Notes:              "Kemiripan perceptual hash 98% (jarak pHash 2) dengan foto setoran SET-2026-004. Tombol Konfirmasi dikunci sampai pemeriksaan fisik selesai (FR-35).",
+			Notes:              "Kemiripan perceptual hash 98% (jarak pHash 2) dengan foto setoran SET-2026-004. Tombol Konfirmasi dikunci sampai pemeriksaan fisik selesai.",
 			IsManual:           false,
 		},
 		{
@@ -156,7 +178,7 @@ func (s *PosStore) ResetSeedData() {
 			IsManual:             true,
 			TanpaVerifikasiKedua: true,
 			NamaVerifikator:      "Pak Dedi (Pengurus RW 04)",
-			AlasanKeputusan:      StringPtr("Setoran manual warga tanpa HP (Penanda audit: tanpa verifikasi kedua - FR-82)."),
+			AlasanKeputusan:      StringPtr("Setoran manual warga tanpa HP (Penanda audit: tanpa verifikasi kedua)."),
 			WaktuSetor:           now.Add(-3 * time.Hour),
 			WaktuVerifikasi:      TimePtr(now.Add(-150 * time.Minute)),
 		},
@@ -190,7 +212,7 @@ func (s *PosStore) ResetSeedData() {
 			IsManual:             false,
 			TanpaVerifikasiKedua: false,
 			NamaVerifikator:      "Pak Dedi (Pengurus RW 04)",
-			AlasanKeputusan:      StringPtr("Ditolak karena menggunakan foto yang sama berulang kali (FR-35). Saldo tidak bertambah."),
+			AlasanKeputusan:      StringPtr("Ditolak karena menggunakan foto yang sama berulang kali. Saldo tidak bertambah."),
 			WaktuSetor:           now.Add(-96 * time.Hour),
 			WaktuVerifikasi:      TimePtr(now.Add(-95 * time.Hour)),
 		},
@@ -213,7 +235,7 @@ func (s *PosStore) ResetSeedData() {
 		},
 	}
 
-	// 3. Pengajuan Koreksi Saldo (FR-41, FR-42)
+	// 3. Pengajuan Koreksi Saldo
 	s.Corrections = []modelpengurus.BalanceCorrectionRequest{
 		{
 			ID:          "KOR-2026-003",

@@ -9,7 +9,7 @@ type LaporanKomposisiMaterialWilayah struct {
 	DistribusiMaterial   []ProporsiKategoriWilayah     `json:"distribusi_material"`
 }
 
-// ProporsiKategoriWilayah menampilkan agregat tonase dan persentase per jenis sampah tanpa data individu (FR-63)
+// ProporsiKategoriWilayah menampilkan agregat tonase dan persentase per jenis sampah tanpa data individu
 type ProporsiKategoriWilayah struct {
 	KategoriID        string  `json:"kategori_id" db:"kategori_id"`
 	NamaKategori      string  `json:"nama_kategori" db:"nama_kategori"`

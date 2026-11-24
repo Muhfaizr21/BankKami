@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * CoordinatorSidebar - Navigasi Sidebar Modern untuk Koordinator RT/RW
  * Persona: Pak Hadi (Ketua RW 04)
- * Menegakkan aturan Zero PII (FR-63 / NFR-05): Data Agregat Tanpa Nama Warga & Tanpa Foto Individu.
+ * Menegakkan aturan Zero PII: Data Agregat Tanpa Nama Warga & Tanpa Foto Individu.
  */
 export const CoordinatorSidebar = ({ activeTab, setActiveTab }) => {
   const menuItems = [
@@ -85,7 +85,7 @@ export const CoordinatorSidebar = ({ activeTab, setActiveTab }) => {
               lineHeight: 1.3,
             }}
           >
-            🔒 Mode Agregat (Zero PII - FR-63)
+            🔒 Mode Agregat (Zero PII)
           </div>
         </div>
 

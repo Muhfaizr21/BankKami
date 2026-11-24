@@ -10,7 +10,7 @@ export const validateLoginForm = ({ identifier, password }) => {
   const cleanId = (identifier || '').trim();
 
   if (!cleanId) {
-    errors.identifier = 'Username atau alamat email wajib diisi (FR-01).';
+ errors.identifier = 'Username atau alamat email wajib diisi.';
   }
 
   if (!password) {
@@ -22,7 +22,7 @@ export const validateLoginForm = ({ identifier, password }) => {
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
-  };
+};
 };
 
 export const validateRegisterForm = ({
@@ -54,5 +54,5 @@ export const validateRegisterForm = ({
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
-  };
+};
 };

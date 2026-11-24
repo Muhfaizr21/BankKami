@@ -8,7 +8,7 @@ import (
 	"bankami/backend/internal/model/common"
 )
 
-// ItemStatusSetoran mewakili baris setoran warga pada menu `⏳ Status & Antrean Setoran` (FR-12, FR-13, FR-14)
+// ItemStatusSetoran mewakili baris setoran warga pada menu `⏳ Status & Antrean Setoran`
 type ItemStatusSetoran struct {
 	SetoranID          string               `json:"setoran_id" db:"id"`
 	KodeSetoran        string               `json:"kode_setoran" db:"kode_setoran"`
@@ -16,26 +16,26 @@ type ItemStatusSetoran struct {
 	JadwalSesi         string               `json:"jadwal_sesi" db:"jadwal_sesi"`
 	KategoriMaterial   string               `json:"kategori_material" db:"kategori_material"`
 	EstimasiBeratKg    float64              `json:"estimasi_berat_kg" db:"estimasi_berat_kg"`
-	LabelBeratEstimasi string               `json:"label_berat_estimasi"` // FR-23: selalu berlabel "Estimasi"
+	LabelBeratEstimasi string               `json:"label_berat_estimasi"` // selalu berlabel "Estimasi"
 	BeratAktualKg      *float64             `json:"berat_aktual_kg,omitempty" db:"berat_aktual_kg"`
 	Status             common.StatusSetoran `json:"status" db:"status"`
 	AlasanPengurus     *string              `json:"alasan_pengurus,omitempty" db:"alasan_keputusan"`
-	BisaKirimUlang     bool                 `json:"bisa_kirim_ulang"` // True hanya jika Status == GAGAL_KLASIFIKASI (FR-13)
+	BisaKirimUlang     bool                 `json:"bisa_kirim_ulang"` // True hanya jika Status == GAGAL_KLASIFIKASI
 	WaktuDikirim       time.Time            `json:"waktu_dikirim" db:"created_at"`
 	WaktuDiverifikasi  *time.Time           `json:"waktu_diverifikasi,omitempty" db:"diverifikasi_pada"`
 }
 
-// CanResubmit menegakkan aturan FR-13 (Anggota hanya dapat mengirim ulang setoran yang berstatus Gagal Klasifikasi)
+// CanResubmit menegakkan aturan (Anggota hanya dapat mengirim ulang setoran yang berstatus Gagal Klasifikasi)
 func (i *ItemStatusSetoran) CanResubmit() bool {
 	return i.Status == common.StatusGagalKlasifikasi
 }
 
-// CanMemberEdit menegakkan aturan FR-14 (Anggota tidak dapat mengubah setoran setelah dikirim)
+// CanMemberEdit menegakkan aturan (Anggota tidak dapat mengubah setoran setelah dikirim)
 func (i *ItemStatusSetoran) CanMemberEdit() bool {
 	return false
 }
 
-// KirimUlangSetoranRequest DTO untuk mengirim ulang foto ketika layanan AI gagal klasifikasi (FR-13)
+// KirimUlangSetoranRequest DTO untuk mengirim ulang foto ketika layanan AI gagal klasifikasi
 type KirimUlangSetoranRequest struct {
 	SetoranID      string               `json:"setoran_id"`
 	AnggotaID      string               `json:"anggota_id"`
@@ -46,7 +46,7 @@ type KirimUlangSetoranRequest struct {
 	HashPHashBaru  string               `json:"hash_phash_baru"`
 }
 
-// Validate memastikan hanya setoran GAGAL_KLASIFIKASI yang boleh dikirim ulang (FR-13)
+// Validate memastikan hanya setoran GAGAL_KLASIFIKASI yang boleh dikirim ulang
 func (r *KirimUlangSetoranRequest) Validate() error {
 	if strings.TrimSpace(r.SetoranID) == "" || strings.TrimSpace(r.AnggotaID) == "" {
 		return errors.New("id setoran dan id anggota wajib diisi")

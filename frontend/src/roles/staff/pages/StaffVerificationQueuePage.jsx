@@ -430,7 +430,7 @@ export const StaffVerificationQueuePage = ({
               {/* Studio Bukti Foto & Forensik pHash */}
               <DepositPhotoPreview item={activeItem} />
 
-              {/* Peringatan Sistem & Kunci Konfirmasi Duplikat (FR-35) */}
+              {/* Peringatan Sistem & Kunci Konfirmasi Duplikat */}
               <div
                 style={{
                   padding: '10px 13px',
@@ -451,7 +451,7 @@ export const StaffVerificationQueuePage = ({
                   <EnterpriseToggleSwitch
                     checked={Boolean(physicalInspected)}
                     onChange={(val) => setPhysicalInspected && setPhysicalInspected(val)}
-                    title="Pemeriksaan Fisik Meja Timbang Selesai (FR-35)"
+                    title="Pemeriksaan Fisik Meja Timbang Selesai"
                     subtitle="Buka kunci tombol Konfirmasi setelah memastikan barang fisik warga benar-benar baru"
                     badgeText={physicalInspected ? '✓ Kunci Terbuka' : '🔒 Terkunci'}
                     variant="danger"
@@ -464,7 +464,7 @@ export const StaffVerificationQueuePage = ({
                 <div>
                   <label className="stf-field-label">
                     <span>Kategori Material Aktual</span>
-                    <span style={{ fontSize: 10.5, color: '#617267', fontWeight: 700 }}>FR-32</span>
+                    <span style={{ fontSize: 10.5, color: '#617267', fontWeight: 700 }}>Standar Pos</span>
                   </label>
                   <EnterpriseDropdown
                     value={physicalCategory}
@@ -573,7 +573,7 @@ export const StaffVerificationQueuePage = ({
                 )}
               </div>
 
-              {/* Alasan Tertulis Wajib Minimal 10 Karakter (FR-32) */}
+              {/* Alasan Tertulis Wajib Minimal 10 Karakter */}
               <div style={{ marginBottom: 14 }}>
                 <div className="stf-field-label">
                   <span>Catatan / Alasan Keputusan (Wajib &gt;= 10 Karakter untuk Koreksi/Tolak)</span>
@@ -597,7 +597,7 @@ export const StaffVerificationQueuePage = ({
                   onChange={(e) => setReasonText(e.target.value)}
                   placeholder="Tulis alasan koreksi berat/kategori atau alasan penolakan setoran..."
                 />
-                {/* Bar Indikator Kelengkapan Alasan FR-32 */}
+                {/* Bar Indikator Kelengkapan Alasan */}
                 <div style={{ height: 4, borderRadius: 999, backgroundColor: '#e6efe9', overflow: 'hidden', marginTop: 5 }}>
                   <div
                     style={{
@@ -633,7 +633,7 @@ export const StaffVerificationQueuePage = ({
                   disabled={isConfirmLocked}
                   onClick={() => handleDecision('KONFIRMASI')}
                   className="stf-act-btn is-confirm"
-                  title={isConfirmLocked ? 'Aktifkan switch pemeriksaan fisik terlebih dahulu (FR-35)' : 'Setujui setoran'}
+                  title={isConfirmLocked ? 'Aktifkan switch pemeriksaan fisik terlebih dahulu' : 'Setujui setoran'}
                 >
                   <div>
                     <div style={{ fontSize: 12.5, fontWeight: 800 }}>1. Konfirmasi Setoran</div>
@@ -680,7 +680,7 @@ export const StaffVerificationQueuePage = ({
                   <div>
                     <div style={{ fontSize: 12.5, fontWeight: 800 }}>4. Tetapkan Duplikat</div>
                     <div style={{ fontSize: 10, opacity: 0.85, fontWeight: 600 }}>
-                      Foto Berulang (FR-35) • Saldo +0 kg
+                      Foto Berulang • Saldo +0 kg
                     </div>
                   </div>
                   <span>⊘</span>

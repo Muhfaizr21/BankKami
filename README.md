@@ -91,8 +91,8 @@ sequenceDiagram
 - **Dataset Kombinasi (2.647 Citra):**
   1. **Stanford TrashNet Public Dataset** ([garythung/trashnet](https://github.com/garythung/trashnet) — **2.527 citra RGB** `512×384 px` dalam 6 kelas: `paper` 594, `glass` 501, `plastic` 482, `metal` 410, `cardboard` 403, `trash` 137).
   2. **Dataset Lokal Pos Bank Sampah RW 04 Melati** (**120 citra** dalam 4 kategori katalog Bankami yang diambil di lingkungan pos/teras rumah warga atas persetujuan/*consent*).
-- **Ambang Kepercayaan (*Confidence Threshold*):** `0.70` (setoran dengan skor `< 0.70` otomatis diberi status `PERLU_PERHATIAN` pada Prioritas 1 Meja Pengurus — `FR-22`).
-- **Proteksi Forensik Dataset Publik (`FR-50` & `FR-51`):** Seluruh sidik gambar (`SHA-256` & 64-bit `pHash`) dataset publik TrashNet didaftarkan ke tabel `blacklist_hash_publik` di Supabase untuk menolak otomatis unggahan foto comotan dari dataset publik/internet.
+- **Ambang Kepercayaan (*Confidence Threshold*):** `0.70` (setoran dengan skor `< 0.70` otomatis diberi status `PERLU_PERHATIAN` pada Prioritas 1 Meja Pengurus).
+- **Proteksi Forensik Dataset Publik:** Seluruh sidik gambar (`SHA-256` & 64-bit `pHash`) dataset publik TrashNet didaftarkan ke tabel `blacklist_hash_publik` di Supabase untuk menolak otomatis unggahan foto comotan dari dataset publik/internet.
 
 ---
 
@@ -108,7 +108,7 @@ Evaluasi dilakukan secara jujur terhadap **318 sampel setoran terverifikasi** pa
 | **`PAP-02`** | **Kertas & Kardus** | `paper` (594) + `cardboard` (403) + Lokal (30) | 1.027 | 102 | **91.0%** | **88.4%** | **89.7%** | `±0.22 kg` |
 | **`MET-03`** | **Kaleng Logam / Aluminium** | `metal` (410) + Lokal (30) | 440 | 51 | **89.5%** | **87.2%** | **88.3%** | `±0.15 kg` |
 | **`GLS-04`** | **Kaca / Botol Beling** | `glass` (501) + Lokal (30) | 531 | 31 | **92.1%** | **90.0%** | **91.0%** | `±0.19 kg` |
-| **`RESIDU`** | **Residu / Campuran** | `trash` (137) | 137 | — | *Flag `< 0.70`* | — | — | *Dialihkan ke Pengurus (`FR-22`)* |
+| **`RESIDU`** | **Residu / Campuran** | `trash` (137) | 137 | — | *Flag `< 0.70`* | — | — | *Dialihkan ke Pengurus* |
 | **Agregat** | **Rata-rata Makro / Total** | **6 Kelas TrashNet → 4 Katalog Pos** | **2.647** | **318** | **91.7%** | **89.3%** | **90.5%** | **`±0.18 kg` (Akurasi Total: 91.8%)** |
 
 ### 2. Confusion Matrix (Prediksi CNN vs Verifikasi Fisik Pengurus Pos)
@@ -124,13 +124,13 @@ Evaluasi dilakukan secara jujur terhadap **318 sampel setoran terverifikasi** pa
 
 Sesuai komitmen transparansi teknis pada dokumen proposal, berikut adalah batasan (*limitations*) komponen AI pada Bankami beserta mitigasi arsitekturalnya:
 
-1. **Estimasi Berat dari Citra 2D Bersifat Aproksimasi (`FR-23`):**
-   - Foto 2D dari kamera ponsel tidak dapat mengukur kepadatan internal, kelembapan kardus, atau ketebalan tumpukan secara presisi (rata-rata galat absolut / MAE sebesar `±0.18 kg`). Oleh karena itu, angka berat dari AI **selalu diberi label *"Estimasi (Menunggu Timbangan Fisik Pengurus)"*** dan **tidak pernah mengubah saldo warga** sebelum ditimbang fisik di timbangan duduk pos RW (`FR-33`).
+1. **Estimasi Berat dari Citra 2D Bersifat Aproksimasi:**
+   - Foto 2D dari kamera ponsel tidak dapat mengukur kepadatan internal, kelembapan kardus, atau ketebalan tumpukan secara presisi (rata-rata galat absolut / MAE sebesar `±0.18 kg`). Oleh karena itu, angka berat dari AI **selalu diberi label *"Estimasi (Menunggu Timbangan Fisik Pengurus)"*** dan **tidak pernah mengubah saldo warga** sebelum ditimbang fisik di timbangan duduk pos RW.
 2. **Bias Latar Belakang & Objek Tunggal pada TrashNet (*White-Background & Single-Item Bias*):**
    - Dataset publik Stanford TrashNet diambil pada objek tunggal di atas karton putih dengan pencahayaan merata. Pada kondisi nyata di mana warga memotret tumpukan sampah di dalam karung gelap atau di teras rumah dengan cahaya redup, akurasi model dapat menurun dan terjadi kemiripan visual antara botol plastik PET bening (`PET-01`) dengan botol kaca bening (`GLS-04`).
-   - **Mitigasi:** Kombinasi *fine-tuning* dengan foto lokal pos RW, penerapan ambang batas kepercayaan **`CONFIDENCE_THRESHOLD = 0.70` (`FR-22`)** yang otomatis mengarahkan foto meragukan ke **Prioritas 1 (Perlu Perhatian)** di meja pengurus, serta tersedianya fitur **Input Setoran Manual (`FR-34`)** jika layanan AI mengalami kendala.
+   - **Mitigasi:** Kombinasi *fine-tuning* dengan foto lokal pos RW, penerapan ambang batas kepercayaan **`CONFIDENCE_THRESHOLD = 0.70`** yang otomatis mengarahkan foto meragukan ke **Prioritas 1 (Perlu Perhatian)** di meja pengurus, serta tersedianya fitur **Input Setoran Manual** jika layanan AI mengalami kendala.
 3. **Sampah Campur atau Kotor dalam Satu Kantong (`ADR-05`):**
-   - Model CNN menghasilkan satu kategori material dominan per foto. Jika warga mencampur beberapa jenis material dalam satu foto, pengurus menyelesaikannya melalui fitur **Koreksi Kategori / Berat (`FR-31`, `FR-32`)** saat penimbangan fisik di pos.
+   - Model CNN menghasilkan satu kategori material dominan per foto. Jika warga mencampur beberapa jenis material dalam satu foto, pengurus menyelesaikannya melalui fitur **Koreksi Kategori / Berat** saat penimbangan fisik di pos.
 
 ---
 

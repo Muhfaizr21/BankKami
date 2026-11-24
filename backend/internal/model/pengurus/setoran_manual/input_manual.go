@@ -8,7 +8,7 @@ import (
 	"bankami/backend/internal/model/common"
 )
 
-// InputSetoranManualRequest mewakili form menu `✍️ Input Setoran Manual` bagi warga tanpa HP (FR-34, FR-82)
+// InputSetoranManualRequest mewakili form menu `✍️ Input Setoran Manual` bagi warga tanpa HP
 type InputSetoranManualRequest struct {
 	BankSampahID           string  `json:"bank_sampah_id"`
 	PengurusPencatatID     string  `json:"pengurus_pencatat_id"`
@@ -21,13 +21,13 @@ type InputSetoranManualRequest struct {
 	JumlahPengurusAktifPos int     `json:"jumlah_pengurus_aktif_pos"`
 }
 
-// Validate memeriksa kelengkapan input setoran manual (FR-34)
+// Validate memeriksa kelengkapan input setoran manual
 func (r *InputSetoranManualRequest) Validate() error {
 	if strings.TrimSpace(r.BankSampahID) == "" || strings.TrimSpace(r.PengurusPencatatID) == "" {
 		return errors.New("bank sampah dan pengurus pencatat wajib diisi")
 	}
 	if strings.TrimSpace(r.AnggotaID) == "" || strings.TrimSpace(r.KategoriID) == "" {
-		return errors.New("anggota penyetor dan kategori material wajib dipilih (FR-34)")
+		return errors.New("anggota penyetor dan kategori material wajib dipilih")
 	}
 	if r.BeratTimbanganKg <= 0 {
 		return errors.New("berat timbangan fisik wajib lebih dari 0 kg")
@@ -38,18 +38,18 @@ func (r *InputSetoranManualRequest) Validate() error {
 	return nil
 }
 
-// RequiresSingleStaffAuditFlag menegakkan FR-82 ("Setoran manual ditandai 'tanpa verifikasi kedua' jika hanya ada satu pengurus")
+// RequiresSingleStaffAuditFlag menegakkan ("Setoran manual ditandai 'tanpa verifikasi kedua' jika hanya ada satu pengurus")
 func (r *InputSetoranManualRequest) RequiresSingleStaffAuditFlag() bool {
 	return r.JumlahPengurusAktifPos <= 1
 }
 
-// SetoranManualResponse DTO setelah setoran manual masuk ke antrean verifikasi (FR-34)
+// SetoranManualResponse DTO setelah setoran manual masuk ke antrean verifikasi
 type SetoranManualResponse struct {
 	SetoranID            string               `json:"setoran_id"`
 	KodeSetoran          string               `json:"kode_setoran"`
-	Status               common.StatusSetoran `json:"status"` // Tetap masuk antrean verifikasi sesuai FR-34
+	Status               common.StatusSetoran `json:"status"` // Tetap masuk antrean verifikasi
 	IsManual             bool                 `json:"is_manual"`
-	TanpaVerifikasiKedua bool                 `json:"tanpa_verifikasi_kedua"` // Flag FR-82
+	TanpaVerifikasiKedua bool                 `json:"tanpa_verifikasi_kedua"` // Flag
 	LabelAudit           string               `json:"label_audit,omitempty"`
 	CreatedAt            time.Time            `json:"created_at"`
 }

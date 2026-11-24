@@ -86,12 +86,12 @@ export const StaffBalanceCorrectionPage = ({
       <section className="flw-hero-card">
         <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px' }}>
           <div>
-            <div className="flw-hero-hello">Pembukuan Append-Only & Dual-Control • FR-40, FR-41, FR-42</div>
+            <div className="flw-hero-hello">Pembukuan Append-Only & Dual-Control</div>
             <div className="flw-hero-name" style={{ fontSize: 20 }}>
               <span>Pengajuan Koreksi Saldo Dua Orang (Pengurus sebagai Maker)</span>
             </div>
             <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
-              Karena tabel mutasi_saldo bersifat append-only (FR-40), kesalahan catat berat diperbaiki melalui pengajuan tiket yang wajib diotorisasi Superadmin (FR-42).
+              Karena tabel mutasi_saldo bersifat append-only, kesalahan catat berat diperbaiki melalui pengajuan tiket yang wajib diotorisasi Superadmin.
             </div>
           </div>
           <span
@@ -153,10 +153,10 @@ export const StaffBalanceCorrectionPage = ({
       )}
 
       <div className="flw-subpage-grid">
-        {/* KIRI: FORMULIR PENGAJUAN KOREKSI SALDO (FR-41) */}
+        {/* KIRI: FORMULIR PENGAJUAN KOREKSI SALDO */}
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">1. Formulir Pengajuan Tiket Koreksi Saldo (FR-41)</h2>
+            <h2 className="flw-card-title">1. Formulir Pengajuan Tiket Koreksi Saldo</h2>
           </div>
 
           <form onSubmit={handleCorrectionSubmit} style={{ display: 'grid', gap: 14 }}>
@@ -291,7 +291,7 @@ export const StaffBalanceCorrectionPage = ({
 
             <div>
               <div className="stf-field-label">
-                <span>Alasan Tertulis Wajib (Min. 10 Karakter - FR-41)</span>
+                <span>Alasan Tertulis Wajib (Min. 10 Karakter)</span>
                 <span
                   style={{
                     fontSize: 10.5,
@@ -342,7 +342,7 @@ export const StaffBalanceCorrectionPage = ({
               className="flw-promo-btn"
               style={{ justifyContent: 'center', padding: '12px 18px', fontSize: 13 }}
             >
-              Kirim Tiket Pengajuan Koreksi ke Superadmin (FR-41) →
+              Kirim Tiket Pengajuan Koreksi ke Superadmin →
             </button>
           </form>
         </section>

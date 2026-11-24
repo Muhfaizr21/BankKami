@@ -2,7 +2,7 @@ package monitoring_ai
 
 import "time"
 
-// DashboardMonitoringAI menyajikan data menu `🤖 Monitoring Kualitas AI` pada sidebar Superadmin (FR-73, PRD Bab 3 & 9)
+// DashboardMonitoringAI menyajikan data menu `🤖 Monitoring Kualitas AI` pada sidebar Superadmin (PRD Bab 3 & 9)
 // Catatan PRD Bab 3: "Precision, recall per kelas, tingkat koreksi pengurus dilaporkan jujur, termasuk hasil buruk"
 type DashboardMonitoringAI struct {
 	TotalSetoranDienvaluasi    int                        `json:"total_setoran_dievaluasi"`
@@ -10,13 +10,13 @@ type DashboardMonitoringAI struct {
 	RataRataSelisihBeratKg     float64                    `json:"rata_rata_selisih_berat_kg"`
 	RataRataWaktuInferensiMs   int64                      `json:"rata_rata_waktu_inferensi_ms"`
 	JumlahTimeoutAtauGagal     int                        `json:"jumlah_timeout_atau_gagal"`
-	MetrikPerKelas             []EvaluasiPerKelasMaterial `json:"metrik_per_kelas"` // FR-73
-	ConfusionMatrix            ConfusionMatrixModel       `json:"confusion_matrix"` // FR-73
+	MetrikPerKelas             []EvaluasiPerKelasMaterial `json:"metrik_per_kelas"` //
+	ConfusionMatrix            ConfusionMatrixModel       `json:"confusion_matrix"` //
 	StatistikAntiFraudDuplikat StatistikDeteksiDuplikat   `json:"statistik_anti_fraud_duplikat"`
 	DievaluasiPada             time.Time                  `json:"dievaluasi_pada"`
 }
 
-// EvaluasiPerKelasMaterial menampilkan precision dan recall per kategori sampah (FR-73)
+// EvaluasiPerKelasMaterial menampilkan precision dan recall per kategori sampah
 type EvaluasiPerKelasMaterial struct {
 	KategoriID            string  `json:"kategori_id" db:"kategori_id"`
 	NamaKategori          string  `json:"nama_kategori" db:"nama_kategori"`
@@ -31,7 +31,7 @@ type EvaluasiPerKelasMaterial struct {
 	RataRataSelisihBeratKg float64 `json:"rata_rata_selisih_berat_kg"`
 }
 
-// ConfusionMatrixModel merepresentasikan perbandingan prediksi AI vs koreksi aktual pengurus (FR-73)
+// ConfusionMatrixModel merepresentasikan perbandingan prediksi AI vs koreksi aktual pengurus
 type ConfusionMatrixModel struct {
 	LabelKelas []string             `json:"label_kelas"`
 	SelMatriks []SelConfusionMatrix `json:"sel_matriks"`
@@ -44,7 +44,7 @@ type SelConfusionMatrix struct {
 	JumlahSetoran      int    `json:"jumlah_setoran"`
 }
 
-// StatistikDeteksiDuplikat memantau efektivitas pengecekan hash SHA-256, pHash, dan TrashNet (PRD Bab 9 & FR-50..51)
+// StatistikDeteksiDuplikat memantau efektivitas pengecekan hash SHA-256, pHash, dan TrashNet (PRD Bab 9 &)
 type StatistikDeteksiDuplikat struct {
 	TotalDitolakTrashNetOtomatis int `json:"total_ditolak_trashnet_otomatis"`
 	TotalFlagIndikasiDuplikat    int `json:"total_flag_indikasi_duplikat"`

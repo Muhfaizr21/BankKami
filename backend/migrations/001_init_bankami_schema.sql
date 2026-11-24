@@ -1,11 +1,11 @@
 -- ============================================================================
 -- BANKAMI PILOT V1 - POSTGRESQL DATABASE SCHEMA (SUPABASE)
--- Selaras 100% dengan PRD.md, ARCHITECTURE.md, FITUR.md, dan Model Go
+-- Selaras 100% dengan Arsitektur Sistem dan Model Domain Go
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. TABEL MASTER KATEGORI MATERIAL (FR-71)
+-- 1. TABEL MASTER KATEGORI MATERIAL
 CREATE TABLE IF NOT EXISTS kategori (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     nama        VARCHAR(100) NOT NULL UNIQUE,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS kategori (
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
--- 2. TABEL UNIT BANK SAMPAH (FR-70, ARCHITECTURE Bab 5)
+-- 2. TABEL UNIT BANK SAMPAH
 CREATE TABLE IF NOT EXISTS bank_sampah (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kode_pos       VARCHAR(30)  NOT NULL UNIQUE,
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS bank_sampah (
     updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
--- 3. TABEL PENGGUNA (4 ROLE: anggota, pengurus, koordinator, superadmin) (FR-01..04)
+-- 3. TABEL PENGGUNA (4 ROLE: anggota, pengurus, koordinator, superadmin)
 CREATE TABLE IF NOT EXISTS pengguna (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     username        VARCHAR(60)  NOT NULL UNIQUE,
@@ -59,7 +59,7 @@ BEGIN
     END IF;
 END $$;
 
--- 4. TABEL ANGGOTA (Satu anggota per pengguna per bank sampah - ARCHITECTURE Bab 5)
+-- 4. TABEL ANGGOTA (Satu anggota per pengguna per bank sampah)
 CREATE TABLE IF NOT EXISTS anggota (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id        UUID        NOT NULL REFERENCES pengguna(id) ON DELETE CASCADE,
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS anggota (
     CONSTRAINT uq_anggota_user_banksampah UNIQUE (user_id, bank_sampah_id)
 );
 
--- 5. TABEL SETORAN (FR-10..35, FR-50, FR-82, OCC version)
+-- 5. TABEL SETORAN (Dilengkapi Optimistic Concurrency Control version)
 CREATE TABLE IF NOT EXISTS setoran (
     id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kode_setoran           VARCHAR(40)   NOT NULL UNIQUE,
@@ -108,7 +108,7 @@ CREATE INDEX IF NOT EXISTS idx_setoran_phash_foto ON setoran(phash_foto);
 CREATE INDEX IF NOT EXISTS idx_setoran_antrean_pos ON setoran(bank_sampah_id, status, created_at);
 CREATE INDEX IF NOT EXISTS idx_setoran_anggota ON setoran(anggota_id, created_at DESC);
 
--- 6. TABEL SETORAN BARIS (Satu baris per material bila sampah campur - ARCHITECTURE Bab 5)
+-- 6. TABEL SETORAN BARIS (Satu baris per material bila sampah campur)
 CREATE TABLE IF NOT EXISTS setoran_baris (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     setoran_id  UUID          NOT NULL REFERENCES setoran(id) ON DELETE CASCADE,
@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS setoran_baris (
     created_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 
--- 7. TABEL KOREKSI SALDO (Dual-Control: pengaju_id <> penyetuju_id - FR-41, FR-42)
+-- 7. TABEL KOREKSI SALDO (Dual-Control: pengaju_id <> penyetuju_id)
 CREATE TABLE IF NOT EXISTS koreksi_saldo (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kode_koreksi     VARCHAR(40)   NOT NULL UNIQUE,
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS koreksi_saldo (
     CONSTRAINT chk_dual_control_maker_checker CHECK (penyetuju_id IS NULL OR pengaju_id <> penyetuju_id)
 );
 
--- 8. TABEL MUTASI SALDO / LEDGER (APPEND-ONLY - FR-40, NFR-06, ARCHITECTURE Bab 5)
+-- 8. TABEL MUTASI SALDO / LEDGER (APPEND-ONLY)
 CREATE TABLE IF NOT EXISTS mutasi_saldo (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kode_mutasi       VARCHAR(40)   NOT NULL UNIQUE,
@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS mutasi_saldo (
 
 CREATE INDEX IF NOT EXISTS idx_mutasi_saldo_anggota ON mutasi_saldo(anggota_id, created_at DESC);
 
--- 9. TABEL LOG AUDIT GLOBAL (APPEND-ONLY - FR-74, FR-81, ARCHITECTURE Bab 5)
+-- 9. TABEL LOG AUDIT GLOBAL (APPEND-ONLY)
 CREATE TABLE IF NOT EXISTS log_audit (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     pelaku_id      UUID         NOT NULL REFERENCES pengguna(id) ON DELETE RESTRICT,
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS log_audit (
 
 CREATE INDEX IF NOT EXISTS idx_log_audit_created_at ON log_audit(created_at DESC);
 
--- 10. TABEL ANTREAN JOB KLASIFIKASI AI (SELECT ... FOR UPDATE SKIP LOCKED - ARCHITECTURE Bab 3 & 4.2)
+-- 10. TABEL ANTREAN JOB KLASIFIKASI AI (SELECT ... FOR UPDATE SKIP LOCKED)
 CREATE TABLE IF NOT EXISTS job_klasifikasi (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     setoran_id     UUID        NOT NULL UNIQUE REFERENCES setoran(id) ON DELETE CASCADE,
@@ -193,7 +193,7 @@ CREATE TABLE IF NOT EXISTS job_klasifikasi (
 
 CREATE INDEX IF NOT EXISTS idx_job_klasifikasi_antrean ON job_klasifikasi(status_antrean, created_at) WHERE status_antrean = 'MENUNGGU';
 
--- 11. TABEL KONFIGURASI SISTEM (FR-72, ARCHITECTURE Bab 5)
+-- 11. TABEL KONFIGURASI SISTEM
 CREATE TABLE IF NOT EXISTS konfigurasi (
     kunci       VARCHAR(80) PRIMARY KEY,
     nilai       TEXT        NOT NULL,
@@ -203,7 +203,7 @@ CREATE TABLE IF NOT EXISTS konfigurasi (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 12. TABEL NOTIFIKASI DALAM APLIKASI (PRD Bab 5.1)
+-- 12. TABEL NOTIFIKASI DALAM APLIKASI
 CREATE TABLE IF NOT EXISTS notifikasi (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id      UUID         NOT NULL REFERENCES pengguna(id) ON DELETE CASCADE,
@@ -217,7 +217,7 @@ CREATE TABLE IF NOT EXISTS notifikasi (
 
 CREATE INDEX IF NOT EXISTS idx_notifikasi_user_unread ON notifikasi(user_id, is_read, created_at DESC);
 
--- 13. TABEL BLACKLIST HASH DATASET PUBLIK TRASHNET (FR-50, FR-51)
+-- 13. TABEL BLACKLIST HASH DATASET PUBLIK TRASHNET
 CREATE TABLE IF NOT EXISTS blacklist_hash_publik (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sha256_hash    VARCHAR(64)  NOT NULL UNIQUE,
@@ -228,7 +228,7 @@ CREATE TABLE IF NOT EXISTS blacklist_hash_publik (
 );
 
 -- ============================================================================
--- TRIGGER PROTEKSI APPEND-ONLY (MUTASI_SALDO & LOG_AUDIT) (FR-40, FR-74, NFR-06)
+-- TRIGGER PROTEKSI APPEND-ONLY (MUTASI_SALDO & LOG_AUDIT)
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION prevent_append_only_modification()
@@ -249,24 +249,25 @@ BEFORE UPDATE OR DELETE ON log_audit
 FOR EACH ROW EXECUTE FUNCTION prevent_append_only_modification();
 
 -- ============================================================================
--- DATA AWAL (SEED MASTER KATEGORI TRASHNET 6 KELAS & KONFIGURASI DEFAULT)
+-- DATA AWAL (SEED MASTER KATEGORI STANDAR & KONFIGURASI DEFAULT)
 -- ============================================================================
 
 INSERT INTO kategori (nama, kode_ai, deskripsi) VALUES
-    ('Plastik PET (Bening)', 'plastic', 'Botol plastik minuman bening yang sudah dibilas dan dikeringkan'),
-    ('Kardus Lipat', 'cardboard', 'Kardus kemasan kering dan sudah dilipat rata'),
-    ('Kertas & HVS', 'paper', 'Kertas tulis, buku, koran, dan majalah kering'),
-    ('Logam & Kaleng', 'metal', 'Kaleng minuman aluminium, kaleng susu, dan besi ringan'),
-    ('Botol & Pecahan Kaca', 'glass', 'Botol kaca sirup, kecap, dan stoples kaca utuh'),
-    ('Residu / Sampah Campur', 'trash', 'Material campuran yang memerlukan pemilahan manual di meja timbang')
-ON CONFLICT (kode_ai) DO NOTHING;
+    ('Plastik PET (Bening)', 'PET-01', 'Botol plastik minuman bening yang sudah dibilas dan dikeringkan'),
+    ('Kertas & Kardus', 'PAP-02', 'Kardus kemasan kering dilipat rata, kertas tulis, koran, dan majalah kering'),
+    ('Kaleng Logam / Aluminium', 'MET-03', 'Kaleng minuman aluminium, kaleng susu, dan besi ringan'),
+    ('Kaca / Botol Beling', 'GLS-04', 'Botol kaca sirup, kecap, dan stoples kaca utuh'),
+    ('Residu / Sampah Campur', 'RESIDU', 'Material campuran yang memerlukan pemilahan manual di meja timbang')
+ON CONFLICT (nama) DO UPDATE SET
+    kode_ai = EXCLUDED.kode_ai,
+    deskripsi = EXCLUDED.deskripsi;
 
 INSERT INTO konfigurasi (kunci, nilai, tipe_data, deskripsi) VALUES
-    ('CONFIDENCE_THRESHOLD', '0.70', 'float', 'Ambang skor kepercayaan minimal AI sebelum ditandai perlu perhatian (FR-22)'),
-    ('PHOTO_RETENTION_DAYS', '90', 'int', 'Masa retensi penyimpanan foto setoran dalam hari sebelum dihapus worker (NFR-05)'),
-    ('MAX_UPLOAD_SIZE_MB', '5', 'int', 'Batas ukuran maksimal unggahan foto setoran dalam MB (FR-11)'),
-    ('CLASSIFICATION_TIMEOUT_SEC', '30', 'int', 'Batas waktu tunggu maksimal inferensi layanan AI dalam detik (NFR-03)'),
-    ('LOGIN_LOCKOUT_MINUTES', '15', 'int', 'Durasi penguncian akun dalam menit setelah gagal login berulang (FR-02)'),
-    ('MAX_LOGIN_ATTEMPTS', '5', 'int', 'Batas maksimal gagal login berturut-turut sebelum akun dikunci (FR-02)'),
-    ('MIN_REASON_LENGTH', '10', 'int', 'Panjang minimal alasan koreksi atau penolakan oleh pengurus dalam karakter (FR-32)')
+    ('CONFIDENCE_THRESHOLD', '0.70', 'float', 'Ambang skor kepercayaan minimal AI sebelum ditandai perlu perhatian'),
+    ('PHOTO_RETENTION_DAYS', '90', 'int', 'Masa retensi penyimpanan foto setoran dalam hari sebelum dihapus worker'),
+    ('MAX_UPLOAD_SIZE_MB', '5', 'int', 'Batas ukuran maksimal unggahan foto setoran dalam MB'),
+    ('CLASSIFICATION_TIMEOUT_SEC', '30', 'int', 'Batas waktu tunggu maksimal inferensi layanan AI dalam detik'),
+    ('LOGIN_LOCKOUT_MINUTES', '15', 'int', 'Durasi penguncian akun dalam menit setelah gagal login berulang'),
+    ('MAX_LOGIN_ATTEMPTS', '5', 'int', 'Batas maksimal gagal login berturut-turut sebelum akun dikunci'),
+    ('MIN_REASON_LENGTH', '10', 'int', 'Panjang minimal alasan koreksi atau penolakan oleh pengurus dalam karakter')
 ON CONFLICT (kunci) DO NOTHING;

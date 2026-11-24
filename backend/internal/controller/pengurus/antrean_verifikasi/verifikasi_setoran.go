@@ -5,11 +5,12 @@ import (
 	"net/http"
 	"strings"
 
+	"bankami/backend/internal/middleware"
 	modelpengurus "bankami/backend/internal/model/pengurus"
 	serviceantrean "bankami/backend/internal/service/pengurus/antrean_verifikasi"
 )
 
-// VerifikasiSetoranController menangani HTTP request Fitur 2: Antrean Verifikasi & Keputusan Meja Timbang (FR-30..FR-35)
+// VerifikasiSetoranController menangani HTTP request Fitur 2: Antrean Verifikasi & Keputusan Meja Timbang
 type VerifikasiSetoranController struct {
 	service serviceantrean.VerifikasiSetoranService
 }
@@ -23,7 +24,7 @@ func NewVerifikasiSetoranController(svc serviceantrean.VerifikasiSetoranService)
 
 func (c *VerifikasiSetoranController) HandleGetAntrean() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -47,7 +48,7 @@ func (c *VerifikasiSetoranController) HandleGetAntrean() http.HandlerFunc {
 
 func (c *VerifikasiSetoranController) HandleProsesKeputusan() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -93,10 +94,4 @@ func (c *VerifikasiSetoranController) HandleProsesKeputusan() http.HandlerFunc {
 			"data":    updated,
 		})
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

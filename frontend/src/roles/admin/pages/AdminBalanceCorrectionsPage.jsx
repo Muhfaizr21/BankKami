@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 /**
  * AdminBalanceCorrectionsPage - Halaman 2: Persetujuan Koreksi Saldo (/admin/balance-corrections)
- * 100% Sesuai FITUR.md Bab 5.2.2 (FR-42, FR-43, FR-75)
+ * 100% Sesuai FITUR.md Bab 5.2.2
  */
 export const AdminBalanceCorrectionsPage = ({
   corrections,
@@ -53,7 +53,7 @@ export const AdminBalanceCorrectionsPage = ({
               {resolvedCorrections.filter((r) => r.status === 'Disetujui').length} Tiket
             </div>
             <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-              Transaksi ACID ke mutasi_saldo (FR-43)
+              Transaksi ACID ke mutasi_saldo
             </div>
           </div>
         </div>
@@ -69,7 +69,7 @@ export const AdminBalanceCorrectionsPage = ({
             <div className="flw-stat-label">Validasi Maker != Checker</div>
             <div className="flw-stat-val">100% Aktif</div>
             <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-              penyetuju_id != pengaju_id (FR-42)
+              penyetuju_id != pengaju_id
             </div>
           </div>
         </div>
@@ -82,7 +82,7 @@ export const AdminBalanceCorrectionsPage = ({
           </div>
           <div>
             <div className="flw-stat-label">Proteksi Saldo Warga</div>
-            <div className="flw-stat-val">Terkunci FR-75</div>
+            <div className="flw-stat-val">Terkunci Sistem</div>
             <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
               Larangan Manipulasi Langsung
             </div>
@@ -90,11 +90,11 @@ export const AdminBalanceCorrectionsPage = ({
         </div>
       </div>
 
-      {/* Banner Larangan Manipulasi Saldo Langsung (FR-75) */}
+      {/* Banner Larangan Manipulasi Saldo Langsung */}
       <section className="flw-card" style={{ padding: '12px 16px' }}>
         <div className="flw-filter-bar">
           <div style={{ fontSize: 12, color: '#194d2e', fontWeight: 700 }}>
-            🛡️ Aturan Kepatuhan FR-75 & FR-42: Superadmin dilarang mengubah saldo warga secara langsung tanpa tiket pengajuan tertulis dari Pengurus Pos.
+            🛡️ Aturan Kepatuhan Superadmin dilarang mengubah saldo warga secara langsung tanpa tiket pengajuan tertulis dari Pengurus Pos.
           </div>
           <button type="button" className="flw-view-all" onClick={() => setActiveTab('audit')}>
             Periksa Log Audit Koreksi →
@@ -108,7 +108,7 @@ export const AdminBalanceCorrectionsPage = ({
         <section className="flw-card">
           <div className="flw-card-header">
             <div>
-              <h2 className="flw-card-title">1. Daftar Permohonan Koreksi Saldo dari Pengurus Pos (FR-41 & FR-42)</h2>
+              <h2 className="flw-card-title">1. Daftar Permohonan Koreksi Saldo dari Pengurus Pos</h2>
               <div style={{ fontSize: 11.5, color: '#68776d', marginTop: 2 }}>
                 Pilih tiket permohonan untuk memeriksa alasan tertulis pengurus dan mengeksekusi persetujuan/penolakan.
               </div>
@@ -248,7 +248,7 @@ export const AdminBalanceCorrectionsPage = ({
           </div>
         </section>
 
-        {/* RIGHT COLUMN: PANEL PEMERIKSAAN & EKSEKUSI TRANSAKSI ACID (FR-42 & FR-43) */}
+        {/* RIGHT COLUMN: PANEL PEMERIKSAAN & EKSEKUSI TRANSAKSI ACID */}
         {activeTicket ? (
           <section className="flw-card">
             <div className="flw-card-header">
@@ -272,7 +272,7 @@ export const AdminBalanceCorrectionsPage = ({
               </span>
             </div>
 
-            {/* Kartu Verifikasi Pemisahan Tugas Maker vs Checker (FR-42) */}
+            {/* Kartu Verifikasi Pemisahan Tugas Maker vs Checker */}
             <div
               style={{
                 background: 'linear-gradient(135deg, #102a20 0%, #194432 100%)',
@@ -284,7 +284,7 @@ export const AdminBalanceCorrectionsPage = ({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <span style={{ fontSize: 11, color: '#9ee6b8', fontWeight: 700 }}>
-                  ● Validasi Pemisahan Tugas (FR-42)
+                  ● Validasi Pemisahan Tugas
                 </span>
                 <span
                   style={{
@@ -345,7 +345,7 @@ export const AdminBalanceCorrectionsPage = ({
                 lineHeight: 1.5,
               }}
             >
-              <div style={{ fontWeight: 800, marginBottom: 3 }}>Alasan Tertulis Pengurus (FR-41):</div>
+              <div style={{ fontWeight: 800, marginBottom: 3 }}>Alasan Tertulis Pengurus:</div>
               <div>"{activeTicket.reason}"</div>
             </div>
 
@@ -353,7 +353,7 @@ export const AdminBalanceCorrectionsPage = ({
               <>
                 <div style={{ marginBottom: 12 }}>
                   <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, marginBottom: 4 }}>
-                    Catatan Pemeriksaan Superadmin (Dicatat ke log_audit - FR-43):
+                    Catatan Pemeriksaan Superadmin (Dicatat ke log_audit):
                   </label>
                   <input
                     type="text"
@@ -381,7 +381,7 @@ export const AdminBalanceCorrectionsPage = ({
                     }}
                     style={{ justifyContent: 'center', padding: '11px 14px', fontSize: 12.5 }}
                   >
-                    ✓ Setujui & Tulis Mutasi (ACID - FR-43)
+                    ✓ Setujui & Tulis Mutasi (ACID)
                   </button>
                   <button
                     type="button"

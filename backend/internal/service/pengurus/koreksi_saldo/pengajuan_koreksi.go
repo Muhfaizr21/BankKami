@@ -10,7 +10,7 @@ import (
 	servicepengurus "bankami/backend/internal/service/pengurus"
 )
 
-// PengajuanKoreksiService mendefinisikan kontrak logika bisnis Fitur 5: Pengajuan Koreksi Saldo (FR-41, FR-42)
+// PengajuanKoreksiService mendefinisikan kontrak logika bisnis Fitur 5: Pengajuan Koreksi Saldo
 // Menerapkan ISP: Pengurus hanya dapat mengajukan (Maker), tidak ada method persetujuan sendiri (Checker).
 type PengajuanKoreksiService interface {
 	GetDaftarPengajuan(posID string) ([]modelpengurus.BalanceCorrectionRequest, error)
@@ -37,6 +37,24 @@ func (s *pengajuanKoreksiServiceImpl) GetDaftarPengajuan(posID string) ([]modelp
 	return res, nil
 }
 
+func (s *pengajuanKoreksiServiceImpl) generateUniqueCorrectionID() string {
+	seq := len(s.store.Corrections) + 1
+	for {
+		candidate := fmt.Sprintf("KOR-2026-%03d", seq)
+		exists := false
+		for _, c := range s.store.Corrections {
+			if c.ID == candidate {
+				exists = true
+				break
+			}
+		}
+		if !exists {
+			return candidate
+		}
+		seq++
+	}
+}
+
 func (s *pengajuanKoreksiServiceImpl) AjukanKoreksiBaru(req modelpengurus.BalanceCorrectionRequest) (*modelpengurus.BalanceCorrectionRequest, error) {
 	if len(strings.TrimSpace(req.Reason)) < common.MinAlasanKarakter {
 		return nil, common.ErrReasonTooShort
@@ -48,7 +66,7 @@ func (s *pengajuanKoreksiServiceImpl) AjukanKoreksiBaru(req modelpengurus.Balanc
 	s.store.Mu.Lock()
 	defer s.store.Mu.Unlock()
 
-	req.ID = fmt.Sprintf("KOR-2026-00%d", len(s.store.Corrections)+1)
+	req.ID = s.generateUniqueCorrectionID()
 	req.Status = "Diajukan"
 	req.SubmittedAt = time.Now().Format("02 Jan 2006 • 15:04 WIB")
 	if strings.TrimSpace(req.SubmittedBy) == "" {

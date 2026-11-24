@@ -2,7 +2,7 @@
 -- BANKAMI PILOT V1 - MIGRATION 003: TRASHNET DATASET & BLACKLIST HASH SEED
 -- Mengintegrasikan Dataset Publik Stanford TrashNet (2.527 citra, 6 kelas)
 -- + Dataset Lokal Pilot Pos RW 04 Melati (120 citra, 4 kategori)
--- ke dalam tabel blacklist_hash_publik (FR-50, FR-51) dan konfigurasi (FR-72, FR-73)
+-- ke dalam tabel blacklist_hash_publik dan konfigurasi
 -- ============================================================================
 
 -- 1. Pastikan kategori memiliki 4 kategori utama katalog Bankami + pemetaan TrashNet
@@ -12,12 +12,13 @@ INSERT INTO kategori (nama, kode_ai, deskripsi, is_active) VALUES
     ('Kaleng Logam / Aluminium', 'MET-03', 'TrashNet class: metal (410 citra) + Pilot RW 04 (30 citra). Kaleng minuman aluminium & wadah logam ringan.', TRUE),
     ('Kaca / Botol Beling', 'GLS-04', 'TrashNet class: glass (501 citra) + Pilot RW 04 (30 citra). Botol kaca sirup, kecap, dan stoples beling utuh.', TRUE)
 ON CONFLICT (nama) DO UPDATE SET
+    kode_ai = EXCLUDED.kode_ai,
     deskripsi = EXCLUDED.deskripsi,
     is_active = TRUE;
 
 -- 2. Tambahkan metadata dataset & model CNN ke tabel konfigurasi
 INSERT INTO konfigurasi (kunci, nilai, tipe_data, deskripsi) VALUES
-    ('AI_MODEL_ARCHITECTURE', 'MobileNetV2 (ImageNet Pretrained + TrashNet Fine-Tuned)', 'string', 'Arsitektur CNN sesuai Proposal GDG ITB Poin 6'),
+    ('AI_MODEL_ARCHITECTURE', 'MobileNetV2 (ImageNet Pretrained + TrashNet Fine-Tuned)', 'string', 'Arsitektur CNN klasifikasi material daur ulang'),
     ('DATASET_TRASHNET_TOTAL', '2527', 'int', 'Total citra dataset publik Stanford TrashNet (garythung/trashnet)'),
     ('DATASET_PILOT_LOCAL_TOTAL', '120', 'int', 'Total citra sampel lokal Pos Bank Sampah RW 04 Melati (under consent)'),
     ('DATASET_SPLIT_RATIO', '70/15/15', 'string', 'Rasio pembagian Train (70%), Validation (15%), dan Test (15%)')
@@ -25,7 +26,7 @@ ON CONFLICT (kunci) DO UPDATE SET
     nilai = EXCLUDED.nilai,
     deskripsi = EXCLUDED.deskripsi;
 
--- 3. Seed Daftar Sidik Gambar (SHA-256 & 64-bit pHash) Dataset Publik TrashNet (FR-50 & FR-51)
+-- 3. Seed Daftar Sidik Gambar (SHA-256 & 64-bit pHash) Dataset Publik TrashNet
 -- Digunakan oleh layanan Go Backend & AI Service untuk menolak otomatis jika warga
 -- mencoba mengunggah foto comotan dari dataset publik TrashNet / internet.
 INSERT INTO blacklist_hash_publik (sha256_hash, phash, sumber_dataset, label_asli) VALUES

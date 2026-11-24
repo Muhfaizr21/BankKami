@@ -17,8 +17,8 @@ type RingkasanOperasionalPos struct {
 // MetrikAntreanHarian menampilkan breakdown badge antrean di sidebar Pengurus (`⚖️ Antrean Verifikasi`)
 type MetrikAntreanHarian struct {
 	TotalMenunggu       int `json:"total_menunggu" db:"total_menunggu"`
-	JumlahPerluPerhatian int `json:"jumlah_perlu_perhatian" db:"jumlah_perlu_perhatian"` // Skor AI < 0.70 / Gagal AI (FR-22)
-	JumlahIndikasiDuplikat int `json:"jumlah_indikasi_duplikat" db:"jumlah_indikasi_duplikat"` // SHA-256 / pHash mirip (FR-35)
+	JumlahPerluPerhatian int `json:"jumlah_perlu_perhatian" db:"jumlah_perlu_perhatian"` // Skor AI < 0.70 / Gagal AI
+	JumlahIndikasiDuplikat int `json:"jumlah_indikasi_duplikat" db:"jumlah_indikasi_duplikat"` // SHA-256 / pHash mirip
 	JumlahSiapTimbang   int `json:"jumlah_siap_timbang" db:"jumlah_siap_timbang"`         // Skor AI >= 0.70
 	SelesaiHariIni      int `json:"selesai_hari_ini" db:"selesai_hari_ini"`
 }
@@ -31,7 +31,7 @@ type TonaseKategoriHarianPos struct {
 	TotalBeratKg  float64 `json:"total_berat_kg" db:"total_berat_kg"`
 }
 
-// StatusLayananAIPos memberitahu pengurus jika layanan AI sedang lambat/down sehingga tetap bisa input manual (FR-24)
+// StatusLayananAIPos memberitahu pengurus jika layanan AI sedang lambat/down sehingga tetap bisa input manual
 type StatusLayananAIPos struct {
 	IsAvailable          bool    `json:"is_available"`
 	RataRataWaktuDetik   float64 `json:"rata_rata_waktu_detik"`

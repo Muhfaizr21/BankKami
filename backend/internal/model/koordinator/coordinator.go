@@ -1,6 +1,6 @@
 package koordinator
 
-// CoordinatorStats merepresentasikan ringkasan eksekutif wilayah RT/RW (FR-60, Zero PII)
+// CoordinatorStats merepresentasikan ringkasan eksekutif wilayah RT/RW (Zero PII)
 type CoordinatorStats struct {
 	RegionName      string         `json:"region_name"`
 	ActiveMembers   int            `json:"active_members"`
@@ -18,7 +18,7 @@ type MonthlyTrend struct {
 	ActiveMembers int     `json:"active_members"`
 }
 
-// WasteBankInfo merepresentasikan unit bank sampah di bawah binaan RT/RW (FR-61)
+// WasteBankInfo merepresentasikan unit bank sampah di bawah binaan RT/RW
 type WasteBankInfo struct {
 	ID            string  `json:"id"`
 	Name          string  `json:"name"`
@@ -30,7 +30,7 @@ type WasteBankInfo struct {
 	TotalWeightKg float64 `json:"total_weight_kg"`
 }
 
-// MaterialComposition merepresentasikan komposisi jenis material pilahan (FR-60, FITUR 4.2)
+// MaterialComposition merepresentasikan komposisi jenis material pilahan (FITUR 4.2)
 type MaterialComposition struct {
 	Category         string  `json:"category"`
 	WeightKg         float64 `json:"weight_kg"`
@@ -39,7 +39,7 @@ type MaterialComposition struct {
 	ColorHex         string  `json:"color_hex"`
 }
 
-// AggregateReportRow merepresentasikan baris rekapitulasi laporan bulanan agregat (FR-62)
+// AggregateReportRow merepresentasikan baris rekapitulasi laporan bulanan agregat
 type AggregateReportRow struct {
 	Period        string  `json:"period"`
 	WasteBankName string  `json:"waste_bank_name"`

@@ -71,70 +71,70 @@ Setiap kebutuhan diberi kode agar mudah dilacak di backlog.
 
 ### 6.1 Autentikasi dan Akun
 
-- **FR-01** Pengguna login dengan username dan password.
-- **FR-02** Akun terkunci 15 menit setelah 5 kali gagal login.
-- **FR-03** Superadmin membuat akun pengurus dan koordinator, lalu menetapkan bank sampah atau wilayah.
-- **FR-04** Pengguna dapat mengganti password sendiri.
+ Pengguna login dengan username dan password.
+ Akun terkunci 15 menit setelah 5 kali gagal login.
+ Superadmin membuat akun pengurus dan koordinator, lalu menetapkan bank sampah atau wilayah.
+ Pengguna dapat mengganti password sendiri.
 
 ### 6.2 Setoran oleh Anggota
 
-- **FR-10** Anggota memilih bank sampah, memilih kategori atau sesi, mengunggah foto, lalu mengirim.
-- **FR-11** Foto ditolak jika formatnya bukan JPG, PNG, atau HEIC, atau ukurannya lebih dari 5 MB.
-- **FR-12** Setelah dikirim, anggota melihat status setoran secara berkala.
-- **FR-13** Anggota dapat mengirim ulang setoran yang berstatus Gagal Klasifikasi.
-- **FR-14** Anggota tidak dapat mengubah setoran setelah dikirim.
-- **FR-15** Anggota dapat melihat riwayat setoran dan saldo mereka sendiri, termasuk mutasi.
+ Anggota memilih bank sampah, memilih kategori atau sesi, mengunggah foto, lalu mengirim.
+ Foto ditolak jika formatnya bukan JPG, PNG, atau HEIC, atau ukurannya lebih dari 5 MB.
+ Setelah dikirim, anggota melihat status setoran secara berkala.
+ Anggota dapat mengirim ulang setoran yang berstatus Gagal Klasifikasi.
+ Anggota tidak dapat mengubah setoran setelah dikirim.
+ Anggota dapat melihat riwayat setoran dan saldo mereka sendiri, termasuk mutasi.
 
 ### 6.3 Klasifikasi AI
 
-- **FR-20** Sistem menjalankan klasifikasi untuk setiap foto baru.
-- **FR-21** Hasil berisi jenis material, estimasi berat, dan skor kepercayaan.
-- **FR-22** Setoran dengan skor di bawah confidence threshold ditandai "perlu perhatian".
-- **FR-23** Berat dari foto selalu ditampilkan dengan label "estimasi".
-- **FR-24** Jika layanan AI tidak tersedia, setoran tetap tersimpan dan pengurus dapat mencatat manual.
+ Sistem menjalankan klasifikasi untuk setiap foto baru.
+ Hasil berisi jenis material, estimasi berat, dan skor kepercayaan.
+ Setoran dengan skor di bawah confidence threshold ditandai "perlu perhatian".
+ Berat dari foto selalu ditampilkan dengan label "estimasi".
+ Jika layanan AI tidak tersedia, setoran tetap tersimpan dan pengurus dapat mencatat manual.
 
 ### 6.4 Verifikasi oleh Pengurus
 
-- **FR-30** Pengurus melihat antrean verifikasi untuk bank sampahnya.
-- **FR-31** Pengurus dapat mengonfirmasi, mengoreksi jenis atau berat, menolak, atau menetapkan duplikat.
-- **FR-32** Koreksi dan penolakan wajib disertai alasan minimal 10 karakter.
-- **FR-33** Setoran hanya memengaruhi saldo setelah dikonfirmasi atau dikoreksi.
-- **FR-34** Pengurus dapat mencatat setoran manual tanpa foto. Setoran manual tetap masuk antrean verifikasi.
-- **FR-35** Setoran yang ditandai duplikat tidak bisa langsung dikonfirmasi sebelum pengurus memutuskan.
+ Pengurus melihat antrean verifikasi untuk bank sampahnya.
+ Pengurus dapat mengonfirmasi, mengoreksi jenis atau berat, menolak, atau menetapkan duplikat.
+ Koreksi dan penolakan wajib disertai alasan minimal 10 karakter.
+ Setoran hanya memengaruhi saldo setelah dikonfirmasi atau dikoreksi.
+ Pengurus dapat mencatat setoran manual tanpa foto. Setoran manual tetap masuk antrean verifikasi.
+ Setoran yang ditandai duplikat tidak bisa langsung dikonfirmasi sebelum pengurus memutuskan.
 
 ### 6.5 Saldo dan Koreksi
 
-- **FR-40** Saldo adalah jumlah seluruh entri ledger. Entri ledger tidak bisa diedit atau dihapus.
-- **FR-41** Pengurus mengajukan koreksi saldo dengan nominal dan alasan.
-- **FR-42** Superadmin menyetujui atau menolak koreksi. Pengaju tidak boleh menyetujui koreksinya sendiri.
-- **FR-43** Koreksi yang disetujui menulis entri ledger baru dan entri log audit.
+ Saldo adalah jumlah seluruh entri ledger. Entri ledger tidak bisa diedit atau dihapus.
+ Pengurus mengajukan koreksi saldo dengan nominal dan alasan.
+ Superadmin menyetujui atau menolak koreksi. Pengaju tidak boleh menyetujui koreksinya sendiri.
+ Koreksi yang disetujui menulis entri ledger baru dan entri log audit.
 
 ### 6.6 Deteksi Duplikat
 
-- **FR-50** Setiap unggahan dicek dengan idempotency key, SHA-256, pHash, dan daftar hash TrashNet. Detail ada di Lampiran A bagian 13.1.
-- **FR-51** Foto yang cocok dengan dataset publik ditolak otomatis.
+ Setiap unggahan dicek dengan idempotency key, SHA-256, pHash, dan daftar hash TrashNet. Detail ada di Lampiran A bagian 13.1.
+ Foto yang cocok dengan dataset publik ditolak otomatis.
 
 ### 6.7 Koordinator RT/RW
 
-- **FR-60** Koordinator melihat dashboard wilayah: jumlah anggota aktif, total setoran, total berat, dan tren bulanan.
-- **FR-61** Koordinator melihat daftar bank sampah di wilayahnya dan statusnya.
-- **FR-62** Koordinator mengunduh rekap bulanan dalam bentuk agregat.
-- **FR-63** Koordinator tidak dapat melihat nama lengkap, saldo individual, atau foto anggota.
+ Koordinator melihat dashboard wilayah: jumlah anggota aktif, total setoran, total berat, dan tren bulanan.
+ Koordinator melihat daftar bank sampah di wilayahnya dan statusnya.
+ Koordinator mengunduh rekap bulanan dalam bentuk agregat.
+ Koordinator tidak dapat melihat nama lengkap, saldo individual, atau foto anggota.
 
 ### 6.8 Superadmin
 
-- **FR-70** Superadmin mengelola bank sampah (tambah, nonaktifkan, tetapkan koordinator).
-- **FR-71** Superadmin mengelola master kategori.
-- **FR-72** Superadmin mengubah konfigurasi sistem dan setiap perubahan tercatat.
-- **FR-73** Superadmin melihat monitoring AI: akurasi per kelas, confusion matrix, dan perbandingan prediksi AI dengan koreksi pengurus.
-- **FR-74** Superadmin melihat log audit global. Log tidak dapat diubah.
-- **FR-75** Superadmin tidak dapat mengubah saldo secara langsung.
+ Superadmin mengelola bank sampah (tambah, nonaktifkan, tetapkan koordinator).
+ Superadmin mengelola master kategori.
+ Superadmin mengubah konfigurasi sistem dan setiap perubahan tercatat.
+ Superadmin melihat monitoring AI: akurasi per kelas, confusion matrix, dan perbandingan prediksi AI dengan koreksi pengurus.
+ Superadmin melihat log audit global. Log tidak dapat diubah.
+ Superadmin tidak dapat mengubah saldo secara langsung.
 
 ### 6.9 Laporan dan Audit
 
-- **FR-80** Pengurus mengunduh laporan bulanan untuk bank sampahnya (CSV atau PDF).
-- **FR-81** Setiap aksi pengurus dan superadmin tercatat di log: pelaku, waktu, nilai sebelum dan sesudah, alasan.
-- **FR-82** Setoran manual ditandai "tanpa verifikasi kedua" jika hanya ada satu pengurus.
+ Pengurus mengunduh laporan bulanan untuk bank sampahnya (CSV atau PDF).
+ Setiap aksi pengurus dan superadmin tercatat di log: pelaku, waktu, nilai sebelum dan sesudah, alasan.
+ Setoran manual ditandai "tanpa verifikasi kedua" jika hanya ada satu pengurus.
 
 ## 7. Alur Pengguna Utama
 
@@ -163,15 +163,15 @@ Setiap kebutuhan diberi kode agar mudah dilacak di backlog.
 
 | Kode | Kebutuhan | Target |
 |---|---|---|
-| NFR-01 | Responsif | Layout berfungsi di layar 360 px dan ke atas |
-| NFR-02 | Kinerja | Respons API di luar klasifikasi di bawah 500 ms (p95) pada koneksi standar |
-| NFR-03 | Klasifikasi | Hasil dalam 30 detik. Target yang lebih ketat ditetapkan setelah uji coba |
-| NFR-04 | Keamanan | HTTPS wajib, password di-hash, token HttpOnly |
-| NFR-05 | Privasi | Foto dihapus otomatis setelah 90 hari. Data pribadi tidak terbuka untuk koordinator |
-| NFR-06 | Integritas | Ledger append-only. Tidak ada saldo yang berubah tanpa entri ledger |
-| NFR-07 | Ketersediaan | Backup harian. Pilot tidak membutuhkan high availability |
-| NFR-08 | Bahasa | Antarmuka dalam Bahasa Indonesia |
-| NFR-09 | Aksesibilitas | Kontras teks memenuhi WCAG AA untuk teks utama |
+| | Responsif | Layout berfungsi di layar 360 px dan ke atas |
+| | Kinerja | Respons API di luar klasifikasi di bawah 500 ms (p95) pada koneksi standar |
+| | Klasifikasi | Hasil dalam 30 detik. Target yang lebih ketat ditetapkan setelah uji coba |
+| | Keamanan | HTTPS wajib, password di-hash, token HttpOnly |
+| | Privasi | Foto dihapus otomatis setelah 90 hari. Data pribadi tidak terbuka untuk koordinator |
+| | Integritas | Ledger append-only. Tidak ada saldo yang berubah tanpa entri ledger |
+| | Ketersediaan | Backup harian. Pilot tidak membutuhkan high availability |
+| | Bahasa | Antarmuka dalam Bahasa Indonesia |
+| | Aksesibilitas | Kontras teks memenuhi WCAG AA untuk teks utama |
 
 ## 9. Metrik dan Pengukuran Pilot
 

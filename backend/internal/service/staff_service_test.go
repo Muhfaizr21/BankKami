@@ -41,7 +41,7 @@ func TestStaffService_QueueAndPriorities(t *testing.T) {
 	if len(queue) != 4 {
 		t.Fatalf("Ekspektasi panjang antrean 4, didapat %d", len(queue))
 	}
-	// Periksa urutan prioritas FR-30
+	// Periksa urutan prioritas antrean
 	if queue[0].PriorityGroup != "PERLU_PERHATIAN" {
 		t.Errorf("Antrean pertama harus PERLU_PERHATIAN, didapat: %s", queue[0].PriorityGroup)
 	}
@@ -53,7 +53,7 @@ func TestStaffService_QueueAndPriorities(t *testing.T) {
 func TestStaffService_ProcessDecision_ValidationRules(t *testing.T) {
 	svc := NewStaffService()
 
-	// 1. Uji FR-35: Kunci konfirmasi pada setoran indikasi duplikat
+	// 1. Uji kunci konfirmasi pada setoran indikasi duplikat
 	_, err := svc.ProcessDecision("SET-2026-016", pengurus.DecisionPayload{
 		Action:   "KONFIRMASI",
 		WeightKg: 1.0,
@@ -61,10 +61,10 @@ func TestStaffService_ProcessDecision_ValidationRules(t *testing.T) {
 		Version:  1,
 	})
 	if err == nil || !strings.Contains(err.Error(), "duplikat") {
-		t.Errorf("Harus menolak konfirmasi langsung pada item duplikat (FR-35), err: %v", err)
+		t.Errorf("Harus menolak konfirmasi langsung pada item duplikat, err: %v", err)
 	}
 
-	// 2. Uji FR-32: Koreksi tanpa alasan minimal 10 karakter harus ditolak
+	// 2. Uji koreksi tanpa alasan minimal 10 karakter harus ditolak
 	_, err = svc.ProcessDecision("SET-2026-014", pengurus.DecisionPayload{
 		Action:   "KOREKSI",
 		WeightKg: 2.5,
@@ -73,7 +73,7 @@ func TestStaffService_ProcessDecision_ValidationRules(t *testing.T) {
 		Version:  1,
 	})
 	if err == nil || !strings.Contains(err.Error(), "minimal 10 karakter") {
-		t.Errorf("Harus menolak koreksi dengan alasan < 10 karakter (FR-32), err: %v", err)
+		t.Errorf("Harus menolak koreksi dengan alasan < 10 karakter, err: %v", err)
 	}
 
 	// 3. Uji OCC: Version mismatch harus ditolak
@@ -107,7 +107,7 @@ func TestStaffService_ProcessDecision_ValidationRules(t *testing.T) {
 	}
 }
 
-func TestStaffService_CreateManualDeposit_FR34_FR82(t *testing.T) {
+func TestStaffService_CreateManualDeposit(t *testing.T) {
 	svc := NewStaffService()
 
 	req := setoran_manual.InputSetoranManualRequest{
@@ -117,7 +117,7 @@ func TestStaffService_CreateManualDeposit_FR34_FR82(t *testing.T) {
 		KategoriID:             "Kertas & Kardus",
 		BeratTimbanganKg:       3.5,
 		IdempotencyKey:         "IDEMP-MANUAL-TEST-001",
-		JumlahPengurusAktifPos: 1, // 1 pengurus -> FR-82 aktif
+		JumlahPengurusAktifPos: 1, // 1 pengurus aktif
 	}
 
 	res, err := svc.CreateManualDeposit(req)
@@ -128,7 +128,7 @@ func TestStaffService_CreateManualDeposit_FR34_FR82(t *testing.T) {
 		t.Errorf("Ekspektasi is_manual=true")
 	}
 	if !res.TanpaVerifikasiKedua {
-		t.Errorf("Ekspektasi tanpa_verifikasi_kedua=true sesuai FR-82")
+		t.Errorf("Ekspektasi tanpa_verifikasi_kedua=true")
 	}
 
 	// Pastikan masuk ke antrean
@@ -148,7 +148,7 @@ func TestStaffService_CreateManualDeposit_FR34_FR82(t *testing.T) {
 	}
 }
 
-func TestStaffService_Corrections_FR41_FR42(t *testing.T) {
+func TestStaffService_Corrections(t *testing.T) {
 	svc := NewStaffService()
 
 	// 1. Alasan kurang dari 10 karakter harus ditolak
@@ -173,11 +173,11 @@ func TestStaffService_Corrections_FR41_FR42(t *testing.T) {
 		t.Fatalf("CreateCorrection valid gagal: %v", err)
 	}
 	if created.Status != "Diajukan" {
-		t.Errorf("Status awal harus Diajukan (menunggu Superadmin FR-42), didapat: %s", created.Status)
+		t.Errorf("Status awal harus Diajukan (menunggu Superadmin), didapat: %s", created.Status)
 	}
 }
 
-func TestStaffService_MembersAndReports_FR80(t *testing.T) {
+func TestStaffService_MembersAndReports(t *testing.T) {
 	svc := NewStaffService()
 
 	// Test Members

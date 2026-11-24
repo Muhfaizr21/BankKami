@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"bankami/backend/internal/middleware"
 	"bankami/backend/internal/model/common"
 	"bankami/backend/internal/model/pengurus"
 	"bankami/backend/internal/model/pengurus/daftar_anggota"
@@ -17,7 +18,7 @@ import (
 	"bankami/backend/internal/service"
 )
 
-// StaffHandler menangani rute HTTP operasional pos bank sampah (FR-30 s/d FR-35, FR-41, FR-80, FR-82)
+// StaffHandler menangani rute HTTP operasional pos bank sampah
 type StaffHandler struct {
 	staffService service.StaffService
 }
@@ -29,7 +30,7 @@ func NewStaffHandler(s service.StaffService) *StaffHandler {
 // GetDashboard melayani endpoint GET /api/v1/staff/dashboard (Ringkasan Pos Hari Ini)
 func (h *StaffHandler) GetDashboard() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -48,10 +49,10 @@ func (h *StaffHandler) GetDashboard() http.HandlerFunc {
 	}
 }
 
-// GetQueue melayani endpoint GET /api/v1/staff/queue (Antrean Verifikasi FR-30..35)
+// GetQueue melayani endpoint GET /api/v1/staff/queue (Antrean Verifikasi)
 func (h *StaffHandler) GetQueue() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -73,10 +74,10 @@ func (h *StaffHandler) GetQueue() http.HandlerFunc {
 	}
 }
 
-// ProcessDecision melayani endpoint POST /api/v1/staff/decision (Keputusan Meja Timbang FR-31..35, OCC)
+// ProcessDecision melayani endpoint POST /api/v1/staff/decision (Keputusan Meja Timbang & OCC)
 func (h *StaffHandler) ProcessDecision() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -128,10 +129,10 @@ func (h *StaffHandler) ProcessDecision() http.HandlerFunc {
 	}
 }
 
-// CreateManualDeposit melayani endpoint POST /api/v1/staff/deposits/manual (FR-34, FR-82)
+// CreateManualDeposit melayani endpoint POST /api/v1/staff/deposits/manual
 func (h *StaffHandler) CreateManualDeposit() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -158,7 +159,7 @@ func (h *StaffHandler) CreateManualDeposit() http.HandlerFunc {
 		if req.IdempotencyKey == "" {
 			req.IdempotencyKey = fmt.Sprintf("MANUAL-%d", time.Now().UnixNano())
 		}
-		req.JumlahPengurusAktifPos = 1 // Default single staff di pos RW pilot (FR-82)
+		req.JumlahPengurusAktifPos = 1 // Default single staff di pos RW pilot
 
 		resp, err := h.staffService.CreateManualDeposit(req)
 		if err != nil {
@@ -181,7 +182,7 @@ func (h *StaffHandler) CreateManualDeposit() http.HandlerFunc {
 // GetHistory melayani endpoint GET /api/v1/staff/history (Riwayat Setoran Pos)
 func (h *StaffHandler) GetHistory() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -219,7 +220,7 @@ func (h *StaffHandler) GetHistory() http.HandlerFunc {
 // GetCorrections melayani endpoint GET /api/v1/staff/corrections (Daftar Pengajuan Koreksi Saldo)
 func (h *StaffHandler) GetCorrections() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -241,10 +242,10 @@ func (h *StaffHandler) GetCorrections() http.HandlerFunc {
 	}
 }
 
-// CreateCorrection melayani endpoint POST /api/v1/staff/corrections (Pengajuan Koreksi Saldo Dua Orang FR-41)
+// CreateCorrection melayani endpoint POST /api/v1/staff/corrections (Pengajuan Koreksi Saldo Dua Orang)
 func (h *StaffHandler) CreateCorrection() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -273,7 +274,7 @@ func (h *StaffHandler) CreateCorrection() http.HandlerFunc {
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": true,
-			"message": "Pengajuan koreksi saldo berhasil dibuat dan menunggu persetujuan Superadmin (FR-42)",
+			"message": "Pengajuan koreksi saldo berhasil dibuat dan menunggu persetujuan Superadmin",
 			"data":    created,
 		})
 	}
@@ -282,7 +283,7 @@ func (h *StaffHandler) CreateCorrection() http.HandlerFunc {
 // GetMembers melayani endpoint GET /api/v1/staff/members (Daftar Anggota Pos)
 func (h *StaffHandler) GetMembers() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -312,10 +313,10 @@ func (h *StaffHandler) GetMembers() http.HandlerFunc {
 	}
 }
 
-// GetMonthlyReport melayani endpoint GET /api/v1/staff/reports (Pratinjau Laporan Bulanan FR-80)
+// GetMonthlyReport melayani endpoint GET /api/v1/staff/reports (Pratinjau Laporan Bulanan)
 func (h *StaffHandler) GetMonthlyReport() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -350,10 +351,10 @@ func (h *StaffHandler) GetMonthlyReport() http.HandlerFunc {
 	}
 }
 
-// ExportReportCSV melayani endpoint GET /api/v1/staff/reports/export (Unduh File CSV Laporan Bulanan FR-80)
+// ExportReportCSV melayani endpoint GET /api/v1/staff/reports/export (Unduh File CSV Laporan Bulanan)
 func (h *StaffHandler) ExportReportCSV() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSAndSecurityHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return

@@ -1,11 +1,11 @@
 /**
- * Konstanta Autentikasi & Akun Bankami (FR-01 s/d FR-04)
+ * Konstanta Autentikasi & Akun Bankami
  * Memisahkan data statis dan konfigurasi dari komponen UI (Clean Code - SRP)
  */
 
 export const AUTH_CONFIG = Object.freeze({
-  MAX_LOGIN_ATTEMPTS: 5,       // FR-02: Akun terkunci setelah 5 kali gagal login
-  LOCKOUT_DURATION_MINUTES: 15, // FR-02: Durasi kunci akun 15 menit
+ MAX_LOGIN_ATTEMPTS: 5, // Akun terkunci setelah 5 kali gagal login
+ LOCKOUT_DURATION_MINUTES: 15, // Durasi kunci akun 15 menit
   MIN_PASSWORD_LENGTH: 8,
   API_BASE_URL: '/api/v1/auth',
 });

@@ -2,7 +2,7 @@ package daftar_bank_sampah
 
 import "time"
 
-// ItemBankSampahWilayah mewakili baris pos pada menu `🏛️ Daftar & Status Bank Sampah` Koordinator (FR-61, FR-63)
+// ItemBankSampahWilayah mewakili baris pos pada menu `🏛️ Daftar & Status Bank Sampah` Koordinator
 type ItemBankSampahWilayah struct {
 	BankSampahID            string     `json:"bank_sampah_id" db:"id"`
 	NamaBankSampah          string     `json:"nama_bank_sampah" db:"nama"`

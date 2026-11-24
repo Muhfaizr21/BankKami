@@ -54,7 +54,7 @@ func TestStaffHandler_HTTP_Endpoints(t *testing.T) {
 		t.Fatalf("POST /decision OCC mismatch status code = %d, ingin 409 Conflict", rr.Code)
 	}
 
-	// 4. POST /api/v1/staff/deposits/manual (FR-34 & FR-82)
+	// 4. POST /api/v1/staff/deposits/manual
 	manualPayload := map[string]interface{}{
 		"bank_sampah_id":       "POS-RW04-MELATI",
 		"pengurus_pencatat_id": "Pak Dedi",
@@ -71,7 +71,7 @@ func TestStaffHandler_HTTP_Endpoints(t *testing.T) {
 		t.Fatalf("POST /deposits/manual status code = %d, ingin 201 Created", rr.Code)
 	}
 
-	// 5. GET /api/v1/staff/reports/export (FR-80 CSV attachment)
+	// 5. GET /api/v1/staff/reports/export (CSV attachment)
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/staff/reports/export?bulan=11&tahun=2026", nil)
 	rr = httptest.NewRecorder()
 	hdl.ExportReportCSV()(rr, req)

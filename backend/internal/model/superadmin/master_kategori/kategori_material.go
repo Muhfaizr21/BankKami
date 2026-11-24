@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// MasterKategoriMaterial mewakili tabel `kategori` pada menu `🏷️ Master Kategori Material` Superadmin (FR-71)
+// MasterKategoriMaterial mewakili tabel `kategori` pada menu `🏷️ Master Kategori Material` Superadmin
 type MasterKategoriMaterial struct {
 	ID        string    `json:"id" db:"id"`
 	Nama      string    `json:"nama" db:"nama"`           // Constraint unik di PostgreSQL (ARCHITECTURE Bab 5)
@@ -17,7 +17,7 @@ type MasterKategoriMaterial struct {
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
-// BuatKategoriRequest DTO untuk menambahkan master kategori sampah baru (FR-71)
+// BuatKategoriRequest DTO untuk menambahkan master kategori sampah baru
 type BuatKategoriRequest struct {
 	Nama      string `json:"nama"`
 	KodeAI    string `json:"kode_ai"`
@@ -26,12 +26,12 @@ type BuatKategoriRequest struct {
 
 func (r *BuatKategoriRequest) Validate() error {
 	if strings.TrimSpace(r.Nama) == "" || strings.TrimSpace(r.KodeAI) == "" {
-		return errors.New("nama kategori dan kode label AI wajib diisi (FR-71)")
+		return errors.New("nama kategori dan kode label AI wajib diisi")
 	}
 	return nil
 }
 
-// PerbaruiKategoriRequest DTO untuk memperbarui atau menonaktifkan kategori material (FR-71)
+// PerbaruiKategoriRequest DTO untuk memperbarui atau menonaktifkan kategori material
 type PerbaruiKategoriRequest struct {
 	KategoriID string `json:"kategori_id"`
 	Nama       string `json:"nama"`

@@ -30,7 +30,7 @@ func LoadConfig() *Config {
 	}
 
 	port := getEnv("PORT", "8080")
-	dbURL := getEnv("DATABASE_URL", "postgresql://postgres.qytiradkyxfjoodrktgk:G7zU4hGLYUC7Y9jC@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres")
+	dbURL := getEnv("DATABASE_URL", "")
 	secret := getEnv("APP_SECRET", "bankami-pilot-secret-key-32chars-min!!")
 	aiURL := getEnv("AI_SERVICE_URL", "http://localhost:8001")
 	storagePath := getEnv("PHOTO_STORAGE_PATH", "./uploads/photos")

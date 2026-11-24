@@ -4,14 +4,17 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
+	"math"
 	"strconv"
+	"strings"
 	"time"
 
+	"bankami/backend/internal/model/common"
 	modellaporan "bankami/backend/internal/model/pengurus/laporan_bulanan"
 	servicepengurus "bankami/backend/internal/service/pengurus"
 )
 
-// EksporLaporanPosService mendefinisikan kontrak logika bisnis Fitur 7: Laporan Bulanan Pos (CSV / PDF - FR-80)
+// EksporLaporanPosService mendefinisikan kontrak logika bisnis Fitur 7: Laporan Bulanan Pos (CSV / PDF)
 type EksporLaporanPosService interface {
 	GetLaporanBulanan(params modellaporan.ParameterLaporanBulananPos) (*modellaporan.LaporanBulananPosData, error)
 	ExportCSV(params modellaporan.ParameterLaporanBulananPos) ([]byte, error)
@@ -32,30 +35,75 @@ func (s *eksporLaporanPosServiceImpl) GetLaporanBulanan(params modellaporan.Para
 	s.store.Mu.RLock()
 	defer s.store.Mu.RUnlock()
 
-	kategoriList := []modellaporan.RekapKategoriBulananPos{
-		{NamaKategori: "Kertas & Kardus", JumlahSetoran: 42, TotalBeratKg: 268.4},
-		{NamaKategori: "Plastik PET (Bening)", JumlahSetoran: 51, TotalBeratKg: 234.0},
-		{NamaKategori: "Kaleng Aluminium", JumlahSetoran: 19, TotalBeratKg: 72.5},
-		{NamaKategori: "Botol Kaca / Beling", JumlahSetoran: 12, TotalBeratKg: 37.5},
+	if params.Bulan <= 0 || params.Bulan > 12 {
+		params.Bulan = int(time.Now().Month())
+	}
+	if params.Tahun <= 0 {
+		params.Tahun = time.Now().Year()
+	}
+
+	catWeights := map[string]float64{
+		"Kertas & Kardus":          0,
+		"Plastik PET (Bening)":     0,
+		"Kaleng Logam / Aluminium": 0,
+		"Kaca / Botol Beling":      0,
+	}
+	catCounts := map[string]int{
+		"Kertas & Kardus":          0,
+		"Plastik PET (Bening)":     0,
+		"Kaleng Logam / Aluminium": 0,
+		"Kaca / Botol Beling":      0,
 	}
 
 	var detailMutasi []modellaporan.BarisDetailLaporanBulanan
 	for _, h := range s.store.History {
+		// Filter berdasarkan periode bulan dan tahun bila tahun cocok (atau masukkan seluruh riwayat aktif jika bulan ini)
+		if !h.WaktuSetor.IsZero() && h.WaktuSetor.Year() == params.Tahun && int(h.WaktuSetor.Month()) != params.Bulan {
+			continue
+		}
+
 		berat := 0.0
 		if h.BeratTimbanganKg != nil {
 			berat = *h.BeratTimbanganKg
 		}
+		normCat := servicepengurus.NormalizeStandardCategoryName(h.KategoriMaterial)
+		if h.Status == common.StatusDikonfirmasi || h.Status == common.StatusDikoreksi {
+			catWeights[normCat] = math.Round((catWeights[normCat]+berat)*100) / 100
+			catCounts[normCat]++
+		}
+
 		detailMutasi = append(detailMutasi, modellaporan.BarisDetailLaporanBulanan{
 			Tanggal:          h.WaktuSetor,
 			KodeMutasi:       "MUT-" + h.SetoranID,
 			KodeAnggota:      h.KodeAnggota,
 			NamaAnggota:      h.NamaAnggota,
 			JenisTransaksi:   string(h.Status),
-			KategoriMaterial: h.KategoriMaterial,
+			KategoriMaterial: normCat,
 			BeratKg:          berat,
 			Verifikator:      h.NamaVerifikator,
 		})
 	}
+
+	kategoriList := []modellaporan.RekapKategoriBulananPos{
+		{NamaKategori: "Kertas & Kardus", JumlahSetoran: catCounts["Kertas & Kardus"], TotalBeratKg: catWeights["Kertas & Kardus"]},
+		{NamaKategori: "Plastik PET (Bening)", JumlahSetoran: catCounts["Plastik PET (Bening)"], TotalBeratKg: catWeights["Plastik PET (Bening)"]},
+		{NamaKategori: "Kaleng Logam / Aluminium", JumlahSetoran: catCounts["Kaleng Logam / Aluminium"], TotalBeratKg: catWeights["Kaleng Logam / Aluminium"]},
+		{NamaKategori: "Kaca / Botol Beling", JumlahSetoran: catCounts["Kaca / Botol Beling"], TotalBeratKg: catWeights["Kaca / Botol Beling"]},
+	}
+
+	totalBeratMasuk := 0.0
+	for _, k := range kategoriList {
+		totalBeratMasuk += k.TotalBeratKg
+	}
+	totalBeratMasuk = math.Round(totalBeratMasuk*100) / 100
+
+	totalKoreksiKg := 0.0
+	for _, c := range s.store.Corrections {
+		if strings.EqualFold(c.Status, "Disetujui") {
+			totalKoreksiKg += c.DeltaKg
+		}
+	}
+	totalKoreksiKg = math.Round(totalKoreksiKg*100) / 100
 
 	return &modellaporan.LaporanBulananPosData{
 		BankSampahID:          "POS-RW04-MELATI",
@@ -63,9 +111,9 @@ func (s *eksporLaporanPosServiceImpl) GetLaporanBulanan(params modellaporan.Para
 		PeriodeBulan:          params.Bulan,
 		PeriodeTahun:          params.Tahun,
 		TotalAnggotaMenyetor:  len(s.store.Members),
-		TotalTransaksiSetoran: len(s.store.History) + 11,
-		TotalBeratMasukKg:     48.2,
-		TotalKoreksiSaldoKg:   0.4,
+		TotalTransaksiSetoran: len(detailMutasi),
+		TotalBeratMasukKg:     totalBeratMasuk,
+		TotalKoreksiSaldoKg:   totalKoreksiKg,
 		RincianPerKategori:    kategoriList,
 		DaftarMutasiBulanan:   detailMutasi,
 		DicetakPada:           time.Now(),

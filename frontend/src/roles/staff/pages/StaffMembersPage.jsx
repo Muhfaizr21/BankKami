@@ -231,7 +231,7 @@ export const StaffMembersPage = ({
                 }}
                 style={{ justifyContent: 'center', padding: 10, fontSize: 12, color: '#1e5e36', borderColor: '#b7d9c4' }}
               >
-                Ajukan Koreksi Saldo Warga Ini (FR-41)
+                Ajukan Koreksi Saldo Warga Ini
               </button>
             </div>
           </section>

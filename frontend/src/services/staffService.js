@@ -1,11 +1,11 @@
-/**
+  /**
  * staffService.js - Layanan Sinkronisasi Bisnis Pengurus (Role 2: Petugas Pos RW)
  * Selaras 100% dengan FITUR.md Bab 3, PRD.md, dan Backend Controller Go
  *
  * Menerapkan SOLID:
  * - Single Responsibility: Mengelola komunikasi jaringan dan kontrak data operasional pos.
  * - Dependency Inversion: Menyediakan abstraksi API bersih untuk komponen React.
- */
+   */
 
 const API_BASE = 'http://localhost:8080/api/v1/staff';
 
@@ -25,7 +25,7 @@ export const staffService = {
   },
 
   /**
-   * Fitur 2: Memuat Antrean Verifikasi Pos (FR-30)
+ * Fitur 2: Memuat Antrean Verifikasi Pos
    */
   async getQueue(posId = 'POS-RW04-MELATI') {
     try {
@@ -40,7 +40,7 @@ export const staffService = {
   },
 
   /**
-   * Fitur 2: Mengirim Keputusan Meja Timbang (FR-31..35 & OCC HTTP 409)
+ * Fitur 2: Mengirim Keputusan Meja Timbang (& OCC HTTP 409)
    */
   async processDecision(depositId, decision) {
     try {
@@ -56,10 +56,10 @@ export const staffService = {
       const body = await res.json().catch(() => ({}));
       if (res.status === 409) {
         throw new Error(`Konflik Konkurensi (HTTP 409): Setoran ${depositId} sudah diverifikasi oleh pengurus lain.`);
-      }
+    }
       if (!res.ok) {
         throw new Error(body.error || `Gagal memproses keputusan meja timbang (HTTP ${res.status})`);
-      }
+    }
       return body;
     } catch (err) {
       throw err;
@@ -67,7 +67,7 @@ export const staffService = {
   },
 
   /**
-   * Fitur 3: Input Setoran Manual Warga Tanpa Ponsel (FR-34, FR-82)
+ * Fitur 3: Input Setoran Manual Warga Tanpa Ponsel
    */
   async createManualDeposit(payload) {
     try {
@@ -80,7 +80,7 @@ export const staffService = {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(body.error || `Gagal mencatat setoran manual (HTTP ${res.status})`);
-      }
+    }
       return body;
     } catch (err) {
       throw err;
@@ -103,7 +103,7 @@ export const staffService = {
   },
 
   /**
-   * Fitur 5: Riwayat Pengajuan Koreksi Saldo (FR-41, FR-42)
+ * Fitur 5: Riwayat Pengajuan Koreksi Saldo
    */
   async getCorrections(posId = 'POS-RW04-MELATI') {
     try {
@@ -118,7 +118,7 @@ export const staffService = {
   },
 
   /**
-   * Fitur 5: Kirim Pengajuan Koreksi Saldo Dua Orang (FR-41)
+ * Fitur 5: Kirim Pengajuan Koreksi Saldo Dua Orang
    */
   async createCorrection(payload) {
     try {
@@ -131,7 +131,7 @@ export const staffService = {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(body.error || `Gagal mengajukan koreksi saldo (HTTP ${res.status})`);
-      }
+    }
       return body;
     } catch (err) {
       throw err;
@@ -154,7 +154,7 @@ export const staffService = {
   },
 
   /**
-   * Fitur 7: Unduh Laporan Resmi Bulanan CSV (FR-80)
+ * Fitur 7: Unduh Laporan Resmi Bulanan CSV
    */
   async exportReportCSV(month, year) {
     try {

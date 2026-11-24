@@ -55,12 +55,12 @@ export const StaffManualDepositPage = ({
       <section className="flw-hero-card">
         <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px' }}>
           <div>
-            <div className="flw-hero-hello">Pelayanan Meja Timbang Tanpa Ponsel • FR-34 & FR-82</div>
+            <div className="flw-hero-hello">Pelayanan Meja Timbang Tanpa Ponsel</div>
             <div className="flw-hero-name" style={{ fontSize: 20 }}>
               <span>Input Setoran Manual (Warga Lansia / Tanpa Kamera HP)</span>
             </div>
             <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
-              Setoran manual tetap masuk ke antrean verifikasi pos dan otomatis diberi penanda audit "tanpa verifikasi kedua" (FR-82).
+              Setoran manual tetap masuk ke antrean verifikasi pos dan otomatis diberi penanda audit "tanpa verifikasi kedua".
             </div>
           </div>
           <span
@@ -75,7 +75,7 @@ export const StaffManualDepositPage = ({
               whiteSpace: 'nowrap',
             }}
           >
-            ✓ Penanda Audit FR-82 Otomatis
+            ✓ Penanda Audit Otomatis
           </span>
         </div>
       </section>
@@ -251,7 +251,7 @@ export const StaffManualDepositPage = ({
               <div>
                 <label className="stf-field-label">
                   <span>Catatan Pelayanan Meja Pos</span>
-                  <span style={{ fontSize: 10.5, color: '#64756a', fontWeight: 600 }}>Jejak FR-82</span>
+                  <span style={{ fontSize: 10.5, color: '#64756a', fontWeight: 600 }}>Jejak Audit</span>
                 </label>
                 <textarea
                   rows={3}
@@ -309,7 +309,7 @@ export const StaffManualDepositPage = ({
                     color: '#fde68a',
                   }}
                 >
-                  Flag Audit FR-82
+                  Flag Audit
                 </span>
               </div>
 
@@ -335,11 +335,11 @@ export const StaffManualDepositPage = ({
                 <strong>Pak Dedi (Pengurus RW 04)</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}>
-                <span style={{ color: '#92400e' }}>Penanda Audit Otomatis (FR-82):</span>
+                <span style={{ color: '#92400e' }}>Penanda Audit Otomatis:</span>
                 <strong style={{ color: '#92400e' }}>"tanpa verifikasi kedua"</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
-                <span style={{ color: '#194d2e' }}>Alur Tujuan (FR-34):</span>
+                <span style={{ color: '#194d2e' }}>Alur Tujuan:</span>
                 <strong style={{ color: '#1f7a4c' }}>Masuk Antrean Verifikasi Pos</strong>
               </div>
             </div>

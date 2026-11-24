@@ -8,8 +8,8 @@ import (
 	"bankami/backend/internal/model/common"
 )
 
-// AjukanKoreksiSaldoRequest mewakili form di menu `🔄 Pengajuan Koreksi Saldo` oleh Pengurus (FR-41)
-// Catatan SOLID (ISP): Pengurus hanya memiliki model Pengajuan, tanpa method Persetujuan (FR-42).
+// AjukanKoreksiSaldoRequest mewakili form di menu `🔄 Pengajuan Koreksi Saldo` oleh Pengurus
+// Catatan SOLID (ISP): Pengurus hanya memiliki model Pengajuan, tanpa method Persetujuan.
 type AjukanKoreksiSaldoRequest struct {
 	BankSampahID       string  `json:"bank_sampah_id"`
 	PengajuPengurusID  string  `json:"pengaju_pengurus_id"`
@@ -19,7 +19,7 @@ type AjukanKoreksiSaldoRequest struct {
 	AlasanPengajuan    string  `json:"alasan_pengajuan"`
 }
 
-// Validate memeriksa syarat pengajuan koreksi saldo oleh pengurus (FR-41)
+// Validate memeriksa syarat pengajuan koreksi saldo oleh pengurus
 func (r *AjukanKoreksiSaldoRequest) Validate() error {
 	if strings.TrimSpace(r.BankSampahID) == "" || strings.TrimSpace(r.PengajuPengurusID) == "" {
 		return errors.New("bank sampah dan identitas pengurus pengaju wajib diisi")

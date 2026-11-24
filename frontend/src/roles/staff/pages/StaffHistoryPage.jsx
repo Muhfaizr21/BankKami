@@ -106,7 +106,7 @@ export const StaffHistoryPage = ({
               {historyList.filter((h) => h.status.toUpperCase().includes('DIKOREKSI')).length} Setoran
             </div>
             <div className="flw-stat-sub" style={{ color: '#5b3cc4' }}>
-              Disertai Alasan Tertulis FR-32
+              Disertai Alasan Tertulis
             </div>
           </div>
         </div>
@@ -306,7 +306,7 @@ export const StaffHistoryPage = ({
                   setActiveTab('correction');
                 }}
               >
-                Ajukan Koreksi Saldo untuk Transaksi Ini (FR-41) →
+                Ajukan Koreksi Saldo untuk Transaksi Ini →
               </button>
             )}
           </section>

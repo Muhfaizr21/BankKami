@@ -7,11 +7,11 @@ type PanduanPilahDanFoto struct {
 	DaftarMaterial   []KategoriMaterialWarga `json:"daftar_material"`
 }
 
-// AturanTeknisFoto merangkum batasan FR-11 untuk ditampilkan di layar panduan warga
+// AturanTeknisFoto merangkum batasan untuk ditampilkan di layar panduan warga
 type AturanTeknisFoto struct {
 	FormatDiizinkan []string `json:"format_diizinkan"` // ["JPG", "PNG", "HEIC"]
 	MaksimalUkuranMB int     `json:"maksimal_ukuran_mb"` // 5 MB
-	MasaRetensiHari  int     `json:"masa_retensi_hari"`  // 90 Hari (NFR-05)
+	MasaRetensiHari  int     `json:"masa_retensi_hari"`  // 90 Hari
 }
 
 // TipsKualitasFoto panduan visual agar akurasi kamera AI tinggi

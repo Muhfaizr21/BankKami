@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 /**
  * AdminAuditLogsPage - Halaman 3: Log Audit Global (Append-Only) (/admin/audit-logs)
- * 100% Sesuai FITUR.md Bab 5.2.3 (FR-74, FR-81, FR-82)
+ * 100% Sesuai FITUR.md Bab 5.2.3
  */
 export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
   const [actionFilter, setActionFilter] = useState('ALL');
@@ -54,7 +54,7 @@ export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
             <div className="flw-stat-label">Total Baris Log Audit</div>
             <div className="flw-stat-val">{auditLogs.length} Kejadian</div>
             <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-              Tercatat Permanen (FR-74)
+              Tercatat Permanen
             </div>
           </div>
         </div>
@@ -72,7 +72,7 @@ export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
               {auditLogs.filter((l) => l.actionType.includes('KOREKSI')).length} Aksi
             </div>
             <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-              Maker-Checker (FR-42 & FR-43)
+              Maker-Checker
             </div>
           </div>
         </div>
@@ -91,7 +91,7 @@ export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
               {auditLogs.filter((l) => l.actionType.includes('MANUAL')).length} Aksi
             </div>
             <div className="flw-stat-sub" style={{ color: '#d9487b' }}>
-              Flag Tanpa Verifikasi Kedua (FR-82)
+              Flag Tanpa Verifikasi Kedua
             </div>
           </div>
         </div>
@@ -106,7 +106,7 @@ export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
             <div className="flw-stat-label">Sifat Tabel log_audit</div>
             <div className="flw-stat-val">Immutable</div>
             <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
-              Tanpa Edit / Hapus (FR-81)
+              Tanpa Edit / Hapus
             </div>
           </div>
         </div>
@@ -118,9 +118,9 @@ export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
           <div className="flw-filter-pills">
             {[
               { id: 'ALL', label: `Semua Log Audit (${auditLogs.length})` },
-              { id: 'KOREKSI', label: 'Persetujuan Koreksi Saldo (FR-43)' },
-              { id: 'MANUAL', label: 'Setoran Manual Tanpa Verifikasi Kedua (FR-82)' },
-              { id: 'CONFIG', label: 'Konfigurasi & Master Sistem (FR-72)' },
+              { id: 'KOREKSI', label: 'Persetujuan Koreksi Saldo' },
+              { id: 'MANUAL', label: 'Setoran Manual Tanpa Verifikasi Kedua' },
+              { id: 'CONFIG', label: 'Konfigurasi & Master Sistem' },
             ].map((f) => (
               <button
                 key={f.id}
@@ -143,7 +143,7 @@ export const AdminAuditLogsPage = ({ auditLogs = [], searchQuery = '' }) => {
         <section className="flw-card">
           <div className="flw-card-header">
             <div>
-              <h2 className="flw-card-title">Tabel Log Audit Global Permanen (Append-Only - FR-74 & FR-81)</h2>
+              <h2 className="flw-card-title">Tabel Log Audit Global Permanen (Append-Only)</h2>
               <div style={{ fontSize: 11.5, color: '#68776d', marginTop: 2 }}>
                 Tabel bersifat read-only. Klik salah satu baris untuk memeriksa perbandingan nilai Sebelum (Before) dan Sesudah (After).
               </div>

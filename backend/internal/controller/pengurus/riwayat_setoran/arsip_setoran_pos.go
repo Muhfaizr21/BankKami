@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"bankami/backend/internal/middleware"
 	"bankami/backend/internal/model/common"
 	modelriwayat "bankami/backend/internal/model/pengurus/riwayat_setoran"
 	serviceriwayat "bankami/backend/internal/service/pengurus/riwayat_setoran"
@@ -23,7 +24,7 @@ func NewArsipSetoranPosController(svc serviceriwayat.ArsipSetoranPosService) *Ar
 
 func (c *ArsipSetoranPosController) HandleGetRiwayat() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setCORSHeaders(w)
+		middleware.SetCORSHeaders(w)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -56,10 +57,4 @@ func (c *ArsipSetoranPosController) HandleGetRiwayat() http.HandlerFunc {
 			"history": history,
 		})
 	}
-}
-
-func setCORSHeaders(w http.ResponseWriter) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 }

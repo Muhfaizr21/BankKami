@@ -1,6 +1,6 @@
 package superadmin
 
-// AdminExecutiveSummary merepresentasikan ringkasan kesehatan sistem (FR-70 s/d FR-75)
+// AdminExecutiveSummary merepresentasikan ringkasan kesehatan sistem
 type AdminExecutiveSummary struct {
 	TotalWasteBanks     int     `json:"total_waste_banks"`
 	ActiveWasteBanks    int     `json:"active_waste_banks"`
@@ -11,7 +11,7 @@ type AdminExecutiveSummary struct {
 	StaffCorrectionRate float64 `json:"staff_correction_rate"`
 }
 
-// AuditLogEntry merepresentasikan baris jejak audit global yang permanen/append-only (FR-74)
+// AuditLogEntry merepresentasikan baris jejak audit global yang permanen/append-only
 type AuditLogEntry struct {
 	ID          string `json:"id"`
 	Timestamp   string `json:"timestamp"`
@@ -46,7 +46,7 @@ type TrashNetClassDistribution struct {
 	HandlingRule  string  `json:"handling_rule"`
 }
 
-// BlacklistHashEntry merepresentasikan baris sidik gambar dataset publik di Supabase (FR-50, FR-51)
+// BlacklistHashEntry merepresentasikan baris sidik gambar dataset publik di Supabase
 type BlacklistHashEntry struct {
 	SHA256Hash    string `json:"sha256_hash"`
 	PHash         string `json:"phash"`
@@ -69,11 +69,11 @@ type AIDatasetTestSample struct {
 	ExpectedConf      float64 `json:"expected_confidence"`
 	SHA256Hash        string  `json:"sha256_hash"`
 	PHash             string  `json:"phash"`
-	ScenarioType      string  `json:"scenario_type"` // NORMAL, LOW_LIGHT_FR22, TRASHNET_BLOCK_FR51, DUPLICATE_PHASH_FR35
+	ScenarioType      string  `json:"scenario_type"` // NORMAL, LOW_LIGHT, TRASHNET_BLOCK, DUPLICATE_PHASH
 	Description       string  `json:"description"`
 }
 
-// AIMonitoringMetrics merepresentasikan metrik akurasi model AI & integrasi 4 dataset publik + lokal (FR-73, FR-51)
+// AIMonitoringMetrics merepresentasikan metrik akurasi model AI & integrasi 4 dataset publik + lokal
 type AIMonitoringMetrics struct {
 	DatasetName          string                      `json:"dataset_name"`
 	ModelArchitecture    string                      `json:"model_architecture"`
@@ -162,7 +162,7 @@ type AIClassifyResponse struct {
 	Message             string  `json:"message"`
 }
 
-// SystemConfig merepresentasikan konfigurasi operasional sistem (FR-72)
+// SystemConfig merepresentasikan konfigurasi operasional sistem
 type SystemConfig struct {
 	ConfidenceThreshold      float64 `json:"confidence_threshold"`
 	MaxUploadSizeMB          int     `json:"max_upload_size_mb"`
@@ -173,7 +173,7 @@ type SystemConfig struct {
 	MinReasonLength          int     `json:"min_reason_length"`
 }
 
-// CorrectionItem merepresentasikan tiket koreksi saldo untuk otorisasi Dual-Control (FR-42, FR-43)
+// CorrectionItem merepresentasikan tiket koreksi saldo untuk otorisasi Dual-Control
 type CorrectionItem struct {
 	ID           string  `json:"id"`
 	MemberCode   string  `json:"member_code"`
@@ -192,7 +192,7 @@ type CorrectionItem struct {
 	DecisionNote *string `json:"decision_note,omitempty"`
 }
 
-// WasteBankItem merepresentasikan unit Bank Sampah (FR-70)
+// WasteBankItem merepresentasikan unit Bank Sampah
 type WasteBankItem struct {
 	ID          string `json:"id"`
 	Code        string `json:"code"`
@@ -221,7 +221,7 @@ type ToggleWasteBankRequest struct {
 	Actor  string `json:"actor"`
 }
 
-// UserItem merepresentasikan akun pengguna untuk tata kelola Superadmin (FR-03, FR-70)
+// UserItem merepresentasikan akun pengguna untuk tata kelola Superadmin
 type UserItem struct {
 	ID        string `json:"id"`
 	Username  string `json:"username"`
@@ -248,7 +248,7 @@ type UnlockUserRequest struct {
 	Actor    string `json:"actor"`
 }
 
-// CategoryItem merepresentasikan katalog material resmi (FR-71)
+// CategoryItem merepresentasikan katalog material resmi
 type CategoryItem struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`

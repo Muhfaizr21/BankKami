@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import FloworaShell from '../../components/flowora/FloworaShell';
 import CoordinatorOverviewPage from './pages/CoordinatorOverviewPage';
 import CoordinatorWasteBanksPage from './pages/CoordinatorWasteBanksPage';
@@ -8,10 +8,10 @@ import CoordinatorReportsPage from './pages/CoordinatorReportsPage';
 /**
  * CoordinatorDashboard - Role 3: Koordinator RT/RW (Pak Hadi)
  * Kontainer utama yang menghubungkan 4 halaman modular di `./pages/`:
- * 1. CoordinatorOverviewPage (`dashboard` - Dashboard Statistik Wilayah FR-60)
- * 2. CoordinatorWasteBanksPage (`waste-banks` - Daftar & Status Bank Sampah FR-61)
+ * 1. CoordinatorOverviewPage (`dashboard` - Dashboard Statistik Wilayah)
+ * 2. CoordinatorWasteBanksPage (`waste-banks` - Daftar & Status Bank Sampah)
  * 3. CoordinatorAnalyticsPage (`analytics` - Tren & Komposisi Material)
- * 4. CoordinatorReportsPage (`reports` - Unduh Rekap Agregat Bulanan FR-62 & Zero PII FR-63)
+ * 4. CoordinatorReportsPage (`reports` - Unduh Rekap Agregat Bulanan & Zero PII)
  */
 export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
   const displayName = currentUser?.fullName || 'Pak Hadi';
@@ -24,17 +24,24 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
   const [reportMonth, setReportMonth] = useState('November');
   const [reportYear, setReportYear] = useState('2026');
 
-  // Data Statistik Agregat Wilayah RW 04 (FR-60, Zero PII FR-63)
-  const monthlyTrends = [
+ // Data Statistik Agregat Wilayah RW 04 (Zero PII)
+ const [executiveStats, setExecutiveStats] = useState({
+ totalActiveMembers: 142,
+ totalDeposits: 318,
+ totalWeightKg: 1480.5,
+ growthPercent: 13.5,
+ });
+
+ const [monthlyTrends, setMonthlyTrends] = useState([
     { month: 'Jul 2026', weightKg: 180.4, activeMembers: 84, deposits: 165 },
     { month: 'Ags 2026', weightKg: 220.1, activeMembers: 98, deposits: 194 },
     { month: 'Sep 2026', weightKg: 310.8, activeMembers: 115, deposits: 242 },
     { month: 'Okt 2026', weightKg: 360.2, activeMembers: 130, deposits: 281 },
     { month: 'Nov 2026', weightKg: 409.0, activeMembers: 142, deposits: 318 },
-  ];
+ ]);
 
-  // Daftar & Status Bank Sampah Wilayah RW 04 (FR-61)
-  const wasteBanks = [
+ // Daftar & Status Bank Sampah Wilayah RW 04
+ const [wasteBanks, setWasteBanks] = useState([
     {
       id: 'BS-RW04-01',
       name: 'Pos Bank Sampah RW 04 Melati',
@@ -71,15 +78,84 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
       activeMembers: 16,
       totalWeightKg: 144.8,
     },
-  ];
+ ]);
 
   // Komposisi Material Wilayah RW 04 (FITUR.md Bab 4.2.3)
-  const materialComposition = [
-    { category: 'Plastik PET (Bening & Kemasan)', weightKg: 621.8, pct: 42, transactions: 134, color: '#249758' },
-    { category: 'Kardus & Kertas Lipat', weightKg: 473.8, pct: 32, transactions: 102, color: '#3b82f6' },
-    { category: 'Logam & Kaleng Aluminium', weightKg: 236.9, pct: 16, transactions: 51, color: '#8b5cf6' },
-    { category: 'Kaca & Botol Beling', weightKg: 148.0, pct: 10, transactions: 31, color: '#94a3b8' },
-  ];
+ const [materialComposition, setMaterialComposition] = useState([
+ { category: 'Plastik PET (Bening)', weightKg: 621.8, pct: 42, transactions: 134, color: '#249758' },
+ { category: 'Kertas & Kardus', weightKg: 473.8, pct: 32, transactions: 102, color: '#3b82f6' },
+ { category: 'Kaleng Logam / Aluminium', weightKg: 236.9, pct: 16, transactions: 51, color: '#8b5cf6' },
+ { category: 'Kaca / Botol Beling', weightKg: 148.0, pct: 10, transactions: 31, color: '#94a3b8' },
+ ]);
+
+ const syncCoordinatorData = useCallback(async () => {
+ try {
+ const [statsRes, banksRes, analyticsRes] = await Promise.all([
+ fetch('http://localhost:8080/api/v1/coordinator/stats?rw=RW%2004'),
+ fetch('http://localhost:8080/api/v1/coordinator/waste-banks?rw=RW%2004'),
+ fetch('http://localhost:8080/api/v1/coordinator/analytics?rw=RW%2004'),
+ ]);
+
+ if (statsRes.ok) {
+ const statsData = await statsRes.json();
+ setExecutiveStats({
+ totalActiveMembers: statsData.total_active_members ?? 142,
+ totalDeposits: statsData.total_deposits ?? 318,
+ totalWeightKg: statsData.total_weight_kg ?? 1480.5,
+ growthPercent: statsData.growth_percent ?? 13.5,
+ });
+ }
+
+ if (banksRes.ok) {
+ const banksData = await banksRes.json();
+ if (Array.isArray(banksData?.waste_banks) && banksData.waste_banks.length > 0) {
+ setWasteBanks(
+ banksData.waste_banks.map((b) => ({
+ id: b.id,
+ name: b.name,
+ coverage: b.rt_rw_scope || 'RW 04',
+ status: b.status || 'Aktif',
+ schedule: b.schedule || 'Sabtu Pagi (08:00 - 11:30 WIB)',
+ activeMembers: b.active_members || 0,
+ totalWeightKg: Number(b.total_weight_kg || 0),
+ }))
+  );
+ }
+ }
+
+ if (analyticsRes.ok) {
+ const analyticsData = await analyticsRes.json();
+ if (Array.isArray(analyticsData?.monthly_trends) && analyticsData.monthly_trends.length > 0) {
+ setMonthlyTrends(
+ analyticsData.monthly_trends.map((t) => ({
+ month: t.month,
+ weightKg: Number(t.weight_kg || 0),
+ activeMembers: t.active_members || 0,
+ deposits: t.deposits || 0,
+ }))
+  );
+ }
+ if (Array.isArray(analyticsData?.material_composition) && analyticsData.material_composition.length > 0) {
+ const colors = ['#249758', '#3b82f6', '#8b5cf6', '#94a3b8'];
+ setMaterialComposition(
+ analyticsData.material_composition.map((m, idx) => ({
+ category: m.category,
+ weightKg: Number(m.weight_kg || 0),
+ pct: Math.round(Number(m.percentage || 0)),
+ transactions: m.transactions || 0,
+ color: colors[idx % colors.length],
+ }))
+  );
+ }
+ }
+ } catch {
+ // Gunakan state default jika backend offline
+ }
+ }, []);
+
+ useEffect( () => {
+ syncCoordinatorData();
+ }, [syncCoordinatorData]);
 
   // Struktur Sidebar Koordinator 100% Sesuai FITUR.md Bab 4.1
   const navGroups = [
@@ -94,7 +170,35 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
     },
   ];
 
-  const handleDownloadAggregate = (format = 'CSV') => {
+ const handleDownloadAggregate = async (format = 'CSV') => {
+ if (format === 'PDF') {
+ window.print();
+    setBannerMsg(
+ `Dialog cetak / simpan PDF Rekapitulasi Agregat Wilayah RW 04 (${reportMonth} ${reportYear}) dibuka tanpa data pribadi warga.`
+  );
+ return;
+ }
+
+ try {
+ const res = await fetch('http://localhost:8080/api/v1/coordinator/reports/export?rw=RW%2004');
+ if (res.ok) {
+ const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+ a.download = `Rekap_Agregat_Wilayah_RW04_${reportMonth}_${reportYear}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setBannerMsg(
+ `Rekapitulasi agregat wilayah RW 04 (${reportMonth} ${reportYear} - CSV) berhasil diunduh dari server tanpa data pribadi warga.`
+  );
+ return;
+ }
+ } catch {
+ // Fallback ke generator CSV lokal jika backend offline
+ }
+
     const csv =
       'Pos_Bank_Sampah,Cakupan_RT,Status_Operasional,Jadwal_Sesi,Jumlah_Anggota_Aktif_Agregat,Total_Tonase_Kg\n' +
       wasteBanks
@@ -112,15 +216,15 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
     a.click();
     document.body.removeChild(a);
     setBannerMsg(
-      `Rekapitulasi agregat wilayah RW 04 (${reportMonth} ${reportYear} - ${format}) berhasil diunduh tanpa data pribadi warga (FR-62 & FR-63).`
-    );
-  };
+ `Rekapitulasi agregat wilayah RW 04 (${reportMonth} ${reportYear} - ${format}) berhasil diunduh tanpa data pribadi warga.`
+  );
+};
 
   return (
     <FloworaShell
       unitLabel={displayUnit}
       searchPlaceholder="Cari unit bank sampah wilayah atau kategori material agregat..."
-      searchQuery={searchQuery}
+          searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
       userName={displayName}
       userRoleBadge="Koordinator"
@@ -134,7 +238,7 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       onBackToLanding={onBackToLanding}
-    >
+          >
       {bannerMsg && (
         <div
           style={{
@@ -149,7 +253,7 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
-        >
+          >
           <span>{bannerMsg}</span>
           <button
             type="button"
@@ -163,6 +267,7 @@ export const CoordinatorDashboard = ({ onBackToLanding, currentUser }) => {
 
       {activeTab === 'dashboard' && (
         <CoordinatorOverviewPage
+ executiveStats={executiveStats}
           monthlyTrends={monthlyTrends}
           wasteBanks={wasteBanks}
           materialComposition={materialComposition}

@@ -51,7 +51,7 @@ export const AdminOverviewPage = ({
                 color: '#194d2e',
               }}
             >
-              🛡️ Larangan Manipulasi Saldo Langsung Aktif (FR-75)
+              🛡️ Larangan Manipulasi Saldo Langsung Aktif
             </div>
             <button
               type="button"
@@ -78,7 +78,7 @@ export const AdminOverviewPage = ({
                 {wasteBanks.filter((w) => w.active).length} / {wasteBanks.length} Unit
               </div>
               <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-                Kelola Unit Pos (FR-70)
+                Kelola Unit Pos
               </div>
             </div>
           </div>
@@ -126,19 +126,19 @@ export const AdminOverviewPage = ({
               <div className="flw-stat-label">Menunggu Persetujuan</div>
               <div className="flw-stat-val">{corrections.length} Koreksi</div>
               <div className="flw-stat-sub" style={{ color: '#d9487b' }}>
-                Otorisasi Maker-Checker (FR-42)
+                Otorisasi Maker-Checker
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* BARIS TENGAH: MEJA OTORISASI DUA ORANG (FR-42), MONITORING AI (FR-73), & KONFIGURASI SISTEM (FR-72) */}
+      {/* BARIS TENGAH: MEJA OTORISASI DUA ORANG, MONITORING AI, & KONFIGURASI SISTEM */}
       <div className="flw-mid-row">
-        {/* 1. Meja Otorisasi Koreksi Saldo Dua Orang (FR-42, FR-43) */}
+        {/* 1. Meja Otorisasi Koreksi Saldo Dua Orang */}
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">Persetujuan Koreksi Saldo (FR-42)</h2>
+            <h2 className="flw-card-title">Persetujuan Koreksi Saldo</h2>
             <button type="button" className="flw-view-all" onClick={() => setActiveTab('corrections')}>
               Buka Meja →
             </button>
@@ -210,10 +210,10 @@ export const AdminOverviewPage = ({
           )}
         </section>
 
-        {/* 2. Evaluasi Jujur Performa Model AI (FR-73) */}
+        {/* 2. Evaluasi Jujur Performa Model AI */}
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">Monitoring Kualitas AI (FR-73)</h2>
+            <h2 className="flw-card-title">Monitoring Kualitas AI</h2>
             <button type="button" className="flw-view-all" onClick={() => setActiveTab('ai-monitoring')}>
               Confusion Matrix →
             </button>
@@ -282,11 +282,11 @@ export const AdminOverviewPage = ({
         </section>
       </div>
 
-      {/* BARIS BAWAH: LOG AUDIT GLOBAL APPEND-ONLY (FR-74, FR-81) & PARAMETER KONFIGURASI (FR-72) */}
+      {/* BARIS BAWAH: LOG AUDIT GLOBAL APPEND-ONLY & PARAMETER KONFIGURASI */}
       <div className="flw-lower-row">
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">Log Audit Global Terbaru (Append-Only / Immutable - FR-74 & FR-81)</h2>
+            <h2 className="flw-card-title">Log Audit Global Terbaru (Append-Only / Immutable)</h2>
             <button type="button" className="flw-view-all" onClick={() => setActiveTab('audit')}>
               Lihat Semua Log →
             </button>
@@ -335,7 +335,7 @@ export const AdminOverviewPage = ({
 
         <section className="flw-card">
           <div className="flw-card-header">
-            <h2 className="flw-card-title">Parameter Konfigurasi Aktif (FR-72)</h2>
+            <h2 className="flw-card-title">Parameter Konfigurasi Aktif</h2>
             <button type="button" className="flw-view-all" onClick={() => setActiveTab('settings')}>
               Ubah Parameter →
             </button>

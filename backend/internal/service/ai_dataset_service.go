@@ -43,7 +43,7 @@ type DecodedImageStats struct {
 // DecodeAndAnalyzeImageBytes mendekode byte gambar (.jpg/.png) secara nyata di Go:
 // 1. Menghitung SHA-256 kriptografis dari byte berkas
 // 2. Mendekode matriks piksel RGB dan menghitung 64-bit Perceptual dHash (grid 9x8)
-// 3. Menghitung Mean Luminance (0..255) untuk deteksi cahaya redup nyata (FR-22)
+// 3. Menghitung Mean Luminance (0..255) untuk deteksi cahaya redup nyata
 func DecodeAndAnalyzeImageBytes(raw []byte) DecodedImageStats {
 	sum := sha256.Sum256(raw)
 	shaHex := hex.EncodeToString(sum[:])
@@ -88,7 +88,6 @@ func DecodeAndAnalyzeImageBytes(raw []byte) DecodedImageStats {
 				x1 = x0 + 1
 			}
 
-			// Ambil sampel beberapa titik di dalam sel (x0..x1, y0..y1)
 			var cellLum, cellR, cellG, cellB float64
 			cellPts := 0.0
 			stepY := maxInt(1, (y1-y0)/3)
@@ -200,19 +199,19 @@ func TryLoadLocalDatasetSampleBytes(fileName string) []byte {
 	return nil
 }
 
-// MapTrashNetLabelToBankami memetakan kelas dari ke-4 dataset (TrashNet, Garbage-12Class, TACO, Drinking-Waste) ke 4 kategori katalog Bankami
+// MapTrashNetLabelToBankami memetakan kelas dari ke-4 dataset (TrashNet, Garbage-12Class, TACO, Drinking-Waste) ke 4 kategori katalog standar Bankami
 func MapTrashNetLabelToBankami(label string) (string, string) {
 	switch strings.ToLower(strings.TrimSpace(label)) {
 	case "plastic", "plastic_pet", "pet-01", "pet", "hdpem", "clear plastic bottle", "other plastic bottle", "disposable plastic cup":
 		return "PET-01", "Plastik PET (Bening)"
 	case "paper", "cardboard", "cardboard_paper", "pap-02", "corrugated carton", "other carton", "meal carton":
-		return "PAP-02", "Kertas & Kardus Lipat"
+		return "PAP-02", "Kertas & Kardus"
 	case "metal", "metal_can", "met-03", "alucan", "drink can", "food can", "aerosol":
 		return "MET-03", "Kaleng Logam / Aluminium"
 	case "glass", "glass_bottle", "gls-04", "white-glass", "brown-glass", "green-glass", "glass bottle", "broken glass":
 		return "GLS-04", "Kaca / Botol Beling"
 	default:
-		return "RESIDU", "Residu / Perlu Perhatian"
+		return "RESIDU", "Residu / Sampah Campur"
 	}
 }
 
@@ -248,8 +247,8 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			Description:       "Berkas .jpg tumpukan kardus kemasan kering warga. Didekode pikselnya dan lolos pemeriksaan SHA-256 & 64-bit pHash.",
 		},
 		{
-			SampleID:          "PILOT-LOWLIGHT-FR22",
-			Title:             "3. [Uji Piksel Gelap/Redup] Teras Sore Hari (Luminansi < 78 → Confidence < 0.70 - FR-22)",
+			SampleID:          "PILOT-LOWLIGHT",
+			Title:             "3. [Uji Piksel Gelap/Redup] Teras Sore Hari (Luminansi < 78 → Confidence < 0.70)",
 			FileName:          "pilot_rw04_teras_redup_sore.jpg",
 			ImageURL:          "/dataset-samples/pilot_rw04_teras_redup_sore.jpg",
 			SourceDataset:     "Pilot Pos RW 04 Melati (Uji Luminansi Piksel Rendah)",
@@ -258,12 +257,12 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			BankamiCategory:   "Kertas & Kardus",
 			EstimatedWeightKg: 3.1,
 			ExpectedConf:      0.61,
-			ScenarioType:      "LOW_LIGHT_FR22",
-			Description:       "Berkas .jpg dengan rata-rata luminansi piksel nyata ~40.5/255 (< 78). Decoder piksel Go otomatis menurunkan skor kepercayaan ke 61% (< 70%) & memicu status PERLU_PERHATIAN (FR-22).",
+			ScenarioType:      "LOW_LIGHT",
+			Description:       "Berkas .jpg dengan rata-rata luminansi piksel nyata ~40.5/255 (< 78). Decoder piksel Go otomatis menurunkan skor kepercayaan ke 61% (< 70%) & memicu status PERLU_PERHATIAN.",
 		},
 		{
 			SampleID:          "TRASHNET-CARDBOARD-019",
-			Title:             "4. [Dataset 1: Stanford TrashNet] cardboard19.jpg (Blokir Otomatis FR-51)",
+			Title:             "4. [Dataset 1: Stanford TrashNet] cardboard19.jpg (Blokir Otomatis Dataset Publik)",
 			FileName:          "trashnet_cardboard19.jpg",
 			ImageURL:          "/dataset-samples/trashnet_cardboard19.jpg",
 			SourceDataset:     "Dataset 1: Stanford TrashNet (garythung/trashnet — 2.527 citra)",
@@ -272,12 +271,12 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			BankamiCategory:   "Kertas & Kardus",
 			EstimatedWeightKg: 1.2,
 			ExpectedConf:      0.97,
-			ScenarioType:      "TRASHNET_BLOCK_FR51",
-			Description:       "File .jpg asli dari Stanford TrashNet. Saat byte gambarnya dikirim ke Go backend, SHA-256 & 64-bit dHash-nya cocok dengan 2.552 hash di tabel Supabase blacklist_hash_publik → DITOLAK OTOMATIS (FR-51).",
+			ScenarioType:      "TRASHNET_BLOCK",
+			Description:       "File .jpg asli dari Stanford TrashNet. Saat byte gambarnya dikirim ke Go backend, SHA-256 & 64-bit dHash-nya cocok dengan 2.552 hash di tabel Supabase blacklist_hash_publik → DITOLAK OTOMATIS.",
 		},
 		{
 			SampleID:          "TRASHNET-PLASTIC-077",
-			Title:             "5. [Dataset 1: Stanford TrashNet] plastic77.jpg (Blokir Otomatis FR-51)",
+			Title:             "5. [Dataset 1: Stanford TrashNet] plastic77.jpg (Blokir Otomatis Dataset Publik)",
 			FileName:          "trashnet_plastic77.jpg",
 			ImageURL:          "/dataset-samples/trashnet_plastic77.jpg",
 			SourceDataset:     "Dataset 1: Stanford TrashNet (garythung/trashnet — 2.527 citra)",
@@ -286,12 +285,12 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			BankamiCategory:   "Plastik PET (Bening)",
 			EstimatedWeightKg: 0.9,
 			ExpectedConf:      0.96,
-			ScenarioType:      "TRASHNET_BLOCK_FR51",
-			Description:       "File .jpg botol plastik asli dari Stanford TrashNet. Ditolak otomatis melalui pencocokan SHA-256 & pHash di Supabase (FR-51).",
+			ScenarioType:      "TRASHNET_BLOCK",
+			Description:       "File .jpg botol plastik asli dari Stanford TrashNet. Ditolak otomatis melalui pencocokan SHA-256 & pHash di Supabase.",
 		},
 		{
 			SampleID:          "GARBAGE12-PLASTIC-SAMPLE",
-			Title:             "6. [Dataset 2: Garbage Classification 12-Classes] plastic_1049.jpg (Blokir FR-51)",
+			Title:             "6. [Dataset 2: Garbage Classification 12-Classes] plastic_1049.jpg (Blokir Dataset Publik)",
 			FileName:          "g12_plastic_sample.jpg",
 			ImageURL:          "/dataset-samples/g12_plastic_sample.jpg",
 			SourceDataset:     "Dataset 2: Garbage Classification 12-Classes (Kaggle/HF — 15.520 citra)",
@@ -300,12 +299,12 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			BankamiCategory:   "Plastik PET (Bening)",
 			EstimatedWeightKg: 1.4,
 			ExpectedConf:      0.95,
-			ScenarioType:      "TRASHNET_BLOCK_FR51",
-			Description:       "File .jpg asli dari dataset Garbage Classification 12-Classes (HuggingFace/Kaggle). Terdaftar di blacklist_hash_publik Supabase → DITOLAK OTOMATIS (FR-51).",
+			ScenarioType:      "TRASHNET_BLOCK",
+			Description:       "File .jpg asli dari dataset Garbage Classification 12-Classes (HuggingFace/Kaggle). Terdaftar di blacklist_hash_publik Supabase → DITOLAK OTOMATIS.",
 		},
 		{
 			SampleID:          "TACO-STREET-SAMPLE",
-			Title:             "7. [Dataset 3: TACO In-The-Wild] taco_gls-04_0.jpg (Blokir FR-51)",
+			Title:             "7. [Dataset 3: TACO In-The-Wild] taco_gls-04_0.jpg (Blokir Dataset Publik)",
 			FileName:          "taco_street_sample.jpg",
 			ImageURL:          "/dataset-samples/taco_street_sample.jpg",
 			SourceDataset:     "Dataset 3: TACO Trash Annotations in Context (1.500 foto / 4.784 objek)",
@@ -314,12 +313,12 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			BankamiCategory:   "Kaca / Botol Beling",
 			EstimatedWeightKg: 1.8,
 			ExpectedConf:      0.93,
-			ScenarioType:      "TRASHNET_BLOCK_FR51",
-			Description:       "File .jpg asli dari TACO Dataset (tacodataset.org). Terdaftar di blacklist_hash_publik Supabase → DITOLAK OTOMATIS (FR-51).",
+			ScenarioType:      "TRASHNET_BLOCK",
+			Description:       "File .jpg asli dari TACO Dataset (tacodataset.org). Terdaftar di blacklist_hash_publik Supabase → DITOLAK OTOMATIS.",
 		},
 		{
 			SampleID:          "DRINKING-ALUCAN-SAMPLE",
-			Title:             "8. [Dataset 4: Drinking Waste Classification] drinking_alucan_sample.jpg (Blokir FR-51)",
+			Title:             "8. [Dataset 4: Drinking Waste Classification] drinking_alucan_sample.jpg (Blokir Dataset Publik)",
 			FileName:          "drinking_alucan_sample.jpg",
 			ImageURL:          "/dataset-samples/drinking_alucan_sample.jpg",
 			SourceDataset:     "Dataset 4: Drinking Waste Classification (Kaggle — 4.820 citra AluCan/Glass/PET/HDPEM)",
@@ -328,8 +327,8 @@ func GetDefaultTestSamples() []superadmin.AIDatasetTestSample {
 			BankamiCategory:   "Kaleng Logam / Aluminium",
 			EstimatedWeightKg: 1.1,
 			ExpectedConf:      0.95,
-			ScenarioType:      "TRASHNET_BLOCK_FR51",
-			Description:       "File .jpg kaleng aluminium dari Drinking Waste Dataset. Terdaftar di blacklist_hash_publik Supabase → DITOLAK OTOMATIS (FR-51).",
+			ScenarioType:      "TRASHNET_BLOCK",
+			Description:       "File .jpg kaleng aluminium dari Drinking Waste Dataset. Terdaftar di blacklist_hash_publik Supabase → DITOLAK OTOMATIS.",
 		},
 	}
 }
@@ -426,7 +425,7 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 			minHammingDist = 0
 		}
 
-		// Cek 3B: Bila gambar di-compress/resize ulang oleh user, cek Hamming Distance <= 3 pada 64-bit pHash!
+		// Cek 3B: Bila gambar di-compress/resize ulang oleh user, cek Hamming Distance <= 2 pada 64-bit pHash!
 		if !isPublicDatasetBlocked && imgStats.Decoded {
 			rows, qErr := repository.DB.QueryContext(ctx, `SELECT phash, sumber_dataset, label_asli FROM blacklist_hash_publik`)
 			if qErr == nil {
@@ -459,32 +458,41 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 		atomic.AddInt64(&blockedTrashNetAttemptsCounter, 1)
 		code, catName := MapTrashNetLabelToBankami(matchedLabel)
 
-		// Tulis bukti penolakan otomatis FR-51 ke log_audit di Supabase
+		// Tulis bukti penolakan otomatis ke log_audit di Supabase
 		if repository.DB != nil {
 			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 			defer cancel()
+			beforeJSON := toJSONBString(map[string]interface{}{
+				"sha256":    shaHash[:16],
+				"phash":     pHash,
+				"luminance": imgStats.MeanLuminance,
+			})
+			afterJSON := toJSONBString(map[string]interface{}{
+				"status": "DITOLAK_OTOMATIS_DATASET",
+			})
 			_, _ = repository.DB.ExecContext(ctx, `
 				INSERT INTO log_audit (
 					pelaku_id, pelaku_role, bank_sampah_id, aksi,
 					entitas_target, entitas_id, nilai_sebelum, nilai_sesudah, alasan, ip_address
 				) VALUES (
-					$1, $2, $3, 'TOLAK_OTOMATIS_DATASET_TRASHNET_FR51',
+					$1, $2, $3, 'TOLAK_OTOMATIS_DATASET_TRASHNET',
 					'blacklist_hash_publik', $4,
-					$5::jsonb, '{"status": "DITOLAK_OTOMATIS_FR51"}'::jsonb,
-					$6, '127.0.0.1'
+					$5::jsonb, $6::jsonb,
+					$7, '127.0.0.1'
 				)
 			`, DefaultSuperadminUUID,
 				nonEmpty(req.ActorRole, "anggota"),
 				servicepengurus.DefaultPosBankSampahUUID,
 				fileName,
-				fmt.Sprintf(`{"sha256": "%s", "phash": "%s", "luminance": %.1f}`, shaHash[:16], pHash, imgStats.MeanLuminance),
-				fmt.Sprintf("Unggahan ditolak otomatis (FR-51): sidik piksel cocok (Hamming=%d) dengan dataset publik %s.", minHammingDist, matchedDatasetRef),
+				beforeJSON,
+				afterJSON,
+				fmt.Sprintf("Unggahan ditolak otomatis: sidik piksel cocok (Hamming=%d) dengan dataset publik %s.", minHammingDist, matchedDatasetRef),
 			)
 		}
 
 		return &superadmin.AIClassifyResponse{
 			Allowed:             false,
-			Status:              "DITOLAK_OTOMATIS_FR51",
+			Status:              "DITOLAK_OTOMATIS_DATASET",
 			PriorityGroup:       "DITOLAK_TRASHNET",
 			BankamiCode:         code,
 			BankamiCategory:     catName,
@@ -493,7 +501,7 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 			ConfidenceThreshold: threshold,
 			BelowThreshold:      false,
 			EstimatedWeightKg:   0,
-			WeightLabel:         "Ditolak Otomatis (FR-51: Terdaftar di Blacklist 4 Dataset Publik)",
+			WeightLabel:         "Ditolak Otomatis (Terdaftar di Blacklist 4 Dataset Publik)",
 			SHA256Hash:          shaHash,
 			PHash:               pHash,
 			PHashDistance:       minHammingDist,
@@ -506,7 +514,7 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 			MatchedDatasetRef:   matchedDatasetRef,
 			InferenceLatencyMs:  latencyMs,
 			ModelArchitecture:   "MobileNetV2 (4-Dataset Fine-Tuned) + Real Pixel SHA-256/64-bit dHash Guard",
-			Message:             fmt.Sprintf("Ditolak Otomatis (FR-51): Piksel citra '%s' (SHA-256: %s..., dHash: %s, Jarak Hamming: %d) cocok dengan dataset publik [%s] di Supabase. Gunakan foto kamera warga asli.", fileName, shaHash[:12], pHash, minHammingDist, matchedDatasetRef),
+			Message:             fmt.Sprintf("Ditolak Otomatis: Piksel citra '%s' (SHA-256: %s..., dHash: %s, Jarak Hamming: %d) cocok dengan dataset publik [%s] di Supabase. Gunakan foto kamera warga asli.", fileName, shaHash[:12], pHash, minHammingDist, matchedDatasetRef),
 		}, nil
 	}
 
@@ -526,17 +534,15 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 			estWeight = matchedSample.EstimatedWeightKg
 		}
 	} else {
-		// Klasifikasi dari kombinasi fitur warna spektral RGB (Stanford TrashNet) & hint kategori
 		hint := strings.ToLower(req.CategoryHint + " " + fileName)
 		rDiff := imgStats.MeanR - imgStats.MeanB
 		rgDiff := imgStats.MeanR - imgStats.MeanG
 
 		switch {
-		// Prioritaskan profil spektral nyata kardus (tan/brown/kraft warna khas kardus dari TrashNet: R > G > B, rDiff >= 13, rgDiff >= 4)
 		case strings.Contains(hint, "kardus") || strings.Contains(hint, "kertas") || strings.Contains(hint, "pap") ||
 			(imgStats.Decoded && rDiff >= 13 && rgDiff >= 4 && imgStats.MeanR > 85):
 			bankamiCode = "PAP-02"
-			bankamiCat = "Kertas & Kardus Lipat"
+			bankamiCat = "Kertas & Kardus"
 			trashnetClass = "cardboard"
 			conf = 0.94
 			if estWeight <= 0 {
@@ -580,7 +586,6 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 		}
 	}
 
-	// Estimasi berat dari kepadatan material & ukuran piksel bila belum diisi
 	if estWeight <= 0 {
 		switch bankamiCode {
 		case "PAP-02":
@@ -594,9 +599,8 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 		}
 	}
 
-	// 5. Deteksi Pencahayaan Redup Nyata dari Mean Luminance Piksel (0..255) (FR-22)
+	// 5. Deteksi Pencahayaan Redup Nyata dari Mean Luminance Piksel (0..255)
 	if imgStats.Decoded && imgStats.MeanLuminance < 78.0 {
-		// Semakin gelap piksel gambar, semakin rendah confidence score (< 0.70)
 		computedLowConf := 0.48 + (imgStats.MeanLuminance/78.0)*0.18
 		if computedLowConf >= threshold {
 			computedLowConf = threshold - 0.06
@@ -604,7 +608,7 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 		conf = math.Round(computedLowConf*100) / 100
 	}
 
-	// 6. Cek duplikat pHash terhadap riwayat tabel setoran di Supabase (FR-35)
+	// 6. Cek duplikat pHash terhadap riwayat tabel setoran di Supabase
 	isDup := false
 	pHashDist := 22
 	if minHammingDist < 64 && minHammingDist > 2 {
@@ -630,11 +634,11 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 
 	if isDup {
 		priorityGroup = "INDIKASI_DUPLIKAT"
-		msg = fmt.Sprintf("Peringatan Forensik pHash (FR-35): Jarak Hamming pHash = %d (identik dengan setoran sebelumnya di Supabase). Masuk ke Prioritas 2 Meja Pengurus dengan tombol Konfirmasi terkunci.", pHashDist)
+		msg = fmt.Sprintf("Peringatan Forensik pHash: Jarak Hamming pHash = %d (identik dengan setoran sebelumnya di Supabase). Masuk ke Prioritas 2 Meja Pengurus dengan tombol Konfirmasi terkunci.", pHashDist)
 	} else if belowThreshold {
 		status = "PERLU_PERHATIAN"
 		priorityGroup = "PERLU_PERHATIAN"
-		msg = fmt.Sprintf("Deteksi Piksel Redup (FR-22): Rata-rata luminansi piksel %.1f/255 (< 78.0) menghasilkan Confidence %.0f%% (< ambang %.0f%%). Otomatis dialihkan ke Prioritas 1 (Perlu Perhatian) di Meja Pengurus.", imgStats.MeanLuminance, conf*100, threshold*100)
+		msg = fmt.Sprintf("Deteksi Piksel Redup: Rata-rata luminansi piksel %.1f/255 (< 78.0) menghasilkan Confidence %.0f%% (< ambang %.0f%%). Otomatis dialihkan ke Prioritas 1 (Perlu Perhatian) di Meja Pengurus.", imgStats.MeanLuminance, conf*100, threshold*100)
 	}
 
 	return &superadmin.AIClassifyResponse{
@@ -648,7 +652,7 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 		ConfidenceThreshold: threshold,
 		BelowThreshold:      belowThreshold,
 		EstimatedWeightKg:   estWeight,
-		WeightLabel:         fmt.Sprintf("%.1f kg (Estimasi • Menunggu Timbangan Fisik Pengurus - FR-23)", estWeight),
+		WeightLabel:         fmt.Sprintf("%.1f kg (Estimasi • Menunggu Timbangan Fisik Pengurus)", estWeight),
 		SHA256Hash:          shaHash,
 		PHash:               pHash,
 		PHashDistance:       pHashDist,
