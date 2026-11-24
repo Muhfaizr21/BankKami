@@ -9,15 +9,30 @@ import (
 
 	"bankami/backend/internal/model/anggota"
 	modelpengurus "bankami/backend/internal/model/pengurus"
+	"bankami/backend/internal/model/superadmin"
 	"bankami/backend/internal/repository"
 	servicepengurus "bankami/backend/internal/service/pengurus"
 )
 
+// MemberCreateDepositInput merepresentasikan payload unggahan setoran warga yang divalidasi dengan dataset TrashNet
+type MemberCreateDepositInput struct {
+	MemberCode      string  `json:"member_code"`
+	Category        string  `json:"category"`
+	EstimatedWeight float64 `json:"estimated_weight_kg"`
+	FileName        string  `json:"file_name"`
+	ImageBase64     string  `json:"image_base64"`
+	SHA256Hash      string  `json:"sha256_hash"`
+	PHash           string  `json:"phash"`
+	SampleID        string  `json:"sample_id"`
+	IdempotencyKey  string  `json:"idempotency_key"`
+}
+
 // MemberService mendefinisikan kontrak operasi untuk peran Warga (Anggota)
-// Terhubung langsung dengan tabel anggota, setoran, dan mutasi_saldo di Supabase PostgreSQL.
+// Terhubung langsung dengan tabel anggota, setoran, mutasi_saldo, dan blacklist_hash_publik di Supabase PostgreSQL.
 type MemberService interface {
 	GetDashboard(userID string) (*anggota.MemberProfile, []anggota.MemberDepositItem, []anggota.LedgerEntry, error)
 	CreateDeposit(memberCode string, category string, estimatedWeight float64, idempotencyKey string) (*anggota.MemberDepositItem, error)
+	CreateDepositWithDatasetValidation(input MemberCreateDepositInput) (*anggota.MemberDepositItem, *superadmin.AIClassifyResponse, error)
 	GetLedger(memberCode string) ([]anggota.LedgerEntry, error)
 }
 
@@ -184,22 +199,67 @@ func (s *memberServiceImpl) GetDashboard(userID string) (*anggota.MemberProfile,
 }
 
 func (s *memberServiceImpl) CreateDeposit(memberCode string, category string, estimatedWeight float64, idempotencyKey string) (*anggota.MemberDepositItem, error) {
-	if strings.TrimSpace(memberCode) == "" {
+	item, _, err := s.CreateDepositWithDatasetValidation(MemberCreateDepositInput{
+		MemberCode:      memberCode,
+		Category:        category,
+		EstimatedWeight: estimatedWeight,
+		IdempotencyKey:  idempotencyKey,
+	})
+	return item, err
+}
+
+func (s *memberServiceImpl) CreateDepositWithDatasetValidation(input MemberCreateDepositInput) (*anggota.MemberDepositItem, *superadmin.AIClassifyResponse, error) {
+	memberCode := strings.TrimSpace(input.MemberCode)
+	if memberCode == "" {
 		memberCode = "ANG-041"
 	}
-	if strings.TrimSpace(category) == "" {
+	category := strings.TrimSpace(input.Category)
+	if category == "" {
 		category = "Plastik PET (Bening)"
 	}
+	estimatedWeight := input.EstimatedWeight
 	if estimatedWeight <= 0 {
 		estimatedWeight = 1.5
 	}
 
+	// 1. Jalankan pemeriksaan forensik piksel nyata (4 Dataset Publik FR-50, FR-51) & klasifikasi CNN (FR-20..24)
+	aiRes, err := ClassifyAndVerifyImage(superadmin.AIClassifyRequest{
+		SampleID:          input.SampleID,
+		FileName:          input.FileName,
+		ImageBase64:       input.ImageBase64,
+		CategoryHint:      category,
+		EstimatedWeightKg: estimatedWeight,
+		SHA256Hash:        input.SHA256Hash,
+		PHash:             input.PHash,
+		ActorRole:         "anggota",
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	if !aiRes.Allowed || aiRes.IsTrashNetBlocked {
+		return nil, aiRes, fmt.Errorf("%s", aiRes.Message)
+	}
+
+	// Normalisasi nama kategori ke 4 katalog standar
+	if strings.Contains(strings.ToLower(category), "kardus") || strings.Contains(strings.ToLower(category), "kertas") {
+		category = "Kertas & Kardus"
+	} else if aiRes.BankamiCategory != "" {
+		category = aiRes.BankamiCategory
+	}
+
 	newID := fmt.Sprintf("SET-2026-%03d", (time.Now().Unix()%800)+100)
-	if strings.TrimSpace(idempotencyKey) == "" {
+	idempotencyKey := strings.TrimSpace(input.IdempotencyKey)
+	if idempotencyKey == "" {
 		idempotencyKey = fmt.Sprintf("IDEMP-MEM-%s-%d", newID, time.Now().UnixNano())
 	}
 
-	// 1. Simpan ke Supabase PostgreSQL agar langsung terhubung lintas role (Warga -> Pengurus -> Koordinator -> Superadmin)
+	photoName := nonEmpty(input.FileName, "setoran_kamera_warga.jpg")
+	shaShort := aiRes.SHA256Hash
+	if len(shaShort) > 16 {
+		shaShort = shaShort[:8] + "..." + shaShort[len(shaShort)-4:]
+	}
+
+	// 2. Simpan ke Supabase PostgreSQL agar langsung terhubung lintas role (Warga -> Pengurus -> Koordinator -> Superadmin)
 	if repository.DB != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
@@ -214,38 +274,41 @@ func (s *memberServiceImpl) CreateDeposit(memberCode string, category string, es
 				$1,
 				COALESCE((SELECT id FROM anggota WHERE kode_anggota = $2 LIMIT 1), '33333333-3333-4333-8333-333333333301'),
 				$3,
-				COALESCE((SELECT id FROM kategori WHERE nama = $4 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
+				COALESCE((SELECT id FROM kategori WHERE nama = $4 OR kode_ai = $5 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
 				'Sabtu Pagi (08:00 - 11:30 WIB)',
-				'setoran_kamera_warga.jpg', 'e3b0c442114a', '22', $5,
-				COALESCE((SELECT id FROM kategori WHERE nama = $4 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
-				$6, 0.9100, 'MENUNGGU_VERIFIKASI', FALSE, FALSE,
-				FALSE, 'Lolos klasifikasi kamera AI warga. Siap ditimbang fisik di meja pos.', 1
+				$6, $7, $8, $9,
+				COALESCE((SELECT id FROM kategori WHERE nama = $4 OR kode_ai = $5 LIMIT 1), (SELECT id FROM kategori LIMIT 1)),
+				$10, $11, $12, FALSE, FALSE,
+				$13, $14, 1
 			)
 			ON CONFLICT (kode_setoran) DO NOTHING
-		`, newID, memberCode, servicepengurus.DefaultPosBankSampahUUID, category, idempotencyKey, estimatedWeight)
+		`, newID, memberCode, servicepengurus.DefaultPosBankSampahUUID,
+			category, aiRes.BankamiCode, photoName, aiRes.SHA256Hash, aiRes.PHash, idempotencyKey,
+			estimatedWeight, aiRes.Confidence, aiRes.Status, aiRes.IsDuplicateSuspect, aiRes.Message)
 	}
 
-	// 2. Sinkronkan ke PosStore agar antrean Pengurus langsung bertambah secara real-time
+	// 3. Sinkronkan ke PosStore agar antrean Pengurus langsung bertambah secara real-time sesuai prioritas (FR-22, FR-35)
 	store := servicepengurus.GetDefaultStore()
 	store.Mu.Lock()
-	store.Queue = append(store.Queue, modelpengurus.StaffQueueItem{
+	newQueueItem := modelpengurus.StaffQueueItem{
 		ID:                 newID,
 		MemberCode:         memberCode,
 		MemberName:         "Bu Sari (RT 02)",
 		SubmittedAt:        time.Now().Format("15:04 WIB"),
 		Category:           category,
 		EstimatedWeightKg:  estimatedWeight,
-		Confidence:         0.91,
-		Status:             "SIAP_TIMBANG",
-		PriorityGroup:      "SIAP_TIMBANG",
-		IsDuplicateSuspect: false,
-		PHashDistance:      22,
-		SHA256Short:        "e3b0c442...114a",
-		PhotoName:          "setoran_kamera_warga.jpg",
+		Confidence:         aiRes.Confidence,
+		Status:             aiRes.Status,
+		PriorityGroup:      aiRes.PriorityGroup,
+		IsDuplicateSuspect: aiRes.IsDuplicateSuspect,
+		PHashDistance:      aiRes.PHashDistance,
+		SHA256Short:        shaShort,
+		PhotoName:          photoName,
 		Version:            1,
-		Notes:              "Unggahan warga via kamera AI. Siap ditimbang fisik di meja pos.",
+		Notes:              aiRes.Message,
 		IsManual:           false,
-	})
+	}
+	store.Queue = append([]modelpengurus.StaffQueueItem{newQueueItem}, store.Queue...)
 	store.Mu.Unlock()
 
 	return &anggota.MemberDepositItem{
@@ -253,10 +316,11 @@ func (s *memberServiceImpl) CreateDeposit(memberCode string, category string, es
 		SubmittedAt:       "Baru saja",
 		Category:          category,
 		EstimatedWeightKg: estimatedWeight,
-		Confidence:        0.91,
-		Status:            "MENUNGGU_VERIFIKASI",
+		Confidence:        aiRes.Confidence,
+		Status:            aiRes.Status,
 		CanRetry:          false,
-	}, nil
+		PhotoURL:          photoName,
+	}, aiRes, nil
 }
 
 func (s *memberServiceImpl) GetLedger(memberCode string) ([]anggota.LedgerEntry, error) {

@@ -49,20 +49,28 @@ func (h *MemberHandler) CreateDeposit() http.HandlerFunc {
 		}
 
 		idempotencyKey := r.Header.Get("Idempotency-Key")
-		var req struct {
-			Category        string  `json:"category"`
-			EstimatedWeight float64 `json:"estimated_weight_kg"`
-		}
+		var req service.MemberCreateDepositInput
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.IdempotencyKey == "" {
+			req.IdempotencyKey = idempotencyKey
+		}
 
-		item, err := h.memberService.CreateDeposit("ANG-041", req.Category, req.EstimatedWeight, idempotencyKey)
+		item, aiRes, err := h.memberService.CreateDepositWithDatasetValidation(req)
 		if err != nil {
-			http.Error(w, `{"error":"Gagal membuat setoran"}`, http.StatusBadRequest)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"error":         err.Error(),
+				"ai_evaluation": aiRes,
+			})
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(item)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"deposit":       item,
+			"ai_evaluation": aiRes,
+		})
 	}
 }

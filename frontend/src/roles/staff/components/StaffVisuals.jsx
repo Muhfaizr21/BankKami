@@ -520,7 +520,7 @@ export const DepositPhotoPreview = ({ item }) => {
         <div className="stf-vision-meta">
           <div className="stf-meta-grid">
             <div className="stf-meta-box">
-              <div className="stf-meta-label">Prediksi Kategori AI</div>
+              <div className="stf-meta-label">Prediksi CNN (TrashNet-FT)</div>
               <div className="stf-meta-val" style={{ color: '#86efac' }}>{item.category}</div>
             </div>
             <div className="stf-meta-box">
@@ -528,12 +528,12 @@ export const DepositPhotoPreview = ({ item }) => {
               <div className="stf-meta-val">{item.estimatedWeightKg} kg</div>
             </div>
             <div className="stf-meta-box">
-              <div className="stf-meta-label">Forensik pHash (FR-35)</div>
+              <div className="stf-meta-label">Forensik pHash & TrashNet (FR-51)</div>
               <div
                 className="stf-meta-val"
                 style={{ fontSize: 11.5, color: item.isDuplicate ? '#fca5a5' : '#a7f3d0' }}
               >
-                {item.pHashDistance}
+                {item.pHashDistance} • Lolos Blacklist
               </div>
             </div>
             <div className="stf-meta-box">

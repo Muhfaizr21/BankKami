@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"bankami/backend/internal/model/superadmin"
 	"bankami/backend/internal/service"
 )
 
@@ -95,5 +96,84 @@ func (h *AdminHandler) GetSystemConfig() http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(config)
+	}
+}
+
+func (h *AdminHandler) ClassifyImage() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		setCORSAndSecurityHeaders(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		var req superadmin.AIClassifyRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+
+		res, err := h.adminService.ClassifyImage(req)
+		if err != nil {
+			http.Error(w, `{"error":"Gagal menjalankan klasifikasi citra AI"}`, http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(res)
+	}
+}
+
+func (h *AdminHandler) ApproveCorrection() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		setCORSAndSecurityHeaders(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		var req struct {
+			CorrectionID string `json:"correction_id"`
+			ApproverID   string `json:"approver_id"`
+			SubmitterID  string `json:"submitter_id"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+
+		if err := h.adminService.ApproveCorrection(req.CorrectionID, req.ApproverID, req.SubmitterID); err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{"status": "DISETUJUI"})
+	}
+}
+
+func (h *AdminHandler) RejectCorrection() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		setCORSAndSecurityHeaders(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		var req struct {
+			CorrectionID string `json:"correction_id"`
+			ApproverID   string `json:"approver_id"`
+			Reason       string `json:"reason"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+
+		if err := h.adminService.RejectCorrection(req.CorrectionID, req.ApproverID, req.Reason); err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{"status": "DITOLAK"})
 	}
 }

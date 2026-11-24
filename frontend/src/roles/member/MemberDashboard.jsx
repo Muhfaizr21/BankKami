@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import FloworaShell from '../../components/flowora/FloworaShell';
 import MemberOverviewPage from './pages/MemberOverviewPage';
 import MemberNewDepositPage from './pages/MemberNewDepositPage';
@@ -34,14 +34,23 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
   const [checkClean, setCheckClean] = useState(true);
   const [checkBright, setCheckBright] = useState(true);
   const [fileInfo, setFileInfo] = useState({
-    name: 'botol_pet_pilahan_rumah.jpg',
-    sizeMb: '1.84 MB',
-    resolution: '1920 x 1440 px',
+    name: 'pilot_rw04_botol_pet_teras.jpg',
+    sampleId: 'PILOT-PET-01',
+    previewUrl: '/dataset-samples/pilot_rw04_botol_pet_teras.jpg',
+    imageBase64: '',
+    sizeMb: '0.04 MB',
+    resolution: '512 x 384 px (Piksel Terdekode)',
+    meanLuminance: 214.5,
     format: 'JPG (Valid <= 5 MB)',
     aiCategory: 'Plastik PET (Bening)',
+    bankamiCode: 'PET-01',
+    trashnetClass: 'plastic',
     aiConfidence: 0.94,
-    sha256: 'e3b0c44298fc1c149afbf4c8996fb924...702b',
+    sha256: '4a89f10c98fc1c149afbf4c8996fb92427ae41e4649b934ca495991b785288b2',
+    phash: 'a4c9e1208b734510',
     idempotencyKey: 'IDEMP-20261124-041-9921',
+    isTrashNetBlocked: false,
+    aiMessage: "Piksel didekode (512x384 px, Luminansi 214.5/255). Lolos klasifikasi CNN & lolos 2.552 hash blacklist dataset publik.",
   });
 
   // State Halaman 3: Status & Antrean Setoran (FR-12, FR-13, FR-14)
@@ -254,7 +263,71 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
     },
   ];
 
-  const handleFileUpload = (e) => {
+  const syncMemberDashboard = useCallback(async () => {
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/member/dashboard');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data?.deposits) && data.deposits.length > 0) {
+        setDeposits(
+          data.deposits.map((d) => {
+            const st = d.status || 'MENUNGGU_VERIFIKASI';
+            const isConfirmed = st === 'DIKONFIRMASI';
+            const isCorrected = st === 'DIKOREKSI';
+            const isRejected = st === 'DITOLAK' || st === 'DUPLIKAT';
+            const isFailed = st === 'GAGAL_KLASIFIKASI';
+            const isLowConf = st === 'PERLU_PERHATIAN';
+            return {
+              id: d.id,
+              submittedAt: d.submitted_at || 'Hari ini',
+              posUnit: 'Pos Bank Sampah RW 04 Melati',
+              category: d.category || 'Plastik PET (Bening)',
+              estimatedWeightKg: d.estimated_weight_kg || 2.0,
+              confirmedWeightKg: d.confirmed_weight_kg ?? null,
+              confidence: d.confidence ?? 0.9,
+              status: st,
+              step: isConfirmed || isCorrected || isRejected ? 4 : isFailed ? 1 : 3,
+              badgeBg: isConfirmed
+                ? '#dcfce7'
+                : isCorrected
+                  ? '#dbeafe'
+                  : isRejected || isFailed
+                    ? '#fee2e2'
+                    : '#fef3c7',
+              badgeColor: isConfirmed
+                ? '#15803d'
+                : isCorrected
+                  ? '#1d4ed8'
+                  : isRejected || isFailed
+                    ? '#dc2626'
+                    : '#b45309',
+              photoFile: d.photo_url || 'setoran_kamera_warga.jpg',
+              idempotencyKey: `IDEMP-${d.id}`,
+              note: isLowConf
+                ? 'Skor kepercayaan AI < 0.70 (FR-22). Masuk ke Prioritas 1 Meja Timbang Pengurus.'
+                : 'Tersinkronisasi dengan database Supabase PostgreSQL & antrean Meja Pos RW 04.',
+            };
+          })
+        );
+      }
+    } catch {
+      // Gunakan fallback state lokal bila backend offline
+    }
+  }, []);
+
+  useEffect(() => {
+    syncMemberDashboard();
+  }, [syncMemberDashboard]);
+
+  const readBlobAsDataUrl = (blob) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    });
+
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setErrorMsg('');
@@ -268,63 +341,251 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
       setErrorMsg('Ditolak (FR-11): Ukuran foto melebihi batas maksimal 5 MB.');
       return;
     }
-    if (file.name.toLowerCase().includes('trashnet')) {
-      setErrorMsg('Ditolak Otomatis (FR-51): Foto terdeteksi cocok dengan dataset publik (TrashNet). Gunakan foto asli kamera Anda.');
-      return;
-    }
 
-    setFileInfo({
-      name: file.name,
-      sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
-      resolution: '2048 x 1536 px',
-      format: (file.name.split('.').pop() || 'JPG').toUpperCase() + ' (Valid <= 5 MB)',
-      aiCategory: category,
-      aiConfidence: 0.93,
-      sha256: '4a89f10c32b99e11d8201a77c450...91ea',
-      idempotencyKey: `IDEMP-${Date.now()}-041`,
-    });
+    const b64 = await readBlobAsDataUrl(file);
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/ai/classify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file_name: file.name,
+          image_base64: b64,
+          category_hint: category,
+          estimated_weight_kg: parseFloat(weightEstimate) || 2.0,
+          actor_role: 'anggota',
+        }),
+      });
+      if (res.ok) {
+        const aiData = await res.json();
+        if (aiData.bankami_category) {
+          setCategory(aiData.bankami_category);
+        }
+        setFileInfo({
+          name: file.name,
+          sampleId: '',
+          previewUrl: b64,
+          imageBase64: b64,
+          sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+          resolution: aiData.image_width
+            ? `${aiData.image_width} x ${aiData.image_height} px (Piksel Terdekode)`
+            : '512 x 384 px',
+          meanLuminance: aiData.mean_luminance || 145.0,
+          format: (file.name.split('.').pop() || 'JPG').toUpperCase() + ' (Valid <= 5 MB)',
+          aiCategory: aiData.bankami_category || category,
+          bankamiCode: aiData.bankami_code || 'PET-01',
+          trashnetClass: aiData.trashnet_source_class || 'plastic',
+          aiConfidence: aiData.confidence || 0.93,
+          sha256: aiData.sha256_hash || '4a89f10c32b99e11d8201a77c45091ea',
+          phash: aiData.phash || 'a4c9e1208b734510',
+          idempotencyKey: `IDEMP-${Date.now()}-041`,
+          isTrashNetBlocked: Boolean(aiData.is_trashnet_blocked),
+          aiMessage: aiData.message,
+        });
+        if (aiData.is_trashnet_blocked) {
+          setErrorMsg(aiData.message);
+        }
+        return;
+      }
+    } catch {
+      // Fallback
+    }
   };
 
-  const handleApplyPreset = (presetType) => {
+  const handleApplyPreset = async (presetType) => {
     setErrorMsg('');
-    if (presetType === 'TRASHNET') {
-      setErrorMsg(
-        'Simulasi FR-51 Aktif: Foto "trashnet_cardboard_019.jpg" langsung ditolak otomatis karena sidik gambar cocok dengan dataset publik TrashNet.'
-      );
-      return;
+    const presetMap = {
+      PET: {
+        sampleId: 'PILOT-PET-01',
+        fileName: 'pilot_rw04_botol_pet_teras.jpg',
+        imageUrl: '/dataset-samples/pilot_rw04_botol_pet_teras.jpg',
+        cat: 'Plastik PET (Bening)',
+        code: 'PET-01',
+        tnClass: 'plastic',
+        weight: '2.4',
+      },
+      KARDUS: {
+        sampleId: 'PILOT-PAP-02',
+        fileName: 'pilot_rw04_kardus_lipat_kering.jpg',
+        imageUrl: '/dataset-samples/pilot_rw04_kardus_lipat_kering.jpg',
+        cat: 'Kertas & Kardus Lipat',
+        code: 'PAP-02',
+        tnClass: 'cardboard',
+        weight: '3.6',
+      },
+      LOWLIGHT: {
+        sampleId: 'PILOT-LOWLIGHT-FR22',
+        fileName: 'pilot_rw04_teras_redup_sore.jpg',
+        imageUrl: '/dataset-samples/pilot_rw04_teras_redup_sore.jpg',
+        cat: 'Kertas & Kardus Lipat',
+        code: 'PAP-02',
+        tnClass: 'cardboard',
+        weight: '3.1',
+      },
+      TRASHNET: {
+        sampleId: 'TRASHNET-CARDBOARD-019',
+        fileName: 'trashnet_cardboard19.jpg',
+        imageUrl: '/dataset-samples/trashnet_cardboard19.jpg',
+        cat: 'Kertas & Kardus Lipat',
+        code: 'PAP-02',
+        tnClass: 'cardboard',
+        weight: '1.2',
+      },
+      GARBAGE12: {
+        sampleId: 'GARBAGE12-PLASTIC-SAMPLE',
+        fileName: 'g12_plastic_sample.jpg',
+        imageUrl: '/dataset-samples/g12_plastic_sample.jpg',
+        cat: 'Plastik PET (Bening)',
+        code: 'PET-01',
+        tnClass: 'plastic',
+        weight: '1.4',
+      },
+      TACO: {
+        sampleId: 'TACO-STREET-SAMPLE',
+        fileName: 'taco_street_sample.jpg',
+        imageUrl: '/dataset-samples/taco_street_sample.jpg',
+        cat: 'Kaca / Botol Beling',
+        code: 'GLS-04',
+        tnClass: 'glass',
+        weight: '1.8',
+      },
+    };
+
+    const chosen = presetMap[presetType] || presetMap.PET;
+    setCategory(chosen.cat);
+    setWeightEstimate(chosen.weight);
+
+    // Ambil byte berkas .jpg asli dari /dataset-samples/ dan kirim ke Go Backend untuk didekode pikselnya!
+    let b64 = '';
+    let sizeMbStr = '0.05 MB';
+    try {
+      const imgResp = await fetch(chosen.imageUrl);
+      if (imgResp.ok) {
+        const blob = await imgResp.blob();
+        sizeMbStr = `${Math.max(0.01, blob.size / (1024 * 1024)).toFixed(2)} MB`;
+        b64 = await readBlobAsDataUrl(blob);
+      }
+    } catch {
+      // Abaikan jika gagal fetch lokal
     }
-    if (presetType === 'PET') {
-      setCategory('Plastik PET (Bening)');
-      setWeightEstimate('2.4');
-      setFileInfo({
-        name: 'botol_pet_bening_teras.jpg',
-        sizeMb: '1.84 MB',
-        resolution: '1920 x 1440 px',
-        format: 'JPG (Valid <= 5 MB)',
-        aiCategory: 'Plastik PET (Bening)',
-        aiConfidence: 0.94,
-        sha256: 'e3b0c44298fc1c149afbf4c8996fb924...702b',
-        idempotencyKey: `IDEMP-${Date.now()}-041`,
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/ai/classify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sample_id: chosen.sampleId,
+          file_name: chosen.fileName,
+          image_base64: b64,
+          category_hint: chosen.cat,
+          estimated_weight_kg: parseFloat(chosen.weight),
+          actor_role: 'anggota',
+        }),
       });
-    } else if (presetType === 'KARDUS') {
-      setCategory('Kertas & Kardus Lipat');
-      setWeightEstimate('3.6');
-      setFileInfo({
-        name: 'kardus_lipat_kering_ikat.png',
-        sizeMb: '2.35 MB',
-        resolution: '2048 x 1536 px',
-        format: 'PNG (Valid <= 5 MB)',
-        aiCategory: 'Kertas & Kardus Lipat',
-        aiConfidence: 0.91,
-        sha256: '7f83b1657ff1fc53b92dc18148a1d65d...2d91',
-        idempotencyKey: `IDEMP-${Date.now()}-041`,
-      });
+      if (res.ok) {
+        const aiData = await res.json();
+        setFileInfo({
+          name: chosen.fileName,
+          sampleId: chosen.sampleId,
+          previewUrl: chosen.imageUrl,
+          imageBase64: b64,
+          sizeMb: sizeMbStr,
+          resolution: aiData.image_width
+            ? `${aiData.image_width} x ${aiData.image_height} px (Piksel Terdekode)`
+            : '512 x 384 px',
+          meanLuminance: aiData.mean_luminance || 140.0,
+          format: 'JPG (Valid <= 5 MB)',
+          aiCategory: aiData.bankami_category || chosen.cat,
+          bankamiCode: aiData.bankami_code || chosen.code,
+          trashnetClass: aiData.trashnet_source_class || chosen.tnClass,
+          aiConfidence: aiData.confidence ?? 0.92,
+          sha256: aiData.sha256_hash || '',
+          phash: aiData.phash || '',
+          idempotencyKey: `IDEMP-${Date.now()}-041`,
+          isTrashNetBlocked: Boolean(aiData.is_trashnet_blocked),
+          aiMessage: aiData.message,
+        });
+        if (aiData.is_trashnet_blocked) {
+          setErrorMsg(aiData.message);
+        }
+        return;
+      }
+    } catch {
+      // Fallback
     }
   };
 
-  const handleSubmitDeposit = (e) => {
+  const handleSubmitDeposit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+
+    try {
+      const res = await fetch('http://localhost:8080/api/v1/member/deposits', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': fileInfo.idempotencyKey,
+        },
+        body: JSON.stringify({
+          member_code: 'ANG-041',
+          category,
+          estimated_weight_kg: parseFloat(weightEstimate) || 2.0,
+          file_name: fileInfo.name,
+          image_base64: fileInfo.imageBase64 || '',
+          sha256_hash: fileInfo.sha256,
+          phash: fileInfo.phash,
+          sample_id: fileInfo.sampleId,
+          idempotency_key: fileInfo.idempotencyKey,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(
+          data?.error ||
+            'Ditolak Otomatis (FR-51): Foto terdeteksi cocok dengan dataset publik Stanford TrashNet.'
+        );
+        return;
+      }
+
+      const created = data?.deposit;
+      const aiEval = data?.ai_evaluation;
+      const nextId = created?.id || `SET-2026-0${deposits.length + 16}`;
+      const st = created?.status || (fileInfo.aiConfidence < 0.7 ? 'PERLU_PERHATIAN' : 'MENUNGGU_VERIFIKASI');
+      const newDep = {
+        id: nextId,
+        submittedAt: 'Baru saja',
+        posUnit: selectedPos,
+        category: created?.category || category,
+        estimatedWeightKg: created?.estimated_weight_kg || parseFloat(weightEstimate) || 2.0,
+        confirmedWeightKg: null,
+        confidence: created?.confidence ?? fileInfo.aiConfidence,
+        status: st,
+        step: 3,
+        badgeBg: '#fef3c7',
+        badgeColor: '#b45309',
+        photoFile: fileInfo.name,
+        idempotencyKey: fileInfo.idempotencyKey,
+        note:
+          aiEval?.message ||
+          'Tersimpan di Supabase PostgreSQL & langsung masuk ke Antrean Meja Verifikasi Pengurus Pos RW 04.',
+      };
+      setDeposits([newDep, ...deposits]);
+      setSelectedDepositId(nextId);
+      setBannerMsg(
+        `Setoran ${nextId} berhasil lolos filter TrashNet (FR-51), tersimpan ke Supabase, dan masuk ke antrean Meja Verifikasi Pengurus (${st}).`
+      );
+      setActiveTab('deposits');
+      return;
+    } catch {
+      if (fileInfo.isTrashNetBlocked) {
+        setErrorMsg(
+          'Ditolak Otomatis (FR-51): Foto "trashnet_cardboard19.jpg" cocok dengan dataset publik Stanford TrashNet.'
+        );
+        return;
+      }
+    }
+
     const nextId = `SET-2026-0${deposits.length + 16}`;
     const newDep = {
       id: nextId,
@@ -334,7 +595,7 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
       estimatedWeightKg: parseFloat(weightEstimate) || 2.0,
       confirmedWeightKg: null,
       confidence: fileInfo.aiConfidence,
-      status: 'MENUNGGU_VERIFIKASI',
+      status: fileInfo.aiConfidence < 0.7 ? 'PERLU_PERHATIAN' : 'MENUNGGU_VERIFIKASI',
       step: 3,
       badgeBg: '#fef3c7',
       badgeColor: '#b45309',

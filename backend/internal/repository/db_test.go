@@ -36,6 +36,27 @@ func TestSupabaseConnectionAndSchemaMigration(t *testing.T) {
 		t.Fatalf("Gagal migrasi skema ke Supabase: %v", err)
 	}
 
+	// Jalankan juga migrasi 003 dan 004 (2.552+ hash asli dari 4 dataset publik)
+	seedGroups := [][]string{
+		{"migrations/003_seed_trashnet_dataset.sql", "../../migrations/003_seed_trashnet_dataset.sql"},
+		{"migrations/004_seed_real_4datasets_hashes.sql", "../../migrations/004_seed_real_4datasets_hashes.sql"},
+	}
+	for _, group := range seedGroups {
+		for _, sc := range group {
+			if _, err := os.Stat(sc); err == nil {
+				if err := RunMigrationFile(db, filepath.Clean(sc)); err != nil {
+					t.Fatalf("Gagal seed dataset ke Supabase (%s): %v", sc, err)
+				}
+				break
+			}
+		}
+	}
+
+	var hashCount int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM blacklist_hash_publik`).Scan(&hashCount); err == nil {
+		t.Logf("Blacklist Hash Dataset TrashNet di Supabase: %d baris terdaftar.", hashCount)
+	}
+
 	// Verifikasi jumlah tabel utama Bankami di public schema
 	var tableCount int
 	err = db.QueryRow(`

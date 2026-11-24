@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import FloworaShell from '../../components/flowora/FloworaShell';
 import AdminOverviewPage from './pages/AdminOverviewPage';
 import AdminBalanceCorrectionsPage from './pages/AdminBalanceCorrectionsPage';
@@ -148,6 +148,104 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
   const [cfgTimeoutSec, setCfgTimeoutSec] = useState('30');
   const [cfgRetentionDays, setCfgRetentionDays] = useState('90');
   const [cfgNote, setCfgNote] = useState('');
+
+  // 7. Data Monitoring Kualitas AI & Dataset TrashNet dari Go Backend & Supabase (FR-73, FR-51)
+  const [aiMonitoringData, setAiMonitoringData] = useState(null);
+  const [liveTestResult, setLiveTestResult] = useState(null);
+  const [isTestingAi, setIsTestingAi] = useState(false);
+
+  const fetchAdminData = useCallback(async () => {
+    try {
+      const [aiRes, logsRes, cfgRes] = await Promise.all([
+        fetch('http://localhost:8080/api/v1/admin/ai-monitoring'),
+        fetch('http://localhost:8080/api/v1/admin/audit-logs'),
+        fetch('http://localhost:8080/api/v1/admin/settings'),
+      ]);
+
+      if (aiRes.ok) {
+        const aiJson = await aiRes.json();
+        setAiMonitoringData(aiJson);
+      }
+      if (logsRes.ok) {
+        const logsJson = await logsRes.json();
+        if (Array.isArray(logsJson?.logs) && logsJson.logs.length > 0) {
+          setAuditLogs(
+            logsJson.logs.map((l) => ({
+              id: l.id,
+              timestamp: l.timestamp,
+              actor: `${l.actor} (${l.role})`,
+              actionType: l.action_type,
+              beforeVal: l.before_value,
+              afterVal: l.after_value,
+              reason: l.reason,
+            }))
+          );
+        }
+      }
+      if (cfgRes.ok) {
+        const cfgJson = await cfgRes.json();
+        if (cfgJson?.confidence_threshold) setCfgThreshold(Number(cfgJson.confidence_threshold).toFixed(2));
+        if (cfgJson?.max_upload_size_mb) setCfgMaxMb(String(cfgJson.max_upload_size_mb));
+        if (cfgJson?.classification_timeout_sec) setCfgTimeoutSec(String(cfgJson.classification_timeout_sec));
+        if (cfgJson?.photo_retention_days) setCfgRetentionDays(String(cfgJson.photo_retention_days));
+      }
+    } catch {
+      // Gunakan fallback lokal jika backend sedang mati
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAdminData();
+  }, [fetchAdminData]);
+
+  const readBlobAsDataUrl = (blob) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    });
+
+  const handleRunLiveAiTest = async (sample, customBase64 = '') => {
+    if (!sample) return;
+    setIsTestingAi(true);
+    try {
+      let b64 = customBase64;
+      if (!b64 && sample.image_url) {
+        try {
+          const imgResp = await fetch(sample.image_url);
+          if (imgResp.ok) {
+            const blob = await imgResp.blob();
+            b64 = await readBlobAsDataUrl(blob);
+          }
+        } catch {
+          // Abaikan
+        }
+      }
+
+      const res = await fetch('http://localhost:8080/api/v1/ai/classify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sample_id: sample.sample_id || '',
+          file_name: sample.file_name,
+          image_base64: b64,
+          category_hint: sample.bankami_category,
+          estimated_weight_kg: sample.estimated_weight_kg,
+          actor_role: 'superadmin',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setLiveTestResult({ ...data, preview_url: customBase64 || sample.image_url });
+        fetchAdminData();
+      }
+    } catch {
+      // Fallback
+    } finally {
+      setIsTestingAi(false);
+    }
+  };
 
   // Struktur Sidebar Superadmin 100% Sesuai FITUR.md Bab 5.1
   const navGroups = [
@@ -325,6 +423,10 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
       {activeTab === 'ai-monitoring' && (
         <AdminAiMonitoringPage
           setActiveTab={setActiveTab}
+          aiMonitoringData={aiMonitoringData}
+          onRunLiveTest={handleRunLiveAiTest}
+          liveTestResult={liveTestResult}
+          isTestingAi={isTestingAi}
         />
       )}
 

@@ -249,6 +249,22 @@ export const MemberNewDepositPage = ({
                   </button>
                   <button
                     type="button"
+                    onClick={() => handleApplyPreset('LOWLIGHT')}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: 9999,
+                      border: '1px solid #fde68a',
+                      backgroundColor: '#fffbeb',
+                      color: '#b45309',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Uji Cahaya Redup (&lt; 0.70 - FR-22)
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleApplyPreset('TRASHNET')}
                     style={{
                       padding: '3px 9px',
@@ -262,6 +278,38 @@ export const MemberNewDepositPage = ({
                     }}
                   >
                     Uji Tolak TrashNet (FR-51)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPreset('GARBAGE12')}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: 9999,
+                      border: '1px solid #fecaca',
+                      backgroundColor: '#fef2f2',
+                      color: '#dc2626',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Uji Tolak 12-Class (FR-51)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPreset('TACO')}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: 9999,
+                      border: '1px solid #fecaca',
+                      backgroundColor: '#fef2f2',
+                      color: '#dc2626',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Uji Tolak TACO (FR-51)
                   </button>
                 </div>
               </div>
@@ -280,28 +328,44 @@ export const MemberNewDepositPage = ({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 12,
-                      backgroundColor: '#277947',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-                      <circle cx="12" cy="13" r="3" />
-                    </svg>
-                  </div>
+                  {fileInfo.previewUrl ? (
+                    <img
+                      src={fileInfo.previewUrl}
+                      alt={fileInfo.name}
+                      style={{
+                        width: 58,
+                        height: 46,
+                        objectFit: 'cover',
+                        borderRadius: 10,
+                        border: '2px solid #277947',
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 12,
+                        backgroundColor: '#277947',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                        <circle cx="12" cy="13" r="3" />
+                      </svg>
+                    </div>
+                  )}
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 800, color: '#16221a' }}>{fileInfo.name}</div>
                     <div style={{ fontSize: 11, color: '#526b5c', marginTop: 2 }}>
-                      Ukuran: <strong>{fileInfo.sizeMb}</strong> • Format: <strong>{fileInfo.format}</strong> • Resolusi: {fileInfo.resolution}
+                      Ukuran: <strong>{fileInfo.sizeMb}</strong> • Resolusi: <strong>{fileInfo.resolution}</strong> • Luminansi Piksel:{' '}
+                      <strong>{fileInfo.meanLuminance || 145}/255</strong>
                     </div>
                   </div>
                 </div>
@@ -488,19 +552,39 @@ export const MemberNewDepositPage = ({
               </div>
             </div>
 
-            {/* Metadata Proteksi Pengiriman (FR-50, FR-51) */}
+            {/* Metadata Proteksi Pengiriman & Dataset TrashNet (FR-50, FR-51) */}
             <div style={{ display: 'grid', gap: 7, fontSize: 11.5 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
+                <span style={{ color: '#5c6b61' }}>Pemetaan CNN TrashNet:</span>
+                <code style={{ fontWeight: 800, color: '#166534' }}>
+                  {fileInfo.trashnetClass || 'plastic'} → {fileInfo.bankamiCode || 'PET-01'}
+                </code>
+              </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
                 <span style={{ color: '#5c6b61' }}>Idempotency-Key (FR-50):</span>
                 <code style={{ fontWeight: 700, color: '#18241c' }}>{fileInfo.idempotencyKey}</code>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Sidik SHA-256 (FR-51):</span>
-                <code style={{ fontWeight: 700, color: '#18241c' }}>{fileInfo.sha256.slice(0, 18)}...</code>
+                <span style={{ color: '#5c6b61' }}>Sidik SHA-256 & pHash:</span>
+                <code style={{ fontWeight: 700, color: '#18241c' }}>
+                  {fileInfo.sha256.slice(0, 12)}... / {fileInfo.phash || 'a4c9e120'}
+                </code>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
-                <span style={{ color: '#194d2e' }}>Status Dataset TrashNet:</span>
-                <strong style={{ color: '#1f7a4c' }}>Lolos (Foto Asli Warga)</strong>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '7px 10px',
+                  borderRadius: 9,
+                  backgroundColor: fileInfo.isTrashNetBlocked ? '#fee2e2' : '#eef9f2',
+                }}
+              >
+                <span style={{ color: fileInfo.isTrashNetBlocked ? '#991b1b' : '#194d2e' }}>
+                  Blacklist Dataset TrashNet (FR-51):
+                </span>
+                <strong style={{ color: fileInfo.isTrashNetBlocked ? '#dc2626' : '#1f7a4c' }}>
+                  {fileInfo.isTrashNetBlocked ? 'TERBLOKIR (Match TrashNet Supabase)' : 'Lolos (Foto Asli Warga)'}
+                </strong>
               </div>
             </div>
           </section>

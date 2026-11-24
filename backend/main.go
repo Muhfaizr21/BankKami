@@ -23,6 +23,8 @@ func main() {
 	} else {
 		_ = repository.RunMigrationFile(db, "migrations/001_init_bankami_schema.sql")
 		_ = repository.RunMigrationFile(db, "migrations/002_seed_demo_accounts.sql")
+		_ = repository.RunMigrationFile(db, "migrations/003_seed_trashnet_dataset.sql")
+		_ = repository.RunMigrationFile(db, "migrations/004_seed_real_4datasets_hashes.sql")
 		servicepengurus.GetDefaultStore().SyncFromSupabase()
 	}
 
@@ -75,11 +77,15 @@ func main() {
 	// Rute Pengurus Pos RW Hierarkis: controller/pengurus/<fitur>/<isi_fitur>.go (FR-30 s/d FR-35, FR-41, FR-80, FR-82)
 	pengurusCtrl.RegisterRoutes(mux)
 
-	// Rute Superadmin / Pengelola (FR-70 s/d FR-75)
+	// Rute Superadmin / Pengelola & AI Dataset Engine (FR-70 s/d FR-75, FR-50, FR-51)
 	mux.HandleFunc("/api/v1/admin/dashboard", adminHdl.GetDashboard())
 	mux.HandleFunc("/api/v1/admin/audit-logs", adminHdl.GetAuditLogs())
 	mux.HandleFunc("/api/v1/admin/ai-monitoring", adminHdl.GetAIMonitoring())
 	mux.HandleFunc("/api/v1/admin/settings", adminHdl.GetSystemConfig())
+	mux.HandleFunc("/api/v1/admin/corrections/approve", adminHdl.ApproveCorrection())
+	mux.HandleFunc("/api/v1/admin/corrections/reject", adminHdl.RejectCorrection())
+	mux.HandleFunc("/api/v1/ai/dataset", adminHdl.GetAIMonitoring())
+	mux.HandleFunc("/api/v1/ai/classify", adminHdl.ClassifyImage())
 
 	serverAddr := fmt.Sprintf(":%s", cfg.Port)
 	log.Printf("Server Bankami berjalan di http://localhost%s", serverAddr)
