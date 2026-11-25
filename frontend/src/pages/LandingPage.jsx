@@ -44,7 +44,15 @@ const LandingPage = () => {
   const [queue, setQueue] = useState(INITIAL_QUEUE);
   const [ledger, setLedger] = useState(INITIAL_LEDGER);
   const [activeRoleIndex, setActiveRoleIndex] = useState(0);
-  const [activeRoleView, setActiveRoleView] = useState(null);
+  const [activeRoleView, setActiveRoleView] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      if (['anggota', 'pengurus', 'koordinator', 'superadmin'].includes(hash)) {
+        return hash;
+      }
+    }
+    return null;
+  });
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const stored = localStorage.getItem('bankami_session');
@@ -83,8 +91,12 @@ const LandingPage = () => {
     }
     setCurrentUser(null);
     setActiveRoleView(null);
-    window.location.hash = '';
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    setAuthViewOpen(false);
+    if (typeof window !== 'undefined') {
+      window.location.hash = '';
+      window.history.replaceState(null, '', '/');
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
   };
 
   if (activeRoleView === 'anggota') {

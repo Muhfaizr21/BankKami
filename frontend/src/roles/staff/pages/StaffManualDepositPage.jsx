@@ -1,5 +1,20 @@
 import React from 'react';
 import {
+  PenTool,
+  Scale,
+  History,
+  ShieldCheck,
+  User,
+  Users,
+  CheckCircle2,
+  ChevronRight,
+  ArrowRight,
+  FileText,
+  AlertCircle,
+  Clock,
+  Sparkles,
+} from 'lucide-react';
+import {
   WasteIllustrationSvg,
   EnterpriseDropdown,
   MaterialCategoryIcon,
@@ -12,9 +27,23 @@ const MATERIAL_DESCRIPTIONS = {
   'GLS-04': 'Botol kaca sirup/kecap utuh & toples beling bersih',
 };
 
+const PRESET_WEIGHTS = ['1.0', '1.5', '2.5', '3.5', '5.0', '10.0'];
+
+const QUICK_NOTES = [
+  { label: 'Lansia Tanpa HP', text: 'Warga lansia hadir langsung di meja timbang tanpa ponsel.' },
+  { label: 'Karung Kering Bersih', text: 'Material kering terpilah rapi, ditimbang langsung di pos RW 04.' },
+  { label: 'Diwakilkan Cucu', text: 'Setoran lansia diantar oleh cucu warga langsung ke pos.' },
+];
+
 /**
  * StaffManualDepositPage - Halaman 3: Input Setoran Manual (/staff/deposits/manual)
- * Terhubung sinkron dengan Controller: backend/internal/controller/pengurus/setoran_manual/input_manual.go
+ * Standar Desain Executive Ledger & Buku Kas Hijau:
+ * 1. 2-Layer Structured Ledger Header dengan Jaminan Audit FR-34 & FR-82.
+ * 2. 4 Kartu KPI Ringkasan Pelayanan Meja Timbang.
+ * 3. Split 7:5 Dual-Column Workspace:
+ *    - Kiri (7 Kolom): Formulir Pencatatan Fisik Meja Timbang (Warga, 4 Kategori Interaktif, Stepper Timbangan, & Catatan).
+ *    - Kanan (5 Kolom): Pratinjau Struk Timbangan Pos (Live POS Slip), Quick Picker Warga Lansia, & Ketentuan Kepatuhan Audit.
+ * Bebas CSS Terpisah (100% Tailwind CSS & Lucide React).
  */
 export const StaffManualDepositPage = ({
   manualMember,
@@ -25,10 +54,13 @@ export const StaffManualDepositPage = ({
   setManualKg,
   manualNote,
   setManualNote,
-  membersList,
-  materialCatalog,
+  membersList = [],
+  materialCatalog = [],
   handleManualSubmit,
+  setActiveTab,
 }) => {
+  const currentKgNum = parseFloat(manualKg) || 1.0;
+
   const memberOptions = membersList.map((m) => {
     const initials = m.name
       .split(' ')
@@ -37,78 +69,243 @@ export const StaffManualDepositPage = ({
       .join('')
       .slice(0, 2)
       .toUpperCase();
-    const isManualCitizen = m.status.includes('Manual');
+    const isManualCitizen = m.status?.includes('Manual');
     return {
       value: `${m.code} (${m.name} - ${m.rt})`,
       label: `${m.code} — ${m.name}`,
       sublabel: `${m.rt} • ${m.channel || m.status}`,
       badge: `Saldo: ${m.balanceKg} kg`,
-      badgeBg: isManualCitizen ? '#f3e8ff' : '#e6f6ec',
-      badgeColor: isManualCitizen ? '#6b21a8' : '#15803d',
+      badgeBg: isManualCitizen ? '#faf6eb' : '#eff8eb',
+      badgeColor: isManualCitizen ? '#8a6116' : '#22531c',
       avatarText: initials,
-      avatarBg: isManualCitizen ? '#6d4ce6' : '#1f7a46',
+      avatarBg: isManualCitizen ? '#8a6116' : '#26541a',
     };
   });
 
+  const selectedMemberData = membersList.find((m) =>
+    manualMember?.includes(m.code) || manualMember?.includes(m.name)
+  ) || membersList[0];
+
+  const elderlyMembers = membersList.filter((m) => m.status?.includes('Manual'));
+
   return (
-    <div className="stf-page">
-      <section className="flw-hero-card">
-        <div className="flw-hero-banner" style={{ minHeight: 88, padding: '14px 20px' }}>
-          <div>
-            <div className="flw-hero-hello">Pelayanan Meja Timbang Tanpa Ponsel</div>
-            <div className="flw-hero-name" style={{ fontSize: 20 }}>
-              <span>Input Setoran Manual (Warga Lansia / Tanpa Kamera HP)</span>
+    <div className="space-y-6">
+      {/* 1. HEADER INPUT SETORAN MANUAL (2-LAYER STRUCTURED LEDGER HEADER) */}
+      <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+        {/* Layer Atas: Ikon + Judul + Aksi Sejajar */}
+        <div className="p-5 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#26541a] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <PenTool size={20} />
             </div>
-            <div className="flw-hero-quote" style={{ fontStyle: 'normal' }}>
-              Setoran manual tetap masuk ke antrean verifikasi pos dan otomatis diberi penanda audit "tanpa verifikasi kedua".
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#2c2e2a] leading-tight">
+                  Input Setoran Manual Meja Timbang
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+                  Warga Lansia & Non-Ponsel
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#5d6058] leading-snug">
+                Pencatatan langsung sampah terpilah di pos penimbangan untuk warga tanpa ponsel sesuai ketentuan FR-34 & FR-82.
+              </p>
             </div>
           </div>
-          <span
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.92)',
-              padding: '6px 13px',
-              borderRadius: 9999,
-              fontSize: 11,
-              fontWeight: 700,
-              color: '#194d2e',
-              border: '1px solid #cce8d6',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            ✓ Penanda Audit Otomatis
-          </span>
+
+          {/* Action Toolbar Sejajar Horizontal */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab && setActiveTab('queue')}
+              className="inline-flex items-center gap-2 bg-[#faf8f2] hover:bg-[#f0ebd9] text-[#2c2e2a] border border-[#d8d2c3] text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+            >
+              <Scale size={15} className="text-[#26541a]" />
+              <span>Buka Antrean Verifikasi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab && setActiveTab('history')}
+              className="inline-flex items-center gap-2 bg-white hover:bg-[#faf8f2] text-[#2c2e2a] border border-[#d8d2c3] text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+            >
+              <History size={15} className="text-[#686b63]" />
+              <span>Riwayat Setoran Pos</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Layer Bawah: Grounded Metadata & Info Audit Flag */}
+        <div className="px-5 sm:px-6 py-2.5 bg-[#faf8f2] border-t border-[#ede7d8] flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-xs text-[#555850]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[#80827f] font-medium">Petugas Pencatat:</span>
+              <strong className="text-[#2c2e2a] font-bold">Pak Dedi (Pengurus RW 04)</strong>
+            </span>
+            <span className="text-[#d4cebe] hidden sm:inline">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[#80827f] font-medium">Penanda Audit:</span>
+              <span className="inline-flex items-center px-2 py-0.2 rounded text-[10.5px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+                "tanpa verifikasi kedua" (FR-82)
+              </span>
+            </span>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 font-semibold text-[#185e33]">
+            <ShieldCheck size={14} className="text-[#16a34a] shrink-0" />
+            <span>Tercatat Resmi ke Ledger Mutasi Saldo & Log Audit ACID</span>
+          </div>
         </div>
       </section>
 
-      <div className="flw-subpage-grid">
-        {/* KIRI: FORMULIR SETORAN MANUAL */}
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <div>
-              <h2 className="flw-card-title">1. Formulir Pencatatan Fisik Meja Timbang</h2>
-              <div style={{ fontSize: 11, color: '#68776d', marginTop: 2 }}>
-                Pilih warga penyetor, kategori material terpilah, dan berat hasil timbangan duduk fisik
+      {/* 2. 4 KARTU RINGKASAN PELAYANAN MEJA TIMBANG (EXECUTIVE LEDGER KPI CARDS) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Card 1: Warga Lansia Terdaftar */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden p-5 space-y-3 shadow-sm flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#faf6eb] border border-[#e9d8a6] text-[#8a6116] flex items-center justify-center shrink-0">
+                  <User size={17} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Warga Non-Ponsel</div>
+                  <div className="text-[11px] text-[#7a7d75]">Lansia terdaftar di pos</div>
+                </div>
               </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                Prioritas
+              </span>
+            </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+                {elderlyMembers.length}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Warga Lansia</span>
             </div>
           </div>
+          <div className="pt-2 border-t border-[#ede7d8] text-[11px] text-[#555850] flex items-center justify-between">
+            <span>Mbah Joyo & Pak Hendra</span>
+            <span className="font-bold text-[#26541a]">Pelayanan Meja</span>
+          </div>
+        </div>
 
-          <form onSubmit={handleManualSubmit} style={{ display: 'grid', gap: 15 }}>
-            <div>
-              <label className="stf-field-label">
-                <span>Pilih Anggota Warga Terdaftar di Pos RW 04</span>
-                <span
-                  style={{
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    color: '#15803d',
-                    backgroundColor: '#eef9f2',
-                    padding: '2px 8px',
-                    borderRadius: 9999,
-                  }}
-                >
-                  {membersList.length} Warga Aktif
+        {/* Card 2: Akurasi Timbangan Fisik */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden p-5 space-y-3 shadow-sm flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] flex items-center justify-center shrink-0">
+                  <Scale size={17} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Akurasi Timbangan</div>
+                  <div className="text-[11px] text-[#7a7d75]">Timbangan duduk tera pos</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                Tera Pos
+              </span>
+            </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#26541a] tabular-nums leading-none">
+                ±0.1
+              </span>
+              <span className="text-xs font-bold text-[#185e33]">kg Presisi</span>
+            </div>
+          </div>
+          <div className="pt-2 border-t border-[#ede7d8] text-[11px] text-[#555850] flex items-center justify-between">
+            <span>Kalibrasi Sesi Pagi</span>
+            <span className="font-bold text-[#26541a]">Lolos Uji</span>
+          </div>
+        </div>
+
+        {/* Card 3: Penanda Jejak Audit */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden p-5 space-y-3 shadow-sm flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#faf6eb] border border-[#e9d8a6] text-[#8a6116] flex items-center justify-center shrink-0">
+                  <AlertCircle size={17} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Audit Pengurus Tunggal</div>
+                  <div className="text-[11px] text-[#7a7d75]">Pencegahan fraud FR-82</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+                FR-82
+              </span>
+            </div>
+            <div className="pt-0.5">
+              <div className="text-base font-extrabold text-[#8a6116] leading-tight">
+                "tanpa verifikasi kedua"
+              </div>
+              <div className="text-xs text-[#686b63] mt-0.5">Penanda otomatis sistem</div>
+            </div>
+          </div>
+          <div className="pt-2 border-t border-[#ede7d8] text-[11px] text-[#555850] flex items-center justify-between">
+            <span>Tercatat permanen</span>
+            <span className="font-bold text-[#8a6116]">100% Diaudit</span>
+          </div>
+        </div>
+
+        {/* Card 4: Inklusi Pelayanan Warga */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden p-5 space-y-3 shadow-sm flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] flex items-center justify-center shrink-0">
+                  <Users size={17} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Inklusi Pelayanan Pos</div>
+                  <div className="text-[11px] text-[#7a7d75]">Kanal setoran warga</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                100% Terlayani
+              </span>
+            </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+                33%
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Kanal Manual</span>
+            </div>
+          </div>
+          <div className="pt-2 border-t border-[#ede7d8] text-[11px] text-[#555850] flex items-center justify-between">
+            <span>67% Aplikasi HP • 33% Manual</span>
+            <span className="font-bold text-[#26541a]">Buku Kas Hijau</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. DUAL-COLUMN WORKSPACE (7:5 SPLIT): FORMULIR MEJA POS & PRATINJAU STRUK AUDIT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* KOLOM KIRI (7 KOLOM): FORMULIR PENCATATAN FISIK MEJA TIMBANG */}
+        <section className="lg:col-span-7 bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+          {/* Card Header */}
+          <div className="p-5 sm:px-6 sm:py-4 bg-[#faf8f2] border-b border-[#ede7d8]">
+            <h3 className="text-base font-extrabold text-[#2c2e2a]">
+              Formulir Pencatatan Fisik Meja Timbang
+            </h3>
+            <p className="text-xs text-[#686b63] mt-0.5">
+              Lengkapi identitas warga, jenis material terpilah, dan angka berat timbangan duduk fisik
+            </p>
+          </div>
+
+          {/* Form Body */}
+          <form onSubmit={handleManualSubmit} className="p-5 sm:p-6 space-y-5">
+            {/* 1. Pilih Warga Penyetor */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-[#2c2e2a]">
+                  1. Pilih Anggota Warga Terdaftar di Pos RW 04
+                </label>
+                <span className="text-[10.5px] font-bold text-[#22531c] bg-[#eff8eb] px-2 py-0.5 rounded-md border border-[#c8e6bf]">
+                  {membersList.length} Warga Terdaftar
                 </span>
-              </label>
+              </div>
               <EnterpriseDropdown
                 value={manualMember}
                 onChange={setManualMember}
@@ -117,14 +314,43 @@ export const StaffManualDepositPage = ({
                 searchPlaceholder="Cari nama warga, kode ANG, atau nomor RT..."
                 headerLabel="Buku Induk Anggota Pos RW 04 Melati"
               />
+
+              {/* Quick elderly selector chips */}
+              <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                <span className="text-[10.5px] font-semibold text-[#7a7d75]">Pilih Cepat:</span>
+                {elderlyMembers.map((m) => {
+                  const fullVal = `${m.code} (${m.name} - ${m.rt})`;
+                  const isPicked = manualMember === fullVal;
+                  return (
+                    <button
+                      key={m.code}
+                      type="button"
+                      onClick={() => setManualMember(fullVal)}
+                      className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold border transition-all cursor-pointer ${
+                        isPicked
+                          ? 'bg-[#eff8eb] border-[#26541a] text-[#22531c]'
+                          : 'bg-[#faf8f2] border-[#ded8c8] text-[#555850] hover:bg-white'
+                      }`}
+                    >
+                      {m.name} ({m.rt})
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div>
-              <label className="stf-field-label">
-                <span>Pilih Kategori Material Sampah Terpilah</span>
-                <span style={{ fontSize: 10.5, color: '#64756a', fontWeight: 600 }}>4 Kategori Standar Pos</span>
-              </label>
-              <div className="flw-cat-picker-grid">
+            {/* 2. Pilih Kategori Material Sampah Terpilah (Interactive 2x2 Grid) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-[#2c2e2a]">
+                  2. Pilih Kategori Material Sampah Terpilah
+                </label>
+                <span className="text-[10.5px] font-semibold text-[#686b63]">
+                  4 Kategori Standar Pos
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {materialCatalog.map((mc) => {
                   const isPicked = manualCat === mc.name;
                   return (
@@ -132,56 +358,46 @@ export const StaffManualDepositPage = ({
                       key={mc.code}
                       type="button"
                       onClick={() => setManualCat(mc.name)}
-                      className={`stf-cat-card ${isPicked ? 'is-picked' : ''}`}
-                      style={{
-                        borderColor: isPicked ? mc.color : '#dfeae3',
-                        backgroundColor: isPicked ? mc.bg : '#ffffff',
-                      }}
+                      className={`text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
+                        isPicked
+                          ? 'bg-[#eff8eb] border-[#26541a] ring-1 ring-[#26541a] shadow-2xs'
+                          : 'bg-white hover:bg-[#faf8f2] border-[#ded8c8] hover:border-[#26541a]'
+                      }`}
                     >
                       <div
-                        className="stf-cat-icon-box"
+                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border"
                         style={{
-                          backgroundColor: isPicked ? '#ffffff' : mc.bg,
-                          border: `1px solid ${mc.color}33`,
+                          backgroundColor: isPicked ? '#ffffff' : mc.bg || '#eff8eb',
+                          borderColor: isPicked ? '#26541a' : '#ded8c8',
                         }}
                       >
-                        <MaterialCategoryIcon code={mc.code} color={mc.color} />
+                        <MaterialCategoryIcon code={mc.code} color={isPicked ? '#26541a' : mc.color || '#26541a'} />
                       </div>
-                      <div className="stf-cat-body">
-                        <div className="stf-cat-top">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
                           <span
+                            className="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-extrabold uppercase"
                             style={{
-                              fontSize: 9.5,
-                              fontWeight: 800,
-                              padding: '2px 7px',
-                              borderRadius: 6,
-                              backgroundColor: mc.color,
-                              color: '#ffffff',
-                              letterSpacing: '0.02em',
+                              backgroundColor: isPicked ? '#26541a' : '#faf8f2',
+                              color: isPicked ? '#ffffff' : '#2c2e2a',
                             }}
                           >
                             {mc.code}
                           </span>
                           <span
-                            style={{
-                              width: 18,
-                              height: 18,
-                              borderRadius: '50%',
-                              border: isPicked ? `2px solid ${mc.color}` : '1.5px solid #cbd8d0',
-                              backgroundColor: isPicked ? mc.color : '#ffffff',
-                              color: '#ffffff',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 10,
-                              fontWeight: 800,
-                            }}
+                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+                              isPicked
+                                ? 'bg-[#26541a] text-white'
+                                : 'border border-[#d0cbbe] text-transparent'
+                            }`}
                           >
-                            {isPicked ? '✓' : ''}
+                            ✓
                           </span>
                         </div>
-                        <div className="stf-cat-title">{mc.name}</div>
-                        <div className="stf-cat-desc">
+                        <div className="text-xs font-extrabold text-[#2c2e2a] mt-1 truncate">
+                          {mc.name}
+                        </div>
+                        <div className="text-[11px] text-[#686b63] line-clamp-1 mt-0.5">
                           {MATERIAL_DESCRIPTIONS[mc.code] || 'Material terpilah siap timbang'}
                         </div>
                       </div>
@@ -191,55 +407,83 @@ export const StaffManualDepositPage = ({
               </div>
             </div>
 
-            <div className="flw-form-row-2">
-              <div>
-                <label className="stf-field-label">
-                  <span>Berat Timbangan Duduk Fisik</span>
-                  <span style={{ fontSize: 10.5, color: '#1f7a46', fontWeight: 700 }}>Akurasi 0.1 kg</span>
+            {/* 3. Terminal Berat Timbangan Duduk Fisik */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-[#2c2e2a]">
+                  3. Berat Timbangan Duduk Fisik
                 </label>
-                <div className="stf-scale-box">
+                <span className="text-[10.5px] font-extrabold text-[#22531c]">
+                  Presisi 0.1 kg
+                </span>
+              </div>
+
+              {/* Digital Scale Stepper Terminal */}
+              <div className="p-4 rounded-xl bg-[#faf8f2] border border-[#ded8c8] space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#686b63]">
+                    Angka Jarum / Display Timbangan
+                  </span>
+                  <span className="text-[11px] font-bold text-[#26541a]">
+                    Setoran Bersih
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    className="stf-scale-btn"
-                    title="Kurangi 0.5 kg"
                     onClick={() =>
-                      setManualKg((w) => Math.max(0.5, parseFloat((parseFloat(w || 1) - 0.5).toFixed(1))).toString())
+                      setManualKg((w) =>
+                        Math.max(0.1, parseFloat((parseFloat(w || 1) - 0.5).toFixed(1))).toString()
+                      )
                     }
+                    title="Kurangi 0.5 kg"
+                    className="w-12 h-12 rounded-xl border border-[#ded8c8] bg-white hover:bg-[#eff8eb] hover:border-[#26541a] text-[#2c2e2a] text-xl font-black flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs"
                   >
                     −
                   </button>
-                  <div className="stf-scale-readout-wrap">
+                  <div className="relative flex-1">
                     <input
                       type="number"
                       step="0.1"
                       min="0.1"
-                      className="stf-scale-readout"
                       value={manualKg}
                       onChange={(e) => setManualKg(e.target.value)}
-                      aria-label="Berat Timbangan Fisik dalam Kilogram"
+                      className="w-full h-12 pr-12 pl-4 rounded-xl border-2 border-[#26541a] bg-white text-[#26541a] text-2xl font-black text-center tabular-nums outline-none shadow-2xs"
                     />
-                    <span className="stf-scale-unit">kg</span>
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-[#26541a] bg-[#eff8eb] px-2 py-0.5 rounded uppercase pointer-events-none">
+                      KG
+                    </span>
                   </div>
                   <button
                     type="button"
-                    className="stf-scale-btn"
-                    title="Tambah 0.5 kg"
                     onClick={() =>
-                      setManualKg((w) => parseFloat((parseFloat(w || 1) + 0.5).toFixed(1)).toString())
+                      setManualKg((w) =>
+                        parseFloat((parseFloat(w || 1) + 0.5).toFixed(1)).toString()
+                      )
                     }
+                    title="Tambah 0.5 kg"
+                    className="w-12 h-12 rounded-xl border border-[#ded8c8] bg-white hover:bg-[#eff8eb] hover:border-[#26541a] text-[#2c2e2a] text-xl font-black flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs"
                   >
                     +
                   </button>
                 </div>
-                <div className="stf-preset-row">
-                  {['1.5', '2.5', '3.5', '5.0'].map((presetKg) => {
-                    const isCurrent = parseFloat(manualKg) === parseFloat(presetKg);
+
+                {/* Quick Preset Pills */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                  <span className="text-[10.5px] font-semibold text-[#7a7d75]">Preset Cepat:</span>
+                  {PRESET_WEIGHTS.map((presetKg) => {
+                    const isPicked = parseFloat(manualKg) === parseFloat(presetKg);
                     return (
                       <button
                         key={presetKg}
                         type="button"
-                        className={`stf-preset-pill ${isCurrent ? 'is-active' : ''}`}
                         onClick={() => setManualKg(presetKg)}
+                        className={`px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                          isPicked
+                            ? 'bg-[#26541a] text-white border-[#26541a]'
+                            : 'bg-white border-[#ded8c8] text-[#2c2e2a] hover:bg-[#eff8eb]'
+                        }`}
                       >
                         {presetKg} kg
                       </button>
@@ -247,174 +491,193 @@ export const StaffManualDepositPage = ({
                   })}
                 </div>
               </div>
+            </div>
 
-              <div>
-                <label className="stf-field-label">
-                  <span>Catatan Pelayanan Meja Pos</span>
-                  <span style={{ fontSize: 10.5, color: '#64756a', fontWeight: 600 }}>Jejak Audit</span>
+            {/* 4. Catatan Pelayanan Meja Pos (Jejak Audit) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-[#2c2e2a]">
+                  4. Catatan Pelayanan Meja Pos
                 </label>
-                <textarea
-                  rows={3}
-                  className="stf-textarea"
-                  value={manualNote}
-                  onChange={(e) => setManualNote(e.target.value)}
-                  placeholder="Catatan kondisi fisik material di meja timbang..."
-                />
-                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
-                  {[
-                    { label: 'Lansia Tanpa HP', text: 'Warga lansia hadir langsung di meja timbang tanpa ponsel.' },
-                    { label: 'Karung Kering Bersih', text: 'Material kering terpilah rapi, ditimbang langsung di pos RW 04.' },
-                  ].map((chip) => (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      className={`stf-ghost-btn ${manualNote === chip.text ? 'is-active' : ''}`}
-                      style={{ fontSize: 10.5, padding: '3px 8px' }}
-                      onClick={() => setManualNote(chip.text)}
-                    >
-                      + {chip.label}
-                    </button>
-                  ))}
-                </div>
+                <span className="text-[10.5px] font-semibold text-[#686b63]">
+                  Jejak Audit FR-82
+                </span>
+              </div>
+              <textarea
+                rows={2}
+                value={manualNote}
+                onChange={(e) => setManualNote(e.target.value)}
+                placeholder="Catatan kondisi fisik sampah di meja timbang..."
+                className="w-full p-3 rounded-xl border border-[#ded8c8] bg-[#faf8f2] focus:bg-white focus:border-[#26541a] text-xs font-semibold text-[#2c2e2a] outline-none transition-colors"
+              />
+              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                {QUICK_NOTES.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => setManualNote(chip.text)}
+                    className="px-2.5 py-1 rounded-lg border border-[#ded8c8] bg-[#faf8f2] hover:bg-[#eff8eb] text-[11px] font-semibold text-[#2c2e2a] transition-colors cursor-pointer"
+                  >
+                    + {chip.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="flw-promo-btn"
-              style={{ justifyContent: 'center', padding: '12px 18px', fontSize: 13 }}
-            >
-              Simpan & Masukkan Setoran Manual ke Antrean Verifikasi →
-            </button>
+            {/* Submit Button */}
+            <div className="pt-2 border-t border-[#ede7d8]">
+              <button
+                type="submit"
+                className="w-full py-3.5 px-5 rounded-xl bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+              >
+                <CheckCircle2 size={16} />
+                <span>Simpan & Daftarkan Setoran Manual (+{currentKgNum.toFixed(1)} kg) →</span>
+              </button>
+              <div className="text-[11px] text-[#7a7d75] text-center mt-2">
+                Setoran akan langsung masuk ke Antrean Verifikasi dengan penanda audit <span className="font-mono font-bold">"tanpa verifikasi kedua"</span>.
+              </div>
+            </div>
           </form>
         </section>
 
-        {/* KANAN: PRATINJAU STRUK TIMBANGAN & DAFTAR CEPAT WARGA LANSIA */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <section className="flw-card">
-            <div className="flw-card-header">
-              <h2 className="flw-card-title">2. Pratinjau Tiket Timbangan & Jejak Audit</h2>
+        {/* KOLOM KANAN (5 KOLOM): PRATINJAU STRUK TIMBANGAN & AKSES CEPAT WARGA LANSIA */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* A. PRATINJAU STRUK TIMBANGAN POS (PHYSICAL POS SLIP) */}
+          <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+            <div className="p-4 sm:px-5 sm:py-3.5 bg-[#faf8f2] border-b border-[#ded8c8] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText size={16} className="text-[#26541a]" />
+                <h3 className="text-xs font-bold text-[#26541a] uppercase tracking-wider">
+                  Pratinjau Struk Timbangan Pos
+                </h3>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+                Flag Audit
+              </span>
             </div>
 
-            <div className="stf-vision-studio" style={{ marginBottom: 12 }}>
-              <div className="stf-vision-topbar">
-                <span style={{ fontSize: 11, color: '#9ee6b8', fontWeight: 700 }}>● Struk Timbangan Fisik Pos RW 04</span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 9999,
-                    backgroundColor: 'rgba(245, 158, 11, 0.25)',
-                    color: '#fde68a',
-                  }}
-                >
-                  Flag Audit
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <div className="stf-photo-frame" style={{ width: 116, height: 94, flexShrink: 0 }}>
+            <div className="p-5 space-y-4">
+              {/* Slip Visual Box */}
+              <div className="bg-[#faf8f2] border border-[#ded8c8] rounded-xl p-4 flex items-center gap-4">
+                <div className="w-24 h-20 bg-white border border-[#ded8c8] rounded-lg p-1.5 flex items-center justify-center shrink-0">
                   <WasteIllustrationSvg category={manualCat} isManual={true} />
                 </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 800, marginBottom: 4, lineHeight: 1.25 }}>{manualMember}</div>
-                  <div style={{ fontSize: 12, color: '#c4dfd0', marginBottom: 5 }}>
-                    Material: <strong style={{ color: '#ffffff' }}>{manualCat}</strong>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-extrabold text-[#2c2e2a] truncate">
+                    {manualMember}
                   </div>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: '#86efac' }}>
-                    Berat Fisik: {manualKg} kg
+                  <div className="text-[11.5px] text-[#555850] mt-0.5">
+                    Material: <strong className="text-[#26541a]">{manualCat}</strong>
+                  </div>
+                  <div className="text-xl font-black text-[#26541a] tabular-nums mt-1">
+                    {currentKgNum.toFixed(1)} kg
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div style={{ display: 'grid', gap: 7, fontSize: 11.5 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Petugas Pencatat:</span>
-                <strong>Pak Dedi (Pengurus RW 04)</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}>
-                <span style={{ color: '#92400e' }}>Penanda Audit Otomatis:</span>
-                <strong style={{ color: '#92400e' }}>"tanpa verifikasi kedua"</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 11px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
-                <span style={{ color: '#194d2e' }}>Alur Tujuan:</span>
-                <strong style={{ color: '#1f7a4c' }}>Masuk Antrean Verifikasi Pos</strong>
+              {/* Detail Audit Metadata Rows */}
+              <div className="rounded-xl border border-[#ded8c8] overflow-hidden divide-y divide-[#ede7d8] text-xs">
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-white">
+                  <span className="text-[#686b63]">Petugas Pencatat:</span>
+                  <strong className="text-[#2c2e2a]">Pak Dedi (Pengurus RW 04)</strong>
+                </div>
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#faf6eb]">
+                  <span className="text-[#8a6116] font-semibold">Penanda Audit Otomatis:</span>
+                  <strong className="text-[#8a6116] font-mono">"tanpa verifikasi kedua"</strong>
+                </div>
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-white">
+                  <span className="text-[#686b63]">Alur Pemrosesan:</span>
+                  <strong className="text-[#26541a]">Masuk Antrean Verifikasi</strong>
+                </div>
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#faf8f2]">
+                  <span className="text-[#686b63]">Estimasi Saldo Baru:</span>
+                  <strong className="text-[#26541a] tabular-nums">
+                    +{currentKgNum.toFixed(1)} kg
+                  </strong>
+                </div>
               </div>
             </div>
           </section>
 
-          <section className="flw-card">
-            <div className="flw-card-header" style={{ marginBottom: 8 }}>
-              <h2 className="flw-card-title">Pilih Cepat Warga Lansia / Tanpa Ponsel</h2>
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: '#6d4ce6' }}>Prioritas Meja Pos</span>
+          {/* B. PILIH CEPAT WARGA LANSIA / TANPA PONSEL */}
+          <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+            <div className="p-4 sm:px-5 sm:py-3.5 bg-[#faf8f2] border-b border-[#ded8c8] flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-bold text-[#2c2e2a] uppercase tracking-wider">
+                  Prioritas Warga Lansia (Non-HP)
+                </h3>
+                <p className="text-[11px] text-[#7a7d75]">Klik warga untuk mengisi formulir seketika</p>
+              </div>
+              <span className="text-[10.5px] font-bold text-[#26541a] bg-[#eff8eb] px-2 py-0.5 rounded border border-[#c8e6bf]">
+                Prioritas Pos
+              </span>
             </div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {membersList
-                .filter((m) => m.status.includes('Manual'))
-                .map((m) => {
-                  const fullVal = `${m.code} (${m.name} - ${m.rt})`;
-                  const isActive = manualMember === fullVal;
-                  const initials = m.name
-                    .split(' ')
-                    .filter(Boolean)
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
-                  return (
-                    <div
-                      key={m.code}
-                      onClick={() => setManualMember(fullVal)}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 12,
-                        backgroundColor: isActive ? '#eef9f2' : '#f8fbf9',
-                        border: isActive ? '1.5px solid #1f7a46' : '1px solid #e3ece6',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 10,
-                        cursor: 'pointer',
-                        fontSize: 12,
-                        transition: 'all 140ms ease',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                        <span
-                          className="stf-dd-avatar"
-                          style={{ backgroundColor: isActive ? '#1f7a46' : '#6d4ce6' }}
-                        >
-                          {initials}
-                        </span>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, color: '#142219', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {m.code} • {m.name} ({m.rt})
-                          </div>
-                          <div style={{ fontSize: 10.5, color: '#617267' }}>
-                            Saldo Resmi: <strong>{m.balanceKg} kg</strong> • {m.totalDeposits}x Setor
-                          </div>
+
+            <div className="p-3.5 space-y-2">
+              {elderlyMembers.map((m) => {
+                const fullVal = `${m.code} (${m.name} - ${m.rt})`;
+                const isActive = manualMember === fullVal;
+                const initials = m.name
+                  .split(' ')
+                  .filter(Boolean)
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase();
+
+                return (
+                  <button
+                    key={m.code}
+                    type="button"
+                    onClick={() => setManualMember(fullVal)}
+                    className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#eff8eb] border-[#26541a] ring-1 ring-[#26541a]'
+                        : 'bg-[#faf8f2] hover:bg-white border-[#ded8c8] hover:border-[#26541a]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-8 h-8 rounded-lg text-white text-xs font-extrabold flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: isActive ? '#26541a' : '#2c2e2a' }}
+                      >
+                        {initials}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-[#2c2e2a] truncate">
+                          {m.code} • {m.name} ({m.rt})
+                        </div>
+                        <div className="text-[11px] text-[#686b63]">
+                          Saldo Resmi: <strong className="text-[#26541a]">{m.balanceKg} kg</strong> • {m.totalDeposits}x Setor
                         </div>
                       </div>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          padding: '3px 9px',
-                          borderRadius: 9999,
-                          backgroundColor: isActive ? '#1f7a46' : '#e9f3ec',
-                          color: isActive ? '#ffffff' : '#185e35',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {isActive ? '✓ Terpilih' : 'Pilih →'}
-                      </span>
                     </div>
-                  );
-                })}
+
+                    <span
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-colors ${
+                        isActive
+                          ? 'bg-[#26541a] text-white'
+                          : 'bg-white border border-[#ded8c8] text-[#555850]'
+                      }`}
+                    >
+                      {isActive ? '✓ Terpilih' : 'Pilih →'}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
+
+          {/* C. KETENTUAN AUDIT & KEBIJAKAN PENGURUS TUNGGAL */}
+          <div className="p-4 rounded-2xl bg-[#faf8f2] border border-[#ded8c8] text-xs text-[#555850] space-y-2">
+            <div className="font-extrabold text-[#2c2e2a] flex items-center gap-1.5">
+              <ShieldCheck size={14} className="text-[#16a34a] shrink-0" />
+              <span>Ketentuan Kepatuhan Audit (FR-34 & FR-82)</span>
+            </div>
+            <p className="text-[11.5px] leading-relaxed">
+              Karena pos bank sampah dioperasikan oleh 1 pengurus aktif, setoran manual wajib menyertakan catatan kondisi fisik dan otomatis dicap audit <strong className="text-[#8a6116]">"tanpa verifikasi kedua"</strong> guna mencegah entri fiktif.
+            </p>
+          </div>
         </div>
       </div>
     </div>

@@ -1,14 +1,37 @@
 import React from 'react';
+import {
+  Users,
+  Camera,
+  PenTool,
+  Scale,
+  RefreshCw,
+  PlusCircle,
+  ShieldCheck,
+  CheckCircle2,
+  Clock,
+  ArrowRight,
+  UserCheck,
+} from 'lucide-react';
 import { AvatarCircle } from '../../../components/flowora/FloworaIcons';
+import {
+  BankamiTable,
+  BankamiBadge,
+  BankamiActionBtn,
+} from '../../../components/common/BankamiTable';
 
 /**
  * StaffMembersPage - Halaman 6: Daftar Anggota Pos (/staff/members)
- * Terhubung sinkron dengan Controller: backend/internal/controller/pengurus/daftar_anggota/anggota_pos.go
+ * Standar Desain Executive Ledger & Buku Kas Hijau:
+ * Mengeliminasi layout split bertumpuk di sisi (8:4 split yang sempit).
+ * Menggunakan Layout Vertikal Terstruktur 100% Lebar Penuh:
+ * 1. 2-Layer Structured Ledger Header dengan Filter RT terintegrasi.
+ * 2. 4 Kartu KPI Ringkasan Anggota & Saldo Pos.
+ * 3. Tabel Buku Induk Anggota 100% Full-Width dengan Tombol Aksi Cepat Meja Timbang Langsung per Baris.
  */
 export const StaffMembersPage = ({
-  membersList,
-  filteredMembers,
-  memberRtFilter,
+  membersList = [],
+  filteredMembers = [],
+  memberRtFilter = 'ALL',
   setMemberRtFilter,
   setSelectedMemberCode,
   activeMemberDetail,
@@ -17,226 +40,361 @@ export const StaffMembersPage = ({
   setActiveTab,
 }) => {
   const totalBalancePos = membersList.reduce((acc, m) => acc + (m.balanceKg || 0), 0);
+  const totalDepositsPos = membersList.reduce((acc, m) => acc + (m.totalDeposits || 0), 0);
+  const countAI = membersList.filter((m) => !m.status?.includes('Manual')).length;
+  const countManual = membersList.filter((m) => m.status?.includes('Manual')).length;
+
+  const handleQuickDeposit = (member) => {
+    if (setManualMember) {
+      setManualMember(`${member.code} (${member.name} - ${member.rt})`);
+    }
+    if (setActiveTab) {
+      setActiveTab('manual');
+    }
+  };
+
+  const handleQuickCorrection = (member) => {
+    if (setCorrMember) {
+      setCorrMember(`${member.code} (${member.name})`);
+    }
+    if (setActiveTab) {
+      setActiveTab('correction');
+    }
+  };
 
   return (
-    <div className="stf-page">
-      <div className="flw-stat-row" style={{ padding: 0, backgroundColor: 'transparent' }}>
-        <div className="flw-stat-pill is-green" style={{ backgroundColor: '#ffffff', borderColor: '#d8f0e1' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#228b4e' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-            </svg>
-          </div>
-          <div>
-            <div className="flw-stat-label">Anggota Terdaftar</div>
-            <div className="flw-stat-val">{membersList.length} Warga</div>
-            <div className="flw-stat-sub" style={{ color: '#1f7a46' }}>
-              Pos Bank Sampah RW 04
+    <div className="space-y-6">
+      {/* 1. 2-LAYER STRUCTURED LEDGER HEADER DENGAN FILTER RT */}
+      <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-5 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#26541a] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Users size={20} />
             </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#2c2e2a] leading-tight">
+                  Buku Induk Anggota Pos RW 04 Melati
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                  Jalur Ganda (FR-34 & FR-40)
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#5d6058] leading-snug">
+                Pencatatan data warga terdaftar, domisili RT, kanal pelayanan, dan akumulasi saldo resmi buku kas pos.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab && setActiveTab('manual')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <PlusCircle size={14} />
+              <span>+ Setoran Manual Baru</span>
+            </button>
           </div>
         </div>
 
-        <div className="flw-stat-pill is-emerald" style={{ backgroundColor: '#ffffff', borderColor: '#d6ede2' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#1f8a5c' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
+        {/* Layer Bawah: Filter RT & Status Ringkasan */}
+        <div className="px-5 sm:px-6 py-3 bg-[#faf8f2] border-t border-[#ede7d8] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-[#5d6058] mr-1">Filter RT:</span>
+            {['ALL', 'RT 01', 'RT 02', 'RT 03', 'RT 04', 'RT 05'].map((rt) => {
+              const isSel = memberRtFilter === rt;
+              return (
+                <button
+                  key={rt}
+                  type="button"
+                  onClick={() => setMemberRtFilter(rt)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                    isSel
+                      ? 'bg-[#26541a] border-[#26541a] text-white shadow-xs'
+                      : 'bg-white border-[#ded8c8] text-[#555850] hover:bg-[#ede7d8] hover:text-[#2c2e2a]'
+                  }`}
+                >
+                  {rt === 'ALL' ? 'Semua RT (RW 04)' : rt}
+                </button>
+              );
+            })}
           </div>
-          <div>
-            <div className="flw-stat-label">Penyetor Kamera AI</div>
-            <div className="flw-stat-val">
-              {membersList.filter((m) => !m.status.includes('Manual')).length} Warga
-            </div>
-            <div className="flw-stat-sub" style={{ color: '#186b46' }}>
-              Unggah Mandiri dari Rumah
-            </div>
-          </div>
-        </div>
 
-        <div className="flw-stat-pill is-purple" style={{ backgroundColor: '#ffffff', borderColor: '#e4dffc' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#6d4ce6' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <rect width="18" height="18" x="3" y="4" rx="2" />
-            </svg>
-          </div>
-          <div>
-            <div className="flw-stat-label">Layanan Manual Pos</div>
-            <div className="flw-stat-val">
-              {membersList.filter((m) => m.status.includes('Manual')).length} Lansia
-            </div>
-            <div className="flw-stat-sub" style={{ color: '#5b3cc4' }}>
-              Meja Timbang Tanpa HP
-            </div>
-          </div>
-        </div>
-
-        <div className="flw-stat-pill is-pink" style={{ backgroundColor: '#ffffff', borderColor: '#fadce4' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#e14d7c' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-            </svg>
-          </div>
-          <div>
-            <div className="flw-stat-label">Total Saldo Anggota</div>
-            <div className="flw-stat-val">{totalBalancePos.toFixed(1)} kg</div>
-            <div className="flw-stat-sub" style={{ color: '#be3460' }}>
-              Akumulasi Resmi Pos RW 04
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <section className="flw-card" style={{ padding: '10px 16px' }}>
-        <div className="flw-filter-bar">
-          <div className="flw-filter-pills">
-            {['ALL', 'RT 01', 'RT 02', 'RT 03', 'RT 04', 'RT 05'].map((rt) => (
-              <button
-                key={rt}
-                type="button"
-                onClick={() => setMemberRtFilter(rt)}
-                className={`flw-filter-pill ${memberRtFilter === rt ? 'is-active' : ''}`}
-              >
-                {rt === 'ALL' ? 'Semua RT (RW 04)' : rt}
-              </button>
-            ))}
-          </div>
-          <div style={{ fontSize: 11.5, color: '#5c6b61', fontWeight: 600 }}>
-            Klik baris anggota untuk membuka kartu pelayanan meja timbang
+          <div className="text-xs text-[#5d6058] font-semibold flex items-center gap-2">
+            <UserCheck size={14} className="text-[#26541a]" />
+            <span>Menampilkan <strong>{filteredMembers.length}</strong> dari {membersList.length} warga terdaftar</span>
           </div>
         </div>
       </section>
 
-      <div className="flw-ledger-grid">
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Buku Induk Anggota Pos Bank Sampah RW 04 Melati</h2>
-          </div>
-          <div className="stf-table-wrap">
-            <table className="stf-table">
-              <thead>
-                <tr>
-                  <th>Kode & Nama Warga</th>
-                  <th>Domisili</th>
-                  <th>Jalur Pelayanan</th>
-                  <th style={{ textAlign: 'right' }}>Frekuensi</th>
-                  <th style={{ textAlign: 'right' }}>Saldo Resmi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredMembers.map((m) => {
-                  const isSel = m.code === activeMemberDetail?.code;
-                  const initials = m.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
-                  return (
-                    <tr
-                      key={m.code}
-                      className={isSel ? 'is-selected' : ''}
-                      onClick={() => setSelectedMemberCode(m.code)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                          <AvatarCircle
-                            initials={initials}
-                            bg={m.status.includes('Manual') ? '#6d4ce6' : '#1f7a46'}
-                            size={28}
-                          />
-                          <div>
-                            <div style={{ fontWeight: 700, color: '#142018' }}>{m.name}</div>
-                            <div style={{ fontSize: 10.5, color: '#68786e', fontWeight: 700 }}>{m.code}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td style={{ fontWeight: 600 }}>{m.rt}</td>
-                      <td>
-                        <span
-                          style={{
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: 9999,
-                            backgroundColor: m.status.includes('Manual') ? '#f3e8ff' : '#dcfce7',
-                            color: m.status.includes('Manual') ? '#6b21a8' : '#15803d',
-                          }}
-                        >
-                          {m.status}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: 600 }}>{m.totalDeposits}x Setor</td>
-                      <td style={{ textAlign: 'right', fontWeight: 800, color: '#15803d', fontSize: 13 }}>
-                        {m.balanceKg.toFixed(1)} kg
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {activeMemberDetail && (
-          <section className="flw-card">
-            <div className="flw-card-header">
+      {/* 2. 4 KARTU KPI STATISTIK ANGGOTA POS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Card 1: Total Anggota Terdaftar */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#26541a] text-white flex items-center justify-center shrink-0">
+                <Users size={17} />
+              </div>
               <div>
-                <h2 className="flw-card-title">Kartu Pelayanan: {activeMemberDetail.name}</h2>
-                <div style={{ fontSize: 11, color: '#68776d', marginTop: 2 }}>
-                  ID Anggota: <strong>{activeMemberDetail.code}</strong> • Pos RW 04 Melati
-                </div>
+                <div className="text-xs font-bold text-[#2c2e2a]">Anggota Terdaftar</div>
+                <div className="text-[11px] text-[#7a7d75]">Pos Bank Sampah RW 04</div>
               </div>
             </div>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+              Aktif
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5 pt-0.5">
+            <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+              {membersList.length}
+            </span>
+            <span className="text-xs font-bold text-[#686b63]">Warga Terdaftar</span>
+          </div>
+          <div className="text-[11px] font-semibold text-[#185e33]">
+            Cakupan 5 RT di Lingkungan RW 04
+          </div>
+        </div>
 
-            <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Wilayah Domisili:</span>
-                <strong>{activeMemberDetail.rt} / RW 04</strong>
+        {/* Card 2: Penyetor Kamera AI Mandiri */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#468932] text-white flex items-center justify-center shrink-0">
+                <Camera size={17} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Jalur Setoran Utama:</span>
-                <strong>{activeMemberDetail.channel}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 11px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Setoran Terakhir:</span>
-                <strong>{activeMemberDetail.lastDeposit}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 11px', borderRadius: 9, backgroundColor: '#eef9f2', border: '1px solid #cce8d6' }}>
-                <span style={{ color: '#194d2e', fontWeight: 700 }}>Saldo Resmi Terkonfirmasi:</span>
-                <strong style={{ color: '#15803d', fontSize: 15 }}>{activeMemberDetail.balanceKg.toFixed(1)} kg</strong>
+              <div>
+                <div className="text-xs font-bold text-[#2c2e2a]">Penyetor Kamera AI</div>
+                <div className="text-[11px] text-[#7a7d75]">Unggah mandiri dari HP</div>
               </div>
             </div>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+              Digital
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5 pt-0.5">
+            <span className="text-3xl font-black tracking-tight text-[#26541a] tabular-nums leading-none">
+              {countAI}
+            </span>
+            <span className="text-xs font-bold text-[#686b63]">Warga</span>
+          </div>
+          <div className="text-[11px] font-semibold text-[#185e33]">
+            Verifikasi TrashNet-FT & pHash
+          </div>
+        </div>
 
-            <div style={{ display: 'grid', gap: 9 }}>
-              <button
-                type="button"
-                className="flw-promo-btn"
-                onClick={() => {
-                  setManualMember(`${activeMemberDetail.code} (${activeMemberDetail.name} - ${activeMemberDetail.rt})`);
-                  setActiveTab('manual');
-                }}
-                style={{ justifyContent: 'center', padding: 11, fontSize: 12.5 }}
-              >
-                + Catat Setoran Manual Warga Ini →
-              </button>
-              <button
-                type="button"
-                className="stf-ghost-btn"
-                onClick={() => {
-                  setCorrMember(`${activeMemberDetail.code} (${activeMemberDetail.name})`);
-                  setActiveTab('correction');
-                }}
-                style={{ justifyContent: 'center', padding: 10, fontSize: 12, color: '#1e5e36', borderColor: '#b7d9c4' }}
-              >
-                Ajukan Koreksi Saldo Warga Ini
-              </button>
+        {/* Card 3: Layanan Meja Timbang Manual (Lansia) */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#2c2e2a] text-white flex items-center justify-center shrink-0">
+                <PenTool size={17} />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-[#2c2e2a]">Layanan Manual Pos</div>
+                <div className="text-[11px] text-[#7a7d75]">Lansia & Tanpa HP</div>
+              </div>
             </div>
-          </section>
-        )}
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+              Inklusif
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5 pt-0.5">
+            <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+              {countManual}
+            </span>
+            <span className="text-xs font-bold text-[#686b63]">Warga</span>
+          </div>
+          <div className="text-[11px] font-semibold text-[#555850]">
+            Input langsung pengurus di meja timbang
+          </div>
+        </div>
+
+        {/* Card 4: Total Saldo Anggota Pos */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#185e33] text-white flex items-center justify-center shrink-0">
+                <Scale size={17} />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-[#2c2e2a]">Total Saldo Anggota</div>
+                <div className="text-[11px] text-[#7a7d75]">Buku Kas Pos RW 04</div>
+              </div>
+            </div>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+              Tersinkron
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5 pt-0.5">
+            <span className="text-3xl font-black tracking-tight text-[#26541a] tabular-nums leading-none">
+              {totalBalancePos.toFixed(1)}
+            </span>
+            <span className="text-xs font-bold text-[#686b63]">kg Terkonfirmasi</span>
+          </div>
+          <div className="text-[11px] font-semibold text-[#185e33]">
+            Akumulasi dari {totalDepositsPos}x setoran terverifikasi
+          </div>
+        </div>
       </div>
+
+      {/* 3. TABEL BUKU INDUK ANGGOTA 100% FULL-WIDTH (TANPA TOWER DI SISI) */}
+      <section>
+        <BankamiTable
+          cardTitle="Buku Induk Anggota Pos Bank Sampah RW 04"
+          cardSubtitle="Daftar lengkap warga terdaftar beserta domisili, kanal pelayanan, saldo resmi, dan aksi cepat meja timbang"
+          cardAction={
+            <BankamiBadge variant="solid-green">
+              {filteredMembers.length} Warga Terdaftar
+            </BankamiBadge>
+          }
+          searchPlaceholder="Cari kode anggota (ANG-xxx), nama warga, atau RT..."
+          columns={[
+            {
+              key: 'code',
+              label: 'Kode & Nama Warga',
+              render: (m) => {
+                const initials = (m.name || 'W')
+                  .split(' ')
+                  .filter(Boolean)
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase();
+                const isManual = m.status?.includes('Manual');
+                return (
+                  <div className="flex items-center gap-3">
+                    <AvatarCircle
+                      initials={initials}
+                      bg={isManual ? '#2c2e2a' : '#26541a'}
+                      size={34}
+                    />
+                    <div>
+                      <strong className="font-extrabold text-[#26541a] block text-xs sm:text-[13px]">
+                        {m.name}
+                      </strong>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-[11px] font-mono font-bold text-[#555850] bg-[#faf8f2] px-1.5 py-0.5 rounded border border-[#ede7d8]">
+                          {m.code}
+                        </span>
+                        <span className="text-[11px] text-[#7a7d75] font-semibold">
+                          {m.rt} / RW 04
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              },
+            },
+            {
+              key: 'status',
+              label: 'Jalur Pelayanan',
+              render: (m) => {
+                const isManual = m.status?.includes('Manual');
+                return (
+                  <div className="space-y-1">
+                    <BankamiBadge variant={isManual ? 'neutral' : 'solid-green'}>
+                      {isManual ? 'Layanan Pos (Manual)' : 'Kamera AI Mandiri'}
+                    </BankamiBadge>
+                    <div className="text-[10.5px] text-[#7a7d75]">
+                      {isManual ? 'Meja timbang tanpa HP' : 'Unggah foto teras'}
+                    </div>
+                  </div>
+                );
+              },
+            },
+            {
+              key: 'totalDeposits',
+              label: 'Aktivitas Setor',
+              align: 'right',
+              render: (m) => (
+                <div className="text-right">
+                  <span className="font-extrabold text-[#2c2e2a] text-xs">
+                    {m.totalDeposits || 0}x Setor
+                  </span>
+                  <div className="text-[10.5px] text-[#7a7d75]">
+                    Terakhir: {m.lastDeposit || '24 Nov 2026'}
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: 'balanceKg',
+              label: 'Saldo Resmi Warga',
+              align: 'right',
+              render: (m) => (
+                <div className="text-right">
+                  <strong className="font-black text-[#26541a] text-sm tabular-nums">
+                    {(m.balanceKg || 0).toFixed(1)} kg
+                  </strong>
+                  <div className="text-[10px] font-bold text-[#185e33]">
+                    ✓ mutasi_saldo
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: 'actions',
+              label: 'Aksi Cepat Meja Timbang',
+              align: 'right',
+              render: (m) => (
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleQuickDeposit(m);
+                    }}
+                    title="Catat setoran manual untuk warga ini"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#26541a] hover:bg-[#1a3c11] text-white text-[11px] font-bold transition-all shadow-xs cursor-pointer"
+                  >
+                    <PlusCircle size={12} />
+                    <span>+ Setor Manual</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleQuickCorrection(m);
+                    }}
+                    title="Ajukan tiket koreksi saldo untuk warga ini"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#faf8f2] hover:bg-[#ede7d8] border border-[#ded8c8] hover:border-[#26541a] text-[11px] font-bold text-[#26541a] transition-all cursor-pointer"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Koreksi</span>
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+          data={filteredMembers}
+          keyField="code"
+          footerRow={[
+            {
+              content: `TOTAL ANGGOTA POS RW 04 (${filteredMembers.length} Warga)`,
+              colSpan: 2,
+            },
+            {
+              content: `${filteredMembers.reduce((acc, m) => acc + (m.totalDeposits || 0), 0)}x Setoran`,
+              align: 'right',
+            },
+            {
+              content: (
+                <strong className="text-sm font-extrabold text-[#26541a]">
+                  {filteredMembers.reduce((acc, m) => acc + (m.balanceKg || 0), 0).toFixed(1)} kg
+                </strong>
+              ),
+              align: 'right',
+            },
+            {
+              content: '2 Aksi Cepat Terintegrasi',
+              align: 'right',
+            },
+          ]}
+        />
+      </section>
     </div>
   );
 };

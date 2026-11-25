@@ -1,364 +1,515 @@
 import React from 'react';
-import { HeroPersonaPortrait } from '../../../components/flowora/FloworaIcons';
+import {
+  Layers,
+  Building2,
+  Users,
+  Cpu,
+  ShieldCheck,
+  CheckCircle2,
+  Clock,
+  ArrowUpRight,
+  TrendingUp,
+  FileText,
+  Settings,
+  ChevronRight,
+  AlertTriangle,
+  Scale,
+} from 'lucide-react';
+import {
+  BankamiTable,
+  BankamiBadge,
+  BankamiActionBtn,
+  BankamiMetaLine,
+} from '../../../components/common/BankamiTable';
 
 /**
  * AdminOverviewPage - Halaman 1: Ringkasan Eksekutif Sistem (/admin/dashboard)
- * 100% Sesuai FITUR.md Bab 5.2.1 (Dipertahankan 100% sesuai instruksi user)
+ * Desain Baru BankKami:
+ * - 2-Layer Structured Ledger Header
+ * - 4 Executive KPI Cards
+ * - Meja Otorisasi Dua Orang, Monitoring AI & Pintasan Tata Kelola
+ * - Log Audit Global Terbaru & Parameter Aktif
  */
 export const AdminOverviewPage = ({
   wasteBanks = [],
   corrections = [],
   auditLogs = [],
   userAccounts = [],
-  cfgThreshold,
-  cfgMaxMb,
-  cfgTimeoutSec,
-  cfgRetentionDays,
+  cfgThreshold = '0.70',
+  cfgMaxMb = '5',
+  cfgTimeoutSec = '30',
+  cfgRetentionDays = '90',
   handleDecisionCorrection,
   setActiveTab,
   displayName = 'Tim Pengelola',
   unitName = 'Kelurahan Sukamaju',
 }) => {
+  const activeWasteBanks = wasteBanks.filter((w) => w.active).length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* HERO CARD SUPERADMIN + 4 METRIK KESEHATAN SISTEM PILOT */}
-      <section className="flw-hero-card">
-        <div className="flw-hero-banner">
-          <div className="flw-hero-left">
-            <div className="flw-hero-portrait">
-              <HeroPersonaPortrait role="superadmin" />
+    <div className="space-y-6">
+      {/* 1. HEADER RINGKASAN EKSEKUTIF (2-LAYER STRUCTURED LEDGER HEADER) */}
+      <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+        {/* Layer Atas: Ikon + Judul + Aksi */}
+        <div className="p-5 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#26541a] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Layers size={20} />
             </div>
-            <div className="flw-hero-greeting">
-              <div className="flw-hero-hello">Tata Kelola Sistem Pilot Bankami • {unitName}</div>
-              <div className="flw-hero-name">
-                <span>{displayName}</span>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#2c2e2a] leading-tight">
+                  Ringkasan Eksekutif Sistem Global
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                  {unitName}
+                </span>
               </div>
-              <div className="flw-hero-quote">
-                Otorisasi dua orang (Maker-Checker), jejak audit permanen append-only, dan evaluasi jujur performa AI.
-              </div>
+              <p className="text-xs sm:text-[13px] text-[#5d6058] leading-snug">
+                Tata kelola sistem terpusat, pengawasan Maker-Checker dual-control, jejak audit append-only permanen, dan monitoring model AI.
+              </p>
             </div>
           </div>
 
-          <div className="flw-hero-right">
-            <div
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.88)',
-                padding: '8px 14px',
-                borderRadius: 12,
-                border: '1px solid #cce8d6',
-                fontSize: 11.5,
-                fontWeight: 700,
-                color: '#194d2e',
-              }}
+          {/* Action Toolbar */}
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('ai-monitoring')}
+              className="inline-flex items-center gap-2 bg-[#faf8f2] hover:bg-[#f0ebd9] text-[#2c2e2a] border border-[#d8d2c3] text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer"
             >
-              🛡️ Larangan Manipulasi Saldo Langsung Aktif
-            </div>
+              <Cpu size={15} className="text-[#26541a]" />
+              <span>Monitoring Kualitas AI</span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab('corrections')}
-              className="flw-promo-btn"
-              style={{ padding: '9px 16px', fontSize: 12.5 }}
+              className="inline-flex items-center gap-2 bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs cursor-pointer"
             >
-              Meja Otorisasi Koreksi Saldo ({corrections.length}) →
+              <ShieldCheck size={15} />
+              <span>Meja Koreksi Saldo ({corrections.length})</span>
             </button>
           </div>
         </div>
 
-        {/* 4 Metrik Ikhtisar Kesehatan Sistem Pilot (FITUR.md Bab 5.2.1) */}
-        <div className="flw-stat-row">
-          <div className="flw-stat-pill is-green" onClick={() => setActiveTab('waste-banks')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#2ea866' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              </svg>
-            </div>
-            <div>
-              <div className="flw-stat-label">Bank Sampah Aktif</div>
-              <div className="flw-stat-val">
-                {wasteBanks.filter((w) => w.active).length} / {wasteBanks.length} Unit
-              </div>
-              <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-                Kelola Unit Pos
-              </div>
-            </div>
+        {/* Layer Bawah: Metadata & Kebijakan Integritas */}
+        <div className="px-5 sm:px-6 py-2.5 bg-[#faf8f2] border-t border-[#ede7d8] flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-xs text-[#555850]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[#80827f] font-medium">Otoritas Pengelola:</span>
+              <strong className="text-[#2c2e2a] font-bold">{displayName}</strong>
+            </span>
+            <span className="text-[#d4cebe] hidden sm:inline">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[#80827f] font-medium">Audit Trail:</span>
+              <strong className="text-[#2c2e2a] font-bold">Append-Only / Immutable</strong>
+            </span>
           </div>
 
-          <div className="flw-stat-pill is-purple" onClick={() => setActiveTab('users')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#7c5dfa' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-              </svg>
-            </div>
-            <div>
-              <div className="flw-stat-label">Total Pengguna Role</div>
-              <div className="flw-stat-val">{userAccounts.length} Akun</div>
-              <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-                {userAccounts.length > 0 ? `${userAccounts.length} Akun Petugas & Koordinator Terdata` : 'Belum ada akun terdata'}
-              </div>
-            </div>
-          </div>
-
-          <div className="flw-stat-pill is-emerald" onClick={() => setActiveTab('ai-monitoring')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#2e9e6b' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            </div>
-            <div>
-              <div className="flw-stat-label">Job Klasifikasi AI</div>
-              <div className="flw-stat-val">1.2 dtk</div>
-              <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
-                0 Antrean Tertunda • Rate Koreksi 6.2%
-              </div>
-            </div>
-          </div>
-
-          <div className="flw-stat-pill is-pink" onClick={() => setActiveTab('corrections')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#f06a99' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <rect width="18" height="18" x="3" y="3" rx="4" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-            </div>
-            <div>
-              <div className="flw-stat-label">Menunggu Persetujuan</div>
-              <div className="flw-stat-val">{corrections.length} Koreksi</div>
-              <div className="flw-stat-sub" style={{ color: '#d9487b' }}>
-                Otorisasi Maker-Checker
-              </div>
-            </div>
+          <div className="inline-flex items-center gap-1.5 font-semibold text-[#185e33]">
+            <ShieldCheck size={14} className="text-[#16a34a] shrink-0" />
+            <span>Larangan Manipulasi Saldo Langsung Warga (Wajib Tiket Pengurus)</span>
           </div>
         </div>
       </section>
 
-      {/* BARIS TENGAH: MEJA OTORISASI DUA ORANG, MONITORING AI, & KONFIGURASI SISTEM */}
-      <div className="flw-mid-row">
-        {/* 1. Meja Otorisasi Koreksi Saldo Dua Orang */}
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Persetujuan Koreksi Saldo</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('corrections')}>
-              Buka Meja →
-            </button>
-          </div>
-          {corrections.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#5c6b61', padding: 14 }}>
-              Tidak ada pengajuan koreksi saldo yang menunggu persetujuan.
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gap: 8, flex: 1 }}>
-              {corrections.map((c) => (
-                <div
-                  key={c.id}
-                  style={{
-                    padding: 10,
-                    borderRadius: 11,
-                    backgroundColor: '#fffbeb',
-                    border: '1px solid #fde68a',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#92400e' }}>
-                    <span>
-                      {c.id} • {c.memberName}
-                    </span>
-                    <span>{c.deltaKg}</span>
-                  </div>
-                  <div style={{ fontSize: 10.5, color: '#78350f', margin: '3px 0 7px' }}>
-                    Pengaju: {c.makerStaff} • "{c.reason}"
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      onClick={() => handleDecisionCorrection(c, true)}
-                      style={{
-                        flex: 1,
-                        padding: '5px 8px',
-                        borderRadius: 9999,
-                        border: 'none',
-                        backgroundColor: '#15803d',
-                        color: '#ffffff',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Setujui (ACID)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDecisionCorrection(c, false)}
-                      style={{
-                        flex: 1,
-                        padding: '5px 8px',
-                        borderRadius: 9999,
-                        border: 'none',
-                        backgroundColor: '#dc2626',
-                        color: '#ffffff',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Tolak
-                    </button>
-                  </div>
+      {/* 2. 4 EXECUTIVE KPI CARDS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Card 1: Bank Sampah Aktif */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('waste-banks')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+        >
+          <div className="space-y-3 w-full">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] group-hover:bg-[#26541a] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <Building2 size={18} />
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 2. Evaluasi Jujur Performa Model AI */}
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Monitoring Kualitas AI</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('ai-monitoring')}>
-              Confusion Matrix →
-            </button>
-          </div>
-          <div style={{ display: 'grid', gap: 7, fontSize: 11.5, flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 9px', borderRadius: 8, backgroundColor: '#f7faf8' }}>
-              <span>Plastik PET (Precision / Recall)</span>
-              <strong style={{ color: '#1f7a4c' }}>94.2% / 91.5%</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 9px', borderRadius: 8, backgroundColor: '#f7faf8' }}>
-              <span>Kardus & Kertas (Precision / Recall)</span>
-              <strong style={{ color: '#1f7a4c' }}>91.0% / 88.4%</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 9px', borderRadius: 8, backgroundColor: '#f7faf8' }}>
-              <span>Selisih Berat AI vs Timbangan Fisik</span>
-              <strong>Rata-rata ±0.18 kg</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 9px', borderRadius: 8, backgroundColor: '#fef2f2' }}>
-              <span>Foto Duplikat / TrashNet Tertangkap</span>
-              <strong style={{ color: '#dc2626' }}>3 Setoran Ditolak</strong>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Pintasan Tata Kelola Master & Konfigurasi */}
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Pintasan Tata Kelola Sistem</h2>
-          </div>
-          <div className="flw-quick-grid">
-            {[
-              { label: 'Otorisasi Koreksi', tab: 'corrections', bg: '#eef9f2', border: '#d7efe0', iconBg: '#269e5b' },
-              { label: 'Log Audit Global', tab: 'audit', bg: '#f4f1fe', border: '#e5defc', iconBg: '#7c5dfa' },
-              { label: 'Unit Bank Sampah', tab: 'waste-banks', bg: '#eef6ff', border: '#d9ebff', iconBg: '#3b82f6' },
-              { label: 'Manajemen Akun', tab: 'users', bg: '#fdf2f4', border: '#fadce2', iconBg: '#ec4899' },
-              { label: 'Master Kategori', tab: 'categories', bg: '#fff8eb', border: '#fde8c4', iconBg: '#f59e0b' },
-              { label: 'Konfigurasi & Retensi', tab: 'settings', bg: '#f6f1fe', border: '#e7dcfa', iconBg: '#8b5cf6' },
-            ].map((q, i) => (
-              <button
-                key={i}
-                type="button"
-                className="flw-quick-tile"
-                style={{ backgroundColor: q.bg, borderColor: q.border }}
-                onClick={() => setActiveTab(q.tab)}
-              >
-                <div
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 8,
-                    backgroundColor: q.iconBg,
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 800,
-                    fontSize: 12,
-                  }}
-                >
-                  →
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Bank Sampah Aktif</div>
+                  <div className="text-[11px] text-[#7a7d75]">Unit Pos RW</div>
                 </div>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#1b2820' }}>{q.label}</span>
-              </button>
-            ))}
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#166534] border border-[#c8e6bf]">
+                100% Siap
+              </span>
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
+                {activeWasteBanks} / {wasteBanks.length} <span className="text-sm font-semibold text-[#71756d]">Unit</span>
+              </div>
+              <div className="text-[11px] text-[#26541a] font-semibold mt-0.5 flex items-center gap-1">
+                <span>Kelola unit pos & penugasan</span>
+                <ChevronRight size={11} />
+              </div>
+            </div>
           </div>
-        </section>
+        </button>
+
+        {/* Card 2: Pengguna Role RBAC */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('users')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+        >
+          <div className="space-y-3 w-full">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] border border-[#ded8fc] text-[#6d4ce6] group-hover:bg-[#6d4ce6] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <Users size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Pengguna Role RBAC</div>
+                  <div className="text-[11px] text-[#7a7d75]">Pengurus & Koordinator</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+                Petugas
+              </span>
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
+                {userAccounts.length} <span className="text-sm font-semibold text-[#71756d]">Akun</span>
+              </div>
+              <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5 flex items-center gap-1">
+                <span>Kelola akun & status lockout</span>
+                <ChevronRight size={11} />
+              </div>
+            </div>
+          </div>
+        </button>
+
+        {/* Card 3: Model Klasifikasi AI */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('ai-monitoring')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+        >
+          <div className="space-y-3 w-full">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#effaf4] border border-[#c6edda] text-[#1f7a4c] group-hover:bg-[#1f7a4c] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <Cpu size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Klasifikasi AI</div>
+                  <div className="text-[11px] text-[#7a7d75]">TrashNet Pretrained</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#effaf4] text-[#1f7a4c] border border-[#c6edda]">
+                91.8% Akurasi
+              </span>
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
+                1.2 <span className="text-sm font-semibold text-[#71756d]">detik / job</span>
+              </div>
+              <div className="text-[11px] text-[#1f7a4c] font-semibold mt-0.5 flex items-center gap-1">
+                <span>Tingkat koreksi 6.2% • Stabil</span>
+                <ChevronRight size={11} />
+              </div>
+            </div>
+          </div>
+        </button>
+
+        {/* Card 4: Tiket Koreksi Menunggu */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('corrections')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+        >
+          <div className="space-y-3 w-full">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#fdf2f4] border border-[#fadce2] text-[#d9487b] group-hover:bg-[#d9487b] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[#2c2e2a]">Koreksi Menunggu</div>
+                  <div className="text-[11px] text-[#7a7d75]">Maker-Checker</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#fef3c7] text-[#92400e] border border-[#fde68a]">
+                Pending
+              </span>
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
+                {corrections.length} <span className="text-sm font-semibold text-[#71756d]">Tiket</span>
+              </div>
+              <div className="text-[11px] text-[#92400e] font-semibold mt-0.5 flex items-center gap-1">
+                <span>Otorisasi Maker != Checker</span>
+                <ChevronRight size={11} />
+              </div>
+            </div>
+          </div>
+        </button>
       </div>
 
-      {/* BARIS BAWAH: LOG AUDIT GLOBAL APPEND-ONLY & PARAMETER KONFIGURASI */}
-      <div className="flw-lower-row">
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Log Audit Global Terbaru (Append-Only / Immutable)</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('audit')}>
+      {/* 3. BARIS TENGAH: MEJA OTORISASI SALDO, MONITORING AI, & PINTASAN */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Kolom 1: Meja Otorisasi Koreksi Saldo Dua Orang */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#fef3c7] text-[#92400e] flex items-center justify-center">
+                  <Scale size={16} />
+                </div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-[#2c2e2a]">Persetujuan Koreksi Saldo</h3>
+                  <p className="text-[10.5px] text-[#80827f]">Otorisasi Dua Orang (Maker-Checker)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('corrections')}
+                className="text-[11px] font-bold text-[#26541a] hover:underline"
+              >
+                Buka Meja →
+              </button>
+            </div>
+
+            <div className="mt-4">
+              {corrections.length === 0 ? (
+                <div className="p-6 rounded-xl bg-[#faf8f2] border border-[#ede7d8] text-center space-y-1">
+                  <CheckCircle2 size={24} className="text-[#16a34a] mx-auto" />
+                  <div className="text-xs font-bold text-[#2c2e2a]">Semua Pengajuan Bersih</div>
+                  <p className="text-[11px] text-[#71756d]">
+                    Tidak ada pengajuan koreksi saldo yang menunggu persetujuan.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {corrections.slice(0, 2).map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-3 rounded-xl bg-[#faf8f2] border border-[#ede7d8] space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#2c2e2a]">{c.id} • {c.memberName}</span>
+                        <span className="text-xs font-extrabold text-[#92400e]">{c.deltaKg}</span>
+                      </div>
+                      <p className="text-[11px] text-[#555850] line-clamp-1">
+                        Pengaju: {c.makerStaff} • "{c.reason}"
+                      </p>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleDecisionCorrection(c, true)}
+                          className="flex-1 py-1.5 rounded-lg bg-[#26541a] hover:bg-[#1a3c11] text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          Setujui (ACID)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDecisionCorrection(c, false)}
+                          className="flex-1 py-1.5 rounded-lg bg-[#fee2e2] hover:bg-[#fecaca] text-[#dc2626] text-[11px] font-bold cursor-pointer"
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="text-[10.5px] text-[#80827f] pt-2 border-t border-[#f0ebd9] flex items-center justify-between">
+            <span>Standar ACID Supabase</span>
+            <span className="font-semibold text-[#166534]">penyetuju_id != pengaju_id</span>
+          </div>
+        </div>
+
+        {/* Kolom 2: Monitoring Kualitas Model AI */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#effaf4] text-[#1f7a4c] flex items-center justify-center">
+                  <Cpu size={16} />
+                </div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-[#2c2e2a]">Monitoring Kualitas AI</h3>
+                  <p className="text-[10.5px] text-[#80827f]">Evaluasi Kejujuran Performa</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('ai-monitoring')}
+                className="text-[11px] font-bold text-[#26541a] hover:underline"
+              >
+                Detail →
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
+                <span className="text-[#555850]">Plastik PET (Prec. / Recall)</span>
+                <strong className="text-[#1f7a4c] font-bold">94.2% / 91.5%</strong>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
+                <span className="text-[#555850]">Kardus & Kertas (Prec. / Recall)</span>
+                <strong className="text-[#1f7a4c] font-bold">91.0% / 88.4%</strong>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
+                <span className="text-[#555850]">Selisih Bobot vs Timbangan</span>
+                <strong className="text-[#2c2e2a] font-bold">Rata-rata ±0.18 kg</strong>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#fee2e2]/60 border border-[#fecaca]">
+                <span className="text-[#991b1b]">Foto Duplikat Terblokir</span>
+                <strong className="text-[#dc2626] font-bold">3 Ditolak Sistem</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-[10.5px] text-[#80827f] pt-2 border-t border-[#f0ebd9] flex items-center justify-between">
+            <span>Stanford TrashNet (2.527)</span>
+            <span className="font-semibold text-[#1f7a4c]">Perceptual Hash Guard</span>
+          </div>
+        </div>
+
+        {/* Kolom 3: Pintasan Tata Kelola Sistem */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-4 flex flex-col justify-between">
+          <div>
+            <div className="pb-3 border-b border-[#f0ebd9]">
+              <h3 className="text-xs font-extrabold text-[#2c2e2a]">Pintasan Tata Kelola Sistem</h3>
+              <p className="text-[10.5px] text-[#80827f]">Akses Langsung Modul Kelurahan</p>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              {[
+                { label: 'Otorisasi Koreksi', tab: 'corrections', icon: ShieldCheck, color: 'text-[#26541a]' },
+                { label: 'Log Audit Global', tab: 'audit', icon: FileText, color: 'text-[#6d4ce6]' },
+                { label: 'Unit Bank Sampah', tab: 'waste-banks', icon: Building2, color: 'text-[#0284c7]' },
+                { label: 'Manajemen Akun', tab: 'users', icon: Users, color: 'text-[#d9487b]' },
+                { label: 'Master Kategori', tab: 'categories', icon: Layers, color: 'text-[#d97706]' },
+                { label: 'Konfigurasi Sistem', tab: 'settings', icon: Settings, color: 'text-[#4f46e5]' },
+              ].map((q) => {
+                const IconComponent = q.icon;
+                return (
+                  <button
+                    key={q.tab}
+                    type="button"
+                    onClick={() => setActiveTab(q.tab)}
+                    className="p-3 rounded-xl bg-[#faf8f2] hover:bg-[#f0ebd9] border border-[#ede7d8] hover:border-[#ded8c8] text-left transition-all group cursor-pointer"
+                  >
+                    <IconComponent size={16} className={`${q.color} mb-1.5`} />
+                    <div className="text-xs font-bold text-[#2c2e2a] leading-tight group-hover:text-[#26541a]">
+                      {q.label}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="text-[10.5px] text-[#80827f] pt-2 border-t border-[#f0ebd9] flex items-center justify-between">
+            <span>Role RBAC Superadmin</span>
+            <span className="font-semibold text-[#2c2e2a]">Kelurahan Sukamaju</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. BARIS BAWAH: LOG AUDIT TERBARU & PARAMETER KONFIGURASI */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Log Audit Global Append-Only Terbaru (2 Kolom Lebar) */}
+        <div className="lg:col-span-2 bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
+            <div>
+              <h3 className="text-xs font-extrabold text-[#2c2e2a]">
+                Log Audit Global Append-Only Terbaru (Immutable)
+              </h3>
+              <p className="text-[10.5px] text-[#80827f]">
+                Rekaman transaksi permanen tanpa izin hapus (Read-Only)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('audit')}
+              className="text-[11px] font-bold text-[#26541a] hover:underline"
+            >
               Lihat Semua Log →
             </button>
           </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5, textAlign: 'left' }}>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr style={{ backgroundColor: '#f3f7f4', borderBottom: '1.5px solid #e1ebe4' }}>
-                  <th style={{ padding: '8px 9px' }}>ID & Waktu</th>
-                  <th style={{ padding: '8px 9px' }}>Pelaku</th>
-                  <th style={{ padding: '8px 9px' }}>Jenis Aksi</th>
-                  <th style={{ padding: '8px 9px' }}>Sebelum (Before)</th>
-                  <th style={{ padding: '8px 9px' }}>Sesudah (After)</th>
+                <tr className="bg-[#faf8f2] border-b border-[#ede7d8] text-[#80827f] font-bold">
+                  <th className="py-2.5 px-3">ID & Waktu</th>
+                  <th className="py-2.5 px-3">Pelaku</th>
+                  <th className="py-2.5 px-3">Aksi</th>
+                  <th className="py-2.5 px-3">Sebelum</th>
+                  <th className="py-2.5 px-3">Sesudah</th>
                 </tr>
               </thead>
-              <tbody>
-                {auditLogs.slice(0, 3).map((l) => (
-                  <tr key={l.id} style={{ borderBottom: '1px solid #edf3ef' }}>
-                    <td style={{ padding: '8px 9px' }}>
-                      <strong>{l.id}</strong>
-                      <div style={{ fontSize: 10, color: '#78877d' }}>{l.timestamp}</div>
+              <tbody className="divide-y divide-[#f0ebd9]">
+                {auditLogs.slice(0, 4).map((l) => (
+                  <tr key={l.id} className="hover:bg-[#faf8f2]/60">
+                    <td className="py-2.5 px-3">
+                      <strong className="text-[#2c2e2a]">{l.id}</strong>
+                      <div className="text-[10px] text-[#80827f]">{l.timestamp}</div>
                     </td>
-                    <td style={{ padding: '8px 9px' }}>{l.actor}</td>
-                    <td style={{ padding: '8px 9px' }}>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          padding: '2px 6px',
-                          borderRadius: 5,
-                          backgroundColor: '#e8f5ec',
-                          color: '#1f6e3d',
-                        }}
-                      >
+                    <td className="py-2.5 px-3 text-[#4d5147]">{l.actor}</td>
+                    <td className="py-2.5 px-3">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eff8eb] text-[#26541a] border border-[#c8e6bf]">
                         {l.actionType}
                       </span>
                     </td>
-                    <td style={{ padding: '8px 9px', color: '#64756a' }}>{l.beforeVal}</td>
-                    <td style={{ padding: '8px 9px', fontWeight: 700, color: '#1f7a4c' }}>{l.afterVal}</td>
+                    <td className="py-2.5 px-3 text-[#80827f] truncate max-w-[120px]">{l.beforeVal}</td>
+                    <td className="py-2.5 px-3 text-[#166534] font-semibold truncate max-w-[140px]">{l.afterVal}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+        </div>
 
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Parameter Konfigurasi Aktif</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('settings')}>
-              Ubah Parameter →
-            </button>
+        {/* Parameter Konfigurasi Aktif */}
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
+              <div>
+                <h3 className="text-xs font-extrabold text-[#2c2e2a]">Parameter Konfigurasi Aktif</h3>
+                <p className="text-[10.5px] text-[#80827f]">Tabel konfigurasi Supabase</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className="text-[11px] font-bold text-[#26541a] hover:underline"
+              >
+                Ubah →
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
+                <span className="text-[#555850]">Confidence Threshold AI</span>
+                <strong className="text-[#2c2e2a] font-bold">{cfgThreshold}</strong>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
+                <span className="text-[#555850]">Batas Ukuran Foto</span>
+                <strong className="text-[#2c2e2a] font-bold">{cfgMaxMb} MB</strong>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
+                <span className="text-[#555850]">Batas Waktu Klasifikasi</span>
+                <strong className="text-[#2c2e2a] font-bold">{cfgTimeoutSec} Detik</strong>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#eff8eb] border border-[#c8e6bf]">
+                <span className="text-[#166534]">Retensi Penghapusan Foto</span>
+                <strong className="text-[#166534] font-bold">{cfgRetentionDays} Hari</strong>
+              </div>
+            </div>
           </div>
-          <div style={{ display: 'grid', gap: 7, fontSize: 11.5, flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-              <span>Confidence Threshold AI</span>
-              <strong>{cfgThreshold}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-              <span>Batas Ukuran Unggahan Foto</span>
-              <strong>{cfgMaxMb} MB</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-              <span>Batas Waktu Klasifikasi AI</span>
-              <strong>{cfgTimeoutSec} Detik</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
-              <span>Masa Retensi Penghapusan Foto</span>
-              <strong style={{ color: '#1f7a4c' }}>{cfgRetentionDays} Hari</strong>
-            </div>
+
+          <div className="text-[10.5px] text-[#80827f] pt-2 border-t border-[#f0ebd9]">
+            Wajib catatan alasan pada setiap perubahan parameter.
           </div>
-        </section>
+        </div>
       </div>
     </div>
   );
