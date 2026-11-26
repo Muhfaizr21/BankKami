@@ -49,7 +49,7 @@ func RunMigrationFile(db *sql.DB, migrationPath string) error {
 		return fmt.Errorf("gagal membaca file migrasi %s: %w", migrationPath, err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	if _, err := db.ExecContext(ctx, string(sqlBytes)); err != nil {
