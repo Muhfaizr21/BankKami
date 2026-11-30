@@ -210,17 +210,17 @@ export const AdminCategoriesPage = ({
 
         <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] text-[#6d4ce6] border border-[#ded8fc] flex items-center justify-center">
-              <Cpu size={18} />
+            <div className="w-9 h-9 rounded-xl bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6] flex items-center justify-center">
+              <Cpu size={18} aria-hidden="true" />
             </div>
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
               AI Mapping
             </span>
           </div>
           <div>
             <div className="text-xs font-bold text-[#2c2e2a]">Pemetaan Kode AI</div>
-            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">{categories.length} Label</div>
-            <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5">MobileNetV2 classes</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight tabular-nums">{categories.length} Label</div>
+            <div className="text-[11px] text-[#8a6116] font-semibold mt-0.5">MobileNetV3 classes</div>
           </div>
         </div>
 
@@ -338,7 +338,7 @@ export const AdminCategoriesPage = ({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <strong className="text-xs text-[#2c2e2a]">{cat.name}</strong>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#eff8eb] text-[#26541a] border border-[#cde8c3]">
                       {cat.aiLabel}
                     </span>
                     <span

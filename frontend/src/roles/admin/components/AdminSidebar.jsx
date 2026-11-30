@@ -132,7 +132,7 @@ export const AdminSidebar = ({ activeTab, setActiveTab, pendingCorrections = 0, 
           onClick={() => setActiveTab('corrections')}
           className="w-full py-1.5 px-3 rounded-full bg-[#26541a] text-white text-[11px] font-bold hover:bg-[#1a3c11] transition-all cursor-pointer"
         >
-          Periksa Tiket Koreksi →
+          Periksa Tiket Koreksi
         </button>
       </div>
     </aside>

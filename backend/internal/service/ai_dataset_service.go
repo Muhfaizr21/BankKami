@@ -6,16 +6,20 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
 	"math"
 	"math/bits"
+	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -23,6 +27,116 @@ import (
 	"bankami/backend/internal/repository"
 	servicepengurus "bankami/backend/internal/service/pengurus"
 )
+
+var (
+	aiWorkerMu      sync.Mutex
+	aiWorkerStarted bool
+)
+
+type pythonCNNPredictResponse struct {
+	IsValidWaste        bool    `json:"is_valid_waste"`
+	RejectReason        string  `json:"reject_reason"`
+	BankamiCode         string  `json:"bankami_code"`
+	BankamiCategory     string  `json:"bankami_category"`
+	SubLabel            string  `json:"sub_label"`
+	TrashNetSourceClass string  `json:"trashnet_source_class"`
+	Confidence          float64 `json:"confidence"`
+	EstimatedWeightKg   float64 `json:"estimated_weight_kg"`
+	Message             string  `json:"message"`
+	Error               string  `json:"error"`
+}
+
+// EnsurePythonAIServerRunning memastikan layanan inferensi CNN Python (127.0.0.1:5001) aktif di latar belakang.
+func EnsurePythonAIServerRunning() bool {
+	aiURL := os.Getenv("AI_SERVICE_URL")
+	if aiURL == "" {
+		aiURL = "http://127.0.0.1:5001"
+	}
+
+	client := &http.Client{Timeout: 500 * time.Millisecond}
+	if resp, err := client.Get(aiURL + "/healthz"); err == nil {
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			return true
+		}
+	}
+
+	aiWorkerMu.Lock()
+	defer aiWorkerMu.Unlock()
+
+	if resp, err := client.Get(aiURL + "/healthz"); err == nil {
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			return true
+		}
+	}
+
+	if aiWorkerStarted {
+		return false
+	}
+
+	scriptCandidates := []string{
+		filepath.Join("..", "ai-service", "inference_server.py"),
+		filepath.Join("ai-service", "inference_server.py"),
+	}
+	var scriptPath string
+	for _, cand := range scriptCandidates {
+		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
+			scriptPath = cand
+			break
+		}
+	}
+	if scriptPath == "" {
+		return false
+	}
+
+	cmd := exec.Command("python", scriptPath)
+	cmd.Dir = filepath.Dir(scriptPath)
+	if err := cmd.Start(); err != nil {
+		return false
+	}
+	aiWorkerStarted = true
+
+	for i := 0; i < 12; i++ {
+		time.Sleep(350 * time.Millisecond)
+		if resp, err := client.Get(aiURL + "/healthz"); err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func callPythonCNNClassifier(rawBytes []byte) (*pythonCNNPredictResponse, bool) {
+	if len(rawBytes) == 0 || !EnsurePythonAIServerRunning() {
+		return nil, false
+	}
+	aiURL := os.Getenv("AI_SERVICE_URL")
+	if aiURL == "" {
+		aiURL = "http://127.0.0.1:5001"
+	}
+
+	payload, _ := json.Marshal(map[string]string{
+		"image_base64": base64.StdEncoding.EncodeToString(rawBytes),
+	})
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Post(aiURL+"/predict", "application/json", bytes.NewReader(payload))
+	if err != nil {
+		return nil, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, false
+	}
+
+	var out pythonCNNPredictResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil || out.Error != "" {
+		return nil, false
+	}
+	return &out, true
+}
 
 var blockedTrashNetAttemptsCounter int64 = 3
 
@@ -533,56 +647,65 @@ func ClassifyAndVerifyImage(req superadmin.AIClassifyRequest) (*superadmin.AICla
 		if estWeight <= 0 {
 			estWeight = matchedSample.EstimatedWeightKg
 		}
+	} else if cnnRes, ok := callPythonCNNClassifier(rawImageBytes); ok {
+		// Gunakan prediksi nyata dari model CNN MobileNetV2 7-Kelas + Triple-Gate OOD/Face Filter!
+		if !cnnRes.IsValidWaste {
+			return &superadmin.AIClassifyResponse{
+				Allowed:             false,
+				Status:              "BUKAN_OBJEK_SAMPAH",
+				PriorityGroup:       "DITOLAK_NON_SAMPAH",
+				BankamiCode:         "NONE",
+				BankamiCategory:     "",
+				TrashNetSourceClass: "non_waste",
+				Confidence:          cnnRes.Confidence,
+				ConfidenceThreshold: threshold,
+				BelowThreshold:      true,
+				EstimatedWeightKg:   0,
+				WeightLabel:         "Ditolak AI Vision (Bukan Objek Sampah Daur Ulang)",
+				SHA256Hash:          shaHash,
+				PHash:               pHash,
+				PHashDistance:       64,
+				MeanLuminance:       imgStats.MeanLuminance,
+				ImageWidth:          imgStats.Width,
+				ImageHeight:         imgStats.Height,
+				PixelDecoded:        imgStats.Decoded,
+				IsTrashNetBlocked:   false,
+				IsDuplicateSuspect:  false,
+				InferenceLatencyMs:  latencyMs,
+				ModelArchitecture:   "MobileNetV2 (7-Class Fine-Tuned + Triple-Gate OOD/Face Guard)",
+				Message:             "Ditolak Otomatis oleh Computer Vision: " + cnnRes.Message + " Silakan arahkan kamera atau unggah foto kardus, kertas, botol plastik PET, kaleng aluminium, atau botol kaca.",
+			}, nil
+		}
+		bankamiCode = cnnRes.BankamiCode
+		bankamiCat = cnnRes.BankamiCategory
+		trashnetClass = cnnRes.TrashNetSourceClass
+		conf = cnnRes.Confidence
+		if estWeight <= 0 && cnnRes.EstimatedWeightKg > 0 {
+			estWeight = cnnRes.EstimatedWeightKg
+		}
 	} else {
 		hint := strings.ToLower(req.CategoryHint + " " + fileName)
-		rDiff := imgStats.MeanR - imgStats.MeanB
-		rgDiff := imgStats.MeanR - imgStats.MeanG
-
 		switch {
-		case strings.Contains(hint, "kardus") || strings.Contains(hint, "kertas") || strings.Contains(hint, "pap") ||
-			(imgStats.Decoded && rDiff >= 13 && rgDiff >= 4 && imgStats.MeanR > 85):
+		case strings.Contains(hint, "kardus") || strings.Contains(hint, "kertas") || strings.Contains(hint, "pap"):
 			bankamiCode = "PAP-02"
-			bankamiCat = "Kertas & Kardus"
+			bankamiCat = "Kertas & Kardus Lipat"
 			trashnetClass = "cardboard"
-			conf = 0.94
-			if estWeight <= 0 {
-				estWeight = 2.8
-			}
+			conf = 0.91
 		case strings.Contains(hint, "kaleng") || strings.Contains(hint, "logam") || strings.Contains(hint, "aluminium") || strings.Contains(hint, "met"):
 			bankamiCode = "MET-03"
 			bankamiCat = "Kaleng Logam / Aluminium"
 			trashnetClass = "metal"
 			conf = 0.92
-			if estWeight <= 0 {
-				estWeight = 1.4
-			}
-		case strings.Contains(hint, "kaca") || strings.Contains(hint, "beling") || strings.Contains(hint, "gls") ||
-			(imgStats.Decoded && imgStats.MeanG > imgStats.MeanR+10 && imgStats.MeanG > imgStats.MeanB+5):
+		case strings.Contains(hint, "kaca") || strings.Contains(hint, "beling") || strings.Contains(hint, "gls"):
 			bankamiCode = "GLS-04"
 			bankamiCat = "Kaca / Botol Beling"
 			trashnetClass = "glass"
-			conf = 0.91
-			if estWeight <= 0 {
-				estWeight = 2.1
-			}
+			conf = 0.90
 		default:
-			if imgStats.Decoded && math.Abs(imgStats.MeanR-imgStats.MeanG) < 7 && math.Abs(imgStats.MeanG-imgStats.MeanB) < 7 && imgStats.MeanR > 100 {
-				bankamiCode = "MET-03"
-				bankamiCat = "Kaleng Logam / Aluminium"
-				trashnetClass = "metal"
-				conf = 0.90
-				if estWeight <= 0 {
-					estWeight = 1.4
-				}
-			} else {
-				bankamiCode = "PET-01"
-				bankamiCat = "Plastik PET (Bening)"
-				trashnetClass = "plastic"
-				conf = 0.93
-				if estWeight <= 0 {
-					estWeight = 1.8
-				}
-			}
+			bankamiCode = "PET-01"
+			bankamiCat = "Plastik PET (Bening)"
+			trashnetClass = "plastic"
+			conf = 0.91
 		}
 	}
 

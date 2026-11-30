@@ -246,6 +246,18 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
     fetchAdminData();
   }, [fetchAdminData]);
 
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setPasswordModalOpen(false);
+        setNotifOpen(false);
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, []);
+
   const readBlobAsDataUrl = (blob) =>
     new Promise((resolve) => {
       const reader = new FileReader();
@@ -469,99 +481,72 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
   ];
 
   return (
-    <div className="flex min-h-screen w-full bg-[#f5f1e4] text-[#2c2e2a] font-sans antialiased selection:bg-[#8ed462] selection:text-[#2c2e2a]">
-      {/* 1. SIDEBAR DESKTOP ELEGAN (STICKY 260PX) */}
-      <aside className="hidden md:flex flex-col justify-between w-64 min-w-[260px] h-screen sticky top-0 bg-[#faf8f3] border-r border-[#e0dbce] p-6 z-40">
-        <div className="space-y-6 overflow-y-auto pr-1">
-          {/* Brand & Role Tag */}
-          <div className="space-y-2">
-            <div
-              className="flex items-center gap-2.5 cursor-pointer group"
+    <div className="crd-layout stf-theme">
+      {/* 1. SIDEBAR DESKTOP SERAGAM PENGURUS (index.css: .crd-sidebar) */}
+      <aside className="crd-sidebar" aria-label="Navigasi Superadmin">
+        <div className="crd-sidebar-top">
+          <div className="crd-brand-block">
+            <button
+              type="button"
+              className="crd-brand-row text-left w-full"
               onClick={onBackToLanding}
-              title="Kembali ke Landing Page"
+              title="Kembali ke Halaman Utama Bankami"
             >
               <LogoSquiggle />
-              <span className="text-xl font-bold tracking-tight text-[#2c2e2a] group-hover:text-[#1b3d24] transition-colors">
-                Bankami
-              </span>
-            </div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1f4e24] bg-[#eff8eb] px-2.5 py-0.5 rounded-full border border-[#c8e6bf]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+              <span className="crd-brand-name">Bankami</span>
+            </button>
+            <div className="crd-role-badge">
+              <span className="crd-role-dot" />
               <span>Superadmin Kelurahan</span>
             </div>
           </div>
 
-          {/* Navigation Sections */}
-          <div className="space-y-5">
-            {navSections.map((sec) => (
-              <nav key={sec.title} className="space-y-1.5" aria-label={sec.title}>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#80827f] px-3 pb-1">
-                  {sec.title}
-                </div>
-                {sec.items.map((item) => {
-                  const isActive = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveTab(item.id)}
-                      className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-[12.5px] font-medium transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-[#2c2e2a] text-white shadow-xs font-semibold'
-                          : 'text-[#4e5149] hover:bg-[#f3eee2] hover:text-[#2c2e2a]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={isActive ? 'text-[#8ed462] shrink-0' : 'text-[#71756d] shrink-0'}>
-                          {item.icon}
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </div>
-                      {item.badge !== undefined && (
-                        <span
-                          className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-[#e5dfcf] text-[#2c2e2a]'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
-            ))}
-          </div>
+          {navSections.map((sec) => (
+            <div key={sec.title} className="crd-nav-section">
+              <div className="crd-nav-caption">{sec.title}</div>
+              {sec.items.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`crd-nav-item ${isActive ? 'active' : ''}`}
+                  >
+                    <span className="crd-nav-left">
+                      <span className="crd-nav-icon">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && (
+                      <span className="crd-nav-count">{item.badge}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
 
-        {/* Sidebar Footer */}
-        <div className="pt-4 border-t border-[#e0dbce] space-y-2.5 shrink-0">
-          <div
+        <div className="crd-sidebar-footer">
+          <button
+            type="button"
             onClick={() => {
               setPassMsg('');
               setPasswordModalOpen(true);
             }}
-            className="flex items-center gap-3 p-2.5 rounded-xl bg-[#f2ede0] border border-[#e5dfcf] cursor-pointer hover:bg-[#eae3d2] transition-colors"
-            title="Klik untuk Ganti Password"
+            className="crd-user-card text-left w-full"
+            title="Klik untuk Ganti Password Akun"
           >
-            <div className="w-8 h-8 rounded-full bg-[#2c2e2a] text-[#8ed462] flex items-center justify-center text-xs font-bold shrink-0">
-              {displayInitials}
+            <div className="crd-user-avatar">{displayInitials}</div>
+            <div className="crd-user-info">
+              <div className="crd-user-name">{displayName}</div>
+              <div className="crd-user-sub">{displayUnit}</div>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-[#2c2e2a] truncate">{displayName}</div>
-              <div className="text-[11px] text-[#6b6e66] truncate">{displayUnit}</div>
-            </div>
-            <KeyRound size={14} className="text-[#80827f]" />
-          </div>
+            <KeyRound size={14} className="text-[#80827f] shrink-0" aria-hidden="true" />
+          </button>
 
-          <button
-            type="button"
-            onClick={onBackToLanding}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-full border border-[#d8d2c3] bg-white hover:bg-[#2c2e2a] hover:text-white hover:border-[#2c2e2a] text-[#2c2e2a] text-xs font-semibold transition-all shadow-xs cursor-pointer"
-          >
-            <LogOut size={13} />
+          <button type="button" onClick={onBackToLanding} className="crd-exit-btn">
+            <LogOut size={13} aria-hidden="true" />
             <span>Kembali ke Beranda</span>
           </button>
         </div>
@@ -570,140 +555,160 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
       {/* 2. MOBILE SLIDE-OVER DRAWER */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 md:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu Navigasi Superadmin"
+          className="fixed inset-0 bg-black/45 backdrop-blur-xs z-50 md:hidden flex"
           onClick={() => setMobileNavOpen(false)}
         >
           <div
-            className="w-72 bg-[#faf8f3] h-full p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
+            className="w-72 max-w-[85vw] bg-[#faf8f3] h-full p-5 flex flex-col justify-between shadow-2xl overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#e4dfd1]">
                 <div className="flex items-center gap-2">
                   <LogoSquiggle />
-                  <span className="text-lg font-bold text-[#2c2e2a]">Bankami</span>
+                  <span className="text-lg font-extrabold text-[#2c2e2a]">Bankami</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
-                  className="p-1.5 rounded-lg hover:bg-[#ede7d8] text-[#2c2e2a]"
+                  className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center hover:bg-[#ede7d8] text-[#2c2e2a]"
+                  aria-label="Tutup Menu"
                 >
-                  <X size={18} />
+                  <X size={18} aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {navSections.map((sec) => (
-                  <div key={sec.title} className="space-y-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#80827f] px-2 pb-1">
-                      {sec.title}
-                    </div>
-                    {sec.items.map((item) => {
-                      const isActive = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setActiveTab(item.id);
-                            setMobileNavOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between p-2.5 rounded-xl text-xs font-medium ${
-                            isActive
-                              ? 'bg-[#2c2e2a] text-white'
-                              : 'text-[#4e5149] hover:bg-[#f3eee2]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <span>{item.icon}</span>
-                            <span>{item.label}</span>
-                          </div>
-                          {item.badge !== undefined && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/20">
-                              {item.badge}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
+              {navSections.map((sec) => (
+                <div key={sec.title} className="crd-nav-section">
+                  <div className="crd-nav-caption">{sec.title}</div>
+                  {sec.items.map((item) => {
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          setMobileNavOpen(false);
+                        }}
+                        className={`crd-nav-item min-h-[44px] ${isActive ? 'active' : ''}`}
+                      >
+                        <span className="crd-nav-left">
+                          <span className="crd-nav-icon">{item.icon}</span>
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge !== undefined && (
+                          <span className="crd-nav-count">{item.badge}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
-            <button
-              type="button"
-              onClick={onBackToLanding}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full bg-white border border-[#d8d2c3] text-xs font-semibold mt-4"
-            >
-              <LogOut size={14} />
-              <span>Kembali ke Beranda</span>
-            </button>
+            <div className="pt-4 border-t border-[#e4dfd1] space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setPassMsg('');
+                  setPasswordModalOpen(true);
+                }}
+                className="crd-user-card text-left w-full"
+              >
+                <div className="crd-user-avatar">{displayInitials}</div>
+                <div className="crd-user-info">
+                  <div className="crd-user-name">{displayName}</div>
+                  <div className="crd-user-sub">Ganti Password</div>
+                </div>
+                <KeyRound size={14} className="text-[#80827f] shrink-0" aria-hidden="true" />
+              </button>
+
+              <button type="button" onClick={onBackToLanding} className="crd-exit-btn min-h-[44px]">
+                <LogOut size={14} aria-hidden="true" />
+                <span>Kembali ke Beranda</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* 3. MAIN WORKSPACE */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Top Header Eksekutif & Elegan */}
-        <header className="h-[70px] border-b border-[#e2ddd0] bg-[#faf8f3]/95 backdrop-blur-md sticky top-0 z-30 px-6 md:px-8 flex items-center justify-between gap-4 transition-all">
+        {/* Top Header Eksekutif Seragam Pengurus */}
+        <header className="h-[70px] border-b border-[#e2ddd0] bg-[#faf8f3]/95 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 md:px-8 flex items-center justify-between gap-3 transition-all">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="p-2 rounded-xl border border-[#ded8c7] bg-white md:hidden text-[#2c2e2a] hover:bg-[#f3ede0] transition-colors"
-              aria-label="Buka Menu"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-[#ded8c7] bg-white md:hidden text-[#2c2e2a] hover:bg-[#f3ede0] transition-colors"
+              aria-label="Buka Menu Navigasi"
             >
-              <Menu size={18} />
+              <Menu size={18} aria-hidden="true" />
             </button>
 
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center gap-1.5 bg-[#eff8eb] text-[#1f4e24] px-2.5 py-1 rounded-full text-[11px] font-bold border border-[#c8e6bf] shrink-0">
+              <span className="inline-flex items-center gap-1.5 bg-[#ede8d8] text-[#4d5147] px-2.5 py-1 rounded-full text-[11px] font-bold border border-[#ded7c4] shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
-                <span>{displayUnit}</span>
+                <span className="truncate max-w-[140px] sm:max-w-none">{displayUnit}</span>
               </span>
-              <ChevronRight size={13} className="text-[#a5a89f] hidden sm:inline shrink-0" />
+              <ChevronRight size={13} className="text-[#a5a89f] hidden sm:inline shrink-0" aria-hidden="true" />
               <h1 className="text-sm md:text-base font-extrabold text-[#2c2e2a] tracking-tight truncate">
                 {pageTitles[activeTab]}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden xl:inline-flex items-center gap-2 text-xs font-semibold text-[#5a5e55] bg-white/80 px-3 py-1.5 rounded-full border border-[#e0dbce] shadow-xs">
-              <Calendar size={13} className="text-[#185e33]" />
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="hidden xl:inline-flex items-center gap-2 text-xs font-semibold text-[#5a5e55] bg-white/80 px-3 py-1.5 rounded-full border border-[#e0dbce] shadow-sm">
+              <Calendar size={13} className="text-[#185e33]" aria-hidden="true" />
               <span>Selasa, 24 Nov 2026</span>
             </div>
 
-            <div className="relative w-44 sm:w-64">
+            <div className="relative w-36 sm:w-64">
+              <label htmlFor="admin-global-search" className="sr-only">
+                Cari log audit, tiket koreksi, atau akun petugas
+              </label>
               <Search
                 size={14}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#80827f] pointer-events-none"
+                aria-hidden="true"
               />
               <input
+                id="admin-global-search"
                 type="text"
                 placeholder="Cari log audit, tiket, akun..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border border-[#ded7c7] focus:border-[#2c2e2a] rounded-full py-1.5 pl-9 pr-10 text-xs text-[#2c2e2a] placeholder-[#80827f] outline-none transition-all shadow-xs"
+                className="w-full bg-white border border-[#ded7c7] focus:border-[#2c2e2a] rounded-full py-1.5 pl-9 pr-12 text-xs text-[#2c2e2a] placeholder-[#80827f] outline-none transition-all shadow-sm"
               />
-              {searchQuery && (
+              {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7d8078] hover:text-[#2c2e2a]"
+                  aria-label="Bersihkan pencarian"
                 >
                   ✕
                 </button>
+              ) : (
+                <kbd className="hidden sm:inline absolute right-2.5 top-1/2 -translate-y-1/2 text-[9.5px] font-mono text-[#8a8e84] bg-[#f0ebd9] px-1.5 py-0.5 rounded border border-[#dfd9c9] pointer-events-none">
+                  ⌘K
+                </kbd>
               )}
             </div>
 
             <div
-              className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#14532d] bg-[#ebf7ef] border border-[#b2e2c2] px-3 py-1.5 rounded-full shadow-xs"
+              className="hidden sm:inline-flex items-center gap-2 text-[11px] font-bold text-[#14532d] bg-[#ebf7ef] border border-[#b2e2c2] px-3 py-1.5 rounded-full shadow-sm"
               title="Dual-Control Maker-Checker & Append-Only Log Aktif"
             >
-              <ShieldCheck size={13} className="text-[#16a34a]" />
-              <span>Dual-Control Aktif</span>
+              <span className="w-2 h-2 rounded-full bg-[#16a34a]" />
+              <ShieldCheck size={14} className="text-[#16a34a]" aria-hidden="true" />
+              <span className="hidden md:inline">Dual-Control Aktif</span>
             </div>
 
             {/* Notification Bell */}
@@ -711,43 +716,43 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
-                className="relative p-2 rounded-xl border border-[#ded8c7] bg-white hover:bg-[#f3ede0] text-[#2c2e2a] transition-colors cursor-pointer"
-                aria-label="Notifikasi"
+                className="p-2 rounded-full bg-white border border-[#ded7c7] text-[#4e5149] hover:text-[#2c2e2a] hover:border-[#2c2e2a] transition-all relative shadow-sm"
+                title="Notifikasi Tata Kelola Sistem"
+                aria-label="Notifikasi Sistem"
               >
-                <Bell size={16} />
-                {notifications.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#dc2626] text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-white">
-                    {notifications.length}
+                <Bell size={14} aria-hidden="true" />
+                {corrections.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#26541a] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                    {corrections.length}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#ded8c8] rounded-2xl shadow-xl p-4 z-50 space-y-3"
+                  className="absolute right-0 top-11 w-72 sm:w-80 bg-white border border-[#ded8c8] rounded-2xl shadow-xl p-4 z-50 space-y-2.5"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between border-b border-[#f0ebd9] pb-2.5">
-                    <div className="font-extrabold text-xs text-[#2c2e2a] flex items-center gap-2">
-                      <Bell size={14} className="text-[#26541a]" />
-                      <span>Notifikasi Tata Kelola Sistem ({notifications.length})</span>
-                    </div>
+                  <div className="flex items-center justify-between border-b border-[#ede7d8] pb-2">
+                    <span className="text-xs font-extrabold text-[#2c2e2a]">
+                      Notifikasi Sistem ({notifications.length})
+                    </span>
                     <button
                       type="button"
                       onClick={() => setNotifOpen(false)}
-                      className="text-[#80827f] hover:text-[#2c2e2a] text-xs font-bold"
+                      className="text-xs text-[#686b63] hover:text-[#2c2e2a] font-bold"
+                      aria-label="Tutup panel notifikasi"
                     >
                       ✕
                     </button>
                   </div>
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                  <div className="space-y-1.5">
                     {notifications.map((msg, i) => (
                       <div
                         key={i}
-                        className="text-xs p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8] text-[#4d5147] flex items-start gap-2.5"
+                        className="p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8] text-[11px] text-[#555850] leading-relaxed"
                       >
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#16a34a] mt-1.5 shrink-0" />
-                        <span className="leading-relaxed">{msg}</span>
+                        {msg}
                       </div>
                     ))}
                   </div>
@@ -755,132 +760,49 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
               )}
             </div>
 
-            {/* User Avatar Mini */}
-            <div
+            {/* User Avatar Header */}
+            <button
+              type="button"
               onClick={() => {
                 setPassMsg('');
                 setPasswordModalOpen(true);
               }}
-              className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full bg-white border border-[#ded8c7] shadow-xs cursor-pointer hover:bg-[#f7f4ed] transition-colors"
-              title="Ganti Password"
+              className="hidden lg:flex items-center gap-2.5 pl-2.5 border-l border-[#ded7c7] text-left cursor-pointer"
+              title="Profil & Ganti Password"
             >
-              <div className="w-6 h-6 rounded-full bg-[#2c2e2a] text-[#8ed462] flex items-center justify-center text-[10px] font-bold">
+              <div className="w-8 h-8 rounded-full bg-[#2c2e2a] text-white flex items-center justify-center text-xs font-bold ring-2 ring-[#e0dbce]">
                 {displayInitials}
               </div>
-              <span className="text-xs font-bold text-[#2c2e2a] hidden md:inline truncate max-w-[100px]">
-                {displayName}
-              </span>
-            </div>
+              <div className="leading-tight">
+                <div className="text-xs font-bold text-[#2c2e2a]">{displayName}</div>
+                <div className="text-[10.5px] text-[#71756d]">Superadmin</div>
+              </div>
+            </button>
           </div>
         </header>
 
-        {/* Global Banner Message */}
-        {bannerMsg && (
-          <div className="mx-6 md:mx-8 mt-5 p-3.5 rounded-xl bg-[#eff8eb] border border-[#b8e2af] text-[#1e501a] text-xs font-semibold flex items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-[#16a34a] shrink-0" />
-              <span>{bannerMsg}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setBannerMsg('')}
-              className="text-[#1e501a] hover:text-black font-bold text-sm px-1.5"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* Password Modal */}
-        {passwordModalOpen && (
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setPasswordModalOpen(false)}
-          >
+        {/* Content Body Canvas (.crd-body dari index.css) */}
+        <main className="crd-body">
+          {bannerMsg && (
             <div
-              className="w-full max-w-md bg-white border border-[#ded8c8] rounded-2xl p-6 shadow-2xl space-y-4"
-              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-between gap-3 bg-[#e8f6ed] border border-[#a8e3bc] text-[#14532d] px-4 py-3 rounded-2xl text-xs font-medium shadow-sm"
+              role="status"
             >
-              <div className="flex items-center justify-between border-b border-[#f0ebd9] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#26541a] text-white flex items-center justify-center">
-                    <KeyRound size={18} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#2c2e2a]">Perbarui Kata Sandi</h3>
-                    <p className="text-[11px] text-[#80827f]">Akun Superadmin • Kelurahan Sukamaju</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPasswordModalOpen(false)}
-                  className="p-1 rounded-lg hover:bg-[#f0ebd9] text-[#71756d]"
-                >
-                  <X size={18} />
-                </button>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={15} className="text-[#16a34a] shrink-0" aria-hidden="true" />
+                <span>{bannerMsg}</span>
               </div>
-
-              {passMsg && (
-                <div
-                  className={`p-3 rounded-xl text-xs font-medium ${
-                    passMsg.includes('berhasil')
-                      ? 'bg-[#eff8eb] text-[#166534] border border-[#c4e8d0]'
-                      : 'bg-[#fee2e2] text-[#991b1b] border border-[#fecaca]'
-                  }`}
-                >
-                  {passMsg}
-                </div>
-              )}
-
-              <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
-                <div>
-                  <label className="block text-xs font-bold text-[#2c2e2a] mb-1">
-                    Password Lama:
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={oldPass}
-                    onChange={(e) => setOldPass(e.target.value)}
-                    placeholder="Masukkan password saat ini..."
-                    className="w-full p-2.5 rounded-xl border border-[#d8d2c3] bg-[#faf8f2] text-xs text-[#2c2e2a] outline-none focus:border-[#26541a]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#2c2e2a] mb-1">
-                    Password Baru (Min. 8 Karakter):
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={newPass}
-                    onChange={(e) => setNewPass(e.target.value)}
-                    placeholder="Minimal 8 karakter unik..."
-                    className="w-full p-2.5 rounded-xl border border-[#d8d2c3] bg-[#faf8f2] text-xs text-[#2c2e2a] outline-none focus:border-[#26541a]"
-                  />
-                </div>
-                <div className="pt-2 flex justify-end gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setPasswordModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#d8d2c3] text-xs font-bold text-[#4e5149] hover:bg-[#f3ede0]"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs font-bold shadow-xs"
-                  >
-                    Simpan Password
-                  </button>
-                </div>
-              </form>
+              <button
+                type="button"
+                onClick={() => setBannerMsg('')}
+                className="font-bold hover:text-black p-1 text-sm leading-none"
+                aria-label="Tutup notifikasi"
+              >
+                ✕
+              </button>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Content Body */}
-        <main className="p-6 md:p-8 flex-1">
           {activeTab === 'dashboard' && (
             <AdminOverviewPage
               wasteBanks={wasteBanks}
@@ -989,6 +911,90 @@ export const AdminDashboard = ({ onBackToLanding, currentUser }) => {
           )}
         </main>
       </div>
+
+      {/* MODAL GANTI PASSWORD SENDIRI */}
+      {passwordModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-password-title"
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+          onClick={() => setPasswordModalOpen(false)}
+        >
+          <div
+            className="bg-white border border-[#ded8c8] rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#ede7d8] pb-3">
+              <h2
+                id="admin-password-title"
+                className="text-base font-extrabold text-[#2c2e2a] flex items-center gap-2"
+              >
+                <KeyRound size={16} className="text-[#26541a]" aria-hidden="true" />
+                <span>Profil & Ganti Password</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPasswordModalOpen(false)}
+                className="text-xs font-bold text-[#686b63] hover:text-[#2c2e2a]"
+                aria-label="Tutup dialog"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="text-xs text-[#5d6058]">
+              Akun: <strong className="text-[#2c2e2a]">{displayName}</strong> (Superadmin • {displayUnit})
+            </div>
+            {passMsg && (
+              <div
+                className={`p-2.5 rounded-xl text-xs font-semibold border ${
+                  passMsg.includes('berhasil')
+                    ? 'bg-[#eff8eb] border-[#c8e6bf] text-[#22531c]'
+                    : 'bg-[#fee2e2] border-[#fecaca] text-[#991b1b]'
+                }`}
+              >
+                {passMsg}
+              </div>
+            )}
+            <form onSubmit={handlePasswordSubmit} className="space-y-3">
+              <div>
+                <label htmlFor="admin-old-pass" className="block text-xs font-bold text-[#2c2e2a] mb-1">
+                  Password Lama
+                </label>
+                <input
+                  id="admin-old-pass"
+                  type="password"
+                  required
+                  value={oldPass}
+                  onChange={(e) => setOldPass(e.target.value)}
+                  placeholder="Masukkan password saat ini"
+                  className="w-full px-3 py-2 rounded-xl border border-[#ded8c8] bg-[#faf8f2] text-xs text-[#2c2e2a] outline-none focus:border-[#26541a]"
+                />
+              </div>
+              <div>
+                <label htmlFor="admin-new-pass" className="block text-xs font-bold text-[#2c2e2a] mb-1">
+                  Password Baru (Min. 8 Karakter)
+                </label>
+                <input
+                  id="admin-new-pass"
+                  type="password"
+                  required
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  placeholder="Masukkan password baru"
+                  className="w-full px-3 py-2 rounded-xl border border-[#ded8c8] bg-[#faf8f2] text-xs text-[#2c2e2a] outline-none focus:border-[#26541a]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              >
+                Simpan Password Baru
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

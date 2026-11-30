@@ -113,19 +113,19 @@ export const AdminOverviewPage = ({
         </div>
       </section>
 
-      {/* 2. 4 EXECUTIVE KPI CARDS */}
+      {/* 2. 4 EXECUTIVE KPI CARDS (SERAGAM PENGURUS DENGAN GROUNDED FOOTER STRIP) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Card 1: Bank Sampah Aktif */}
         <button
           type="button"
           onClick={() => setActiveTab('waste-banks')}
-          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
         >
-          <div className="space-y-3 w-full">
+          <div className="p-5 pb-4 space-y-3 w-full">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] group-hover:bg-[#26541a] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
-                  <Building2 size={18} />
+                  <Building2 size={17} aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[#2c2e2a]">Bank Sampah Aktif</div>
@@ -136,15 +136,16 @@ export const AdminOverviewPage = ({
                 100% Siap
               </span>
             </div>
-            <div>
-              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
-                {activeWasteBanks} / {wasteBanks.length} <span className="text-sm font-semibold text-[#71756d]">Unit</span>
-              </div>
-              <div className="text-[11px] text-[#26541a] font-semibold mt-0.5 flex items-center gap-1">
-                <span>Kelola unit pos & penugasan</span>
-                <ChevronRight size={11} />
-              </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black text-[#2c2e2a] tracking-tight tabular-nums leading-none">
+                {activeWasteBanks}/{wasteBanks.length}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Unit Pos</span>
             </div>
+          </div>
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Kelola unit pos & jadwal</span>
+            <ChevronRight size={13} aria-hidden="true" />
           </div>
         </button>
 
@@ -152,32 +153,33 @@ export const AdminOverviewPage = ({
         <button
           type="button"
           onClick={() => setActiveTab('users')}
-          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
         >
-          <div className="space-y-3 w-full">
+          <div className="p-5 pb-4 space-y-3 w-full">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] border border-[#ded8fc] text-[#6d4ce6] group-hover:bg-[#6d4ce6] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
-                  <Users size={18} />
+                <div className="w-9 h-9 rounded-xl bg-[#f4efe2] border border-[#dfd8c5] text-[#2c2e2a] group-hover:bg-[#2c2e2a] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <Users size={17} aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[#2c2e2a]">Pengguna Role RBAC</div>
                   <div className="text-[11px] text-[#7a7d75]">Pengurus & Koordinator</div>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#f4efe2] text-[#2c2e2a] border border-[#dfd8c5]">
                 Petugas
               </span>
             </div>
-            <div>
-              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
-                {userAccounts.length} <span className="text-sm font-semibold text-[#71756d]">Akun</span>
-              </div>
-              <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5 flex items-center gap-1">
-                <span>Kelola akun & status lockout</span>
-                <ChevronRight size={11} />
-              </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black text-[#2c2e2a] tracking-tight tabular-nums leading-none">
+                {userAccounts.length}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Akun Terdaftar</span>
             </div>
+          </div>
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Kelola akun & status lockout</span>
+            <ChevronRight size={13} aria-hidden="true" />
           </div>
         </button>
 
@@ -185,32 +187,33 @@ export const AdminOverviewPage = ({
         <button
           type="button"
           onClick={() => setActiveTab('ai-monitoring')}
-          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
         >
-          <div className="space-y-3 w-full">
+          <div className="p-5 pb-4 space-y-3 w-full">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#effaf4] border border-[#c6edda] text-[#1f7a4c] group-hover:bg-[#1f7a4c] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
-                  <Cpu size={18} />
+                <div className="w-9 h-9 rounded-xl bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] group-hover:bg-[#26541a] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <Cpu size={17} aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[#2c2e2a]">Klasifikasi AI</div>
-                  <div className="text-[11px] text-[#7a7d75]">TrashNet Pretrained</div>
+                  <div className="text-[11px] text-[#7a7d75]">TrashNet Fine-Tuned</div>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#effaf4] text-[#1f7a4c] border border-[#c6edda]">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf] tabular-nums">
                 91.8% Akurasi
               </span>
             </div>
-            <div>
-              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
-                1.2 <span className="text-sm font-semibold text-[#71756d]">detik / job</span>
-              </div>
-              <div className="text-[11px] text-[#1f7a4c] font-semibold mt-0.5 flex items-center gap-1">
-                <span>Tingkat koreksi 6.2% • Stabil</span>
-                <ChevronRight size={11} />
-              </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black text-[#26541a] tracking-tight tabular-nums leading-none">
+                1.2
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">detik / inferensi</span>
             </div>
+          </div>
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Tingkat koreksi 6.2% • Stabil</span>
+            <ChevronRight size={13} aria-hidden="true" />
           </div>
         </button>
 
@@ -218,32 +221,33 @@ export const AdminOverviewPage = ({
         <button
           type="button"
           onClick={() => setActiveTab('corrections')}
-          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group cursor-pointer flex flex-col justify-between"
         >
-          <div className="space-y-3 w-full">
+          <div className="p-5 pb-4 space-y-3 w-full">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#fdf2f4] border border-[#fadce2] text-[#d9487b] group-hover:bg-[#d9487b] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
-                  <ShieldCheck size={18} />
+                <div className="w-9 h-9 rounded-xl bg-[#faf6eb] border border-[#e9d8a6] text-[#8a6116] group-hover:bg-[#8a6116] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <ShieldCheck size={17} aria-hidden="true" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[#2c2e2a]">Koreksi Menunggu</div>
                   <div className="text-[11px] text-[#7a7d75]">Maker-Checker</div>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#fef3c7] text-[#92400e] border border-[#fde68a]">
-                Pending
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+                Antrean
               </span>
             </div>
-            <div>
-              <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">
-                {corrections.length} <span className="text-sm font-semibold text-[#71756d]">Tiket</span>
-              </div>
-              <div className="text-[11px] text-[#92400e] font-semibold mt-0.5 flex items-center gap-1">
-                <span>Otorisasi Maker != Checker</span>
-                <ChevronRight size={11} />
-              </div>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black text-[#2c2e2a] tracking-tight tabular-nums leading-none">
+                {corrections.length}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Tiket Aktif</span>
             </div>
+          </div>
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Otorisasi Maker != Checker</span>
+            <ChevronRight size={13} aria-hidden="true" />
           </div>
         </button>
       </div>
@@ -255,8 +259,8 @@ export const AdminOverviewPage = ({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[#fef3c7] text-[#92400e] flex items-center justify-center">
-                  <Scale size={16} />
+                <div className="w-8 h-8 rounded-lg bg-[#faf6eb] border border-[#e9d8a6] text-[#8a6116] flex items-center justify-center">
+                  <Scale size={16} aria-hidden="true" />
                 </div>
                 <div>
                   <h3 className="text-xs font-extrabold text-[#2c2e2a]">Persetujuan Koreksi Saldo</h3>
@@ -266,16 +270,17 @@ export const AdminOverviewPage = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('corrections')}
-                className="text-[11px] font-bold text-[#26541a] hover:underline"
+                className="text-[11px] font-bold text-[#26541a] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
               >
-                Buka Meja →
+                <span>Buka Meja</span>
+                <ChevronRight size={12} aria-hidden="true" />
               </button>
             </div>
 
             <div className="mt-4">
               {corrections.length === 0 ? (
                 <div className="p-6 rounded-xl bg-[#faf8f2] border border-[#ede7d8] text-center space-y-1">
-                  <CheckCircle2 size={24} className="text-[#16a34a] mx-auto" />
+                  <CheckCircle2 size={24} className="text-[#16a34a] mx-auto" aria-hidden="true" />
                   <div className="text-xs font-bold text-[#2c2e2a]">Semua Pengajuan Bersih</div>
                   <p className="text-[11px] text-[#71756d]">
                     Tidak ada pengajuan koreksi saldo yang menunggu persetujuan.
@@ -290,7 +295,7 @@ export const AdminOverviewPage = ({
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-[#2c2e2a]">{c.id} • {c.memberName}</span>
-                        <span className="text-xs font-extrabold text-[#92400e]">{c.deltaKg}</span>
+                        <span className="text-xs font-extrabold text-[#8a6116] tabular-nums">{c.deltaKg}</span>
                       </div>
                       <p className="text-[11px] text-[#555850] line-clamp-1">
                         Pengaju: {c.makerStaff} • "{c.reason}"
@@ -329,8 +334,8 @@ export const AdminOverviewPage = ({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[#effaf4] text-[#1f7a4c] flex items-center justify-center">
-                  <Cpu size={16} />
+                <div className="w-8 h-8 rounded-lg bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] flex items-center justify-center">
+                  <Cpu size={16} aria-hidden="true" />
                 </div>
                 <div>
                   <h3 className="text-xs font-extrabold text-[#2c2e2a]">Monitoring Kualitas AI</h3>
@@ -340,35 +345,36 @@ export const AdminOverviewPage = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('ai-monitoring')}
-                className="text-[11px] font-bold text-[#26541a] hover:underline"
+                className="text-[11px] font-bold text-[#26541a] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
               >
-                Detail →
+                <span>Detail</span>
+                <ChevronRight size={12} aria-hidden="true" />
               </button>
             </div>
 
             <div className="mt-4 space-y-2 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
                 <span className="text-[#555850]">Plastik PET (Prec. / Recall)</span>
-                <strong className="text-[#1f7a4c] font-bold">94.2% / 91.5%</strong>
+                <strong className="text-[#26541a] font-bold tabular-nums">94.2% / 91.5%</strong>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
                 <span className="text-[#555850]">Kardus & Kertas (Prec. / Recall)</span>
-                <strong className="text-[#1f7a4c] font-bold">91.0% / 88.4%</strong>
+                <strong className="text-[#26541a] font-bold tabular-nums">91.0% / 88.4%</strong>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]">
                 <span className="text-[#555850]">Selisih Bobot vs Timbangan</span>
-                <strong className="text-[#2c2e2a] font-bold">Rata-rata ±0.18 kg</strong>
+                <strong className="text-[#2c2e2a] font-bold tabular-nums">Rata-rata ±0.18 kg</strong>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#fee2e2]/60 border border-[#fecaca]">
                 <span className="text-[#991b1b]">Foto Duplikat Terblokir</span>
-                <strong className="text-[#dc2626] font-bold">3 Ditolak Sistem</strong>
+                <strong className="text-[#dc2626] font-bold tabular-nums">3 Ditolak Sistem</strong>
               </div>
             </div>
           </div>
 
           <div className="text-[10.5px] text-[#80827f] pt-2 border-t border-[#f0ebd9] flex items-center justify-between">
             <span>Stanford TrashNet (2.527)</span>
-            <span className="font-semibold text-[#1f7a4c]">Perceptual Hash Guard</span>
+            <span className="font-semibold text-[#26541a]">Perceptual Hash Guard</span>
           </div>
         </div>
 
@@ -383,11 +389,11 @@ export const AdminOverviewPage = ({
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               {[
                 { label: 'Otorisasi Koreksi', tab: 'corrections', icon: ShieldCheck, color: 'text-[#26541a]' },
-                { label: 'Log Audit Global', tab: 'audit', icon: FileText, color: 'text-[#6d4ce6]' },
-                { label: 'Unit Bank Sampah', tab: 'waste-banks', icon: Building2, color: 'text-[#0284c7]' },
-                { label: 'Manajemen Akun', tab: 'users', icon: Users, color: 'text-[#d9487b]' },
-                { label: 'Master Kategori', tab: 'categories', icon: Layers, color: 'text-[#d97706]' },
-                { label: 'Konfigurasi Sistem', tab: 'settings', icon: Settings, color: 'text-[#4f46e5]' },
+                { label: 'Log Audit Global', tab: 'audit', icon: FileText, color: 'text-[#26541a]' },
+                { label: 'Unit Bank Sampah', tab: 'waste-banks', icon: Building2, color: 'text-[#26541a]' },
+                { label: 'Manajemen Akun', tab: 'users', icon: Users, color: 'text-[#8a6116]' },
+                { label: 'Master Kategori', tab: 'categories', icon: Layers, color: 'text-[#8a6116]' },
+                { label: 'Konfigurasi Sistem', tab: 'settings', icon: Settings, color: 'text-[#2c2e2a]' },
               ].map((q) => {
                 const IconComponent = q.icon;
                 return (
@@ -395,9 +401,9 @@ export const AdminOverviewPage = ({
                     key={q.tab}
                     type="button"
                     onClick={() => setActiveTab(q.tab)}
-                    className="p-3 rounded-xl bg-[#faf8f2] hover:bg-[#f0ebd9] border border-[#ede7d8] hover:border-[#ded8c8] text-left transition-all group cursor-pointer"
+                    className="p-3 rounded-xl bg-[#faf8f2] hover:bg-[#f0ebd9] border border-[#ede7d8] hover:border-[#26541a] text-left transition-all group cursor-pointer"
                   >
-                    <IconComponent size={16} className={`${q.color} mb-1.5`} />
+                    <IconComponent size={16} className={`${q.color} mb-1.5`} aria-hidden="true" />
                     <div className="text-xs font-bold text-[#2c2e2a] leading-tight group-hover:text-[#26541a]">
                       {q.label}
                     </div>
@@ -416,57 +422,61 @@ export const AdminOverviewPage = ({
 
       {/* 4. BARIS BAWAH: LOG AUDIT TERBARU & PARAMETER KONFIGURASI */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Log Audit Global Append-Only Terbaru (2 Kolom Lebar) */}
-        <div className="lg:col-span-2 bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
-            <div>
-              <h3 className="text-xs font-extrabold text-[#2c2e2a]">
-                Log Audit Global Append-Only Terbaru (Immutable)
-              </h3>
-              <p className="text-[10.5px] text-[#80827f]">
-                Rekaman transaksi permanen tanpa izin hapus (Read-Only)
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('audit')}
-              className="text-[11px] font-bold text-[#26541a] hover:underline"
-            >
-              Lihat Semua Log →
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-[#faf8f2] border-b border-[#ede7d8] text-[#80827f] font-bold">
-                  <th className="py-2.5 px-3">ID & Waktu</th>
-                  <th className="py-2.5 px-3">Pelaku</th>
-                  <th className="py-2.5 px-3">Aksi</th>
-                  <th className="py-2.5 px-3">Sebelum</th>
-                  <th className="py-2.5 px-3">Sesudah</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f0ebd9]">
-                {auditLogs.slice(0, 4).map((l) => (
-                  <tr key={l.id} className="hover:bg-[#faf8f2]/60">
-                    <td className="py-2.5 px-3">
-                      <strong className="text-[#2c2e2a]">{l.id}</strong>
-                      <div className="text-[10px] text-[#80827f]">{l.timestamp}</div>
-                    </td>
-                    <td className="py-2.5 px-3 text-[#4d5147]">{l.actor}</td>
-                    <td className="py-2.5 px-3">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eff8eb] text-[#26541a] border border-[#c8e6bf]">
-                        {l.actionType}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-[#80827f] truncate max-w-[120px]">{l.beforeVal}</td>
-                    <td className="py-2.5 px-3 text-[#166534] font-semibold truncate max-w-[140px]">{l.afterVal}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {/* Log Audit Global Append-Only Terbaru (2 Kolom Lebar, menggunakan BankamiTable seragam Pengurus) */}
+        <div className="lg:col-span-2">
+          <BankamiTable
+            title="Log Audit Global Append-Only Terbaru (Immutable)"
+            subtitle="Rekaman transaksi permanen tanpa izin hapus (Read-Only)"
+            badgeText={`${auditLogs.length} Kejadian`}
+            headerAction={
+              <BankamiActionBtn onClick={() => setActiveTab('audit')}>
+                <span>Lihat Semua Log</span>
+                <ChevronRight size={13} aria-hidden="true" />
+              </BankamiActionBtn>
+            }
+            columns={[
+              {
+                key: 'id',
+                label: 'ID & Waktu',
+                render: (l) => (
+                  <div>
+                    <strong className="text-xs font-extrabold text-[#2c2e2a]">{l.id}</strong>
+                    <BankamiMetaLine>{l.timestamp}</BankamiMetaLine>
+                  </div>
+                ),
+              },
+              {
+                key: 'actor',
+                label: 'Pelaku',
+                render: (l) => <span className="text-xs font-semibold text-[#2c2e2a]">{l.actor}</span>,
+              },
+              {
+                key: 'actionType',
+                label: 'Aksi',
+                render: (l) => (
+                  <BankamiBadge variant={l.actionType?.includes('KOREKSI') ? 'warning' : 'success'}>
+                    {l.actionType}
+                  </BankamiBadge>
+                ),
+              },
+              {
+                key: 'afterVal',
+                label: 'Perubahan Nilai',
+                render: (l) => (
+                  <div className="max-w-[200px] truncate">
+                    <div className="text-xs font-semibold text-[#166534] truncate">{l.afterVal}</div>
+                    <BankamiMetaLine>Sebelum: {l.beforeVal}</BankamiMetaLine>
+                  </div>
+                ),
+              },
+            ]}
+            data={auditLogs.slice(0, 4)}
+            rowKey="id"
+            emptyTitle="Belum Ada Log Audit"
+            emptySubtitle="Seluruh transaksi mutasi dan perubahan parameter akan muncul di sini."
+            footerLeft="PostgreSQL RLS Append-Only Aktif"
+            footerRight="Tidak dapat diubah atau dihapus"
+          />
         </div>
 
         {/* Parameter Konfigurasi Aktif */}
@@ -480,9 +490,10 @@ export const AdminOverviewPage = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('settings')}
-                className="text-[11px] font-bold text-[#26541a] hover:underline"
+                className="text-[11px] font-bold text-[#26541a] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
               >
-                Ubah →
+                <span>Ubah</span>
+                <ChevronRight size={12} aria-hidden="true" />
               </button>
             </div>
 

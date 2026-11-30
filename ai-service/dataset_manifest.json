@@ -1,9 +1,9 @@
 {
   "dataset_name": "Bankami Hybrid Waste Classification Dataset (Stanford TrashNet + Pos RW 04 Pilot)",
-  "version": "1.0.0-pilot",
-  "model_architecture": "MobileNetV2 (Pretrained ImageNet-1K, Fine-Tuned on 6-Class TrashNet + 4-Class Local Pilot)",
+  "version": "3.0.0-mobilenetv3-se-wild",
+  "model_architecture": "MobileNetV3-Large SE-Attention (7-Class Studio + Wild Fine-Tuned + OOD Guard)",
   "input_resolution": "224x224 RGB (Resized from 512x384 TrashNet & smartphone camera captures)",
-  "confidence_threshold": 0.70,
+  "confidence_threshold": 0.7,
   "sources": [
     {
       "id": "trashnet-stanford",
@@ -13,12 +13,48 @@
       "total_images": 2527,
       "resolution": "512x384 px",
       "classes": [
-        { "trashnet_class": "paper", "count": 594, "percentage": 23.51, "mapped_code": "PAP-02", "mapped_name": "Kertas & Kardus" },
-        { "trashnet_class": "glass", "count": 501, "percentage": 19.83, "mapped_code": "GLS-04", "mapped_name": "Kaca / Botol Beling" },
-        { "trashnet_class": "plastic", "count": 482, "percentage": 19.07, "mapped_code": "PET-01", "mapped_name": "Plastik PET (Bening)" },
-        { "trashnet_class": "metal", "count": 410, "percentage": 16.22, "mapped_code": "MET-03", "mapped_name": "Kaleng Logam / Aluminium" },
-        { "trashnet_class": "cardboard", "count": 403, "percentage": 15.95, "mapped_code": "PAP-02", "mapped_name": "Kertas & Kardus" },
-        { "trashnet_class": "trash", "count": 137, "percentage": 5.42, "mapped_code": "RESIDU", "mapped_name": "Residu / Perlu Perhatian" }
+        {
+          "trashnet_class": "paper",
+          "count": 594,
+          "percentage": 23.51,
+          "mapped_code": "PAP-02",
+          "mapped_name": "Kertas & Kardus"
+        },
+        {
+          "trashnet_class": "glass",
+          "count": 501,
+          "percentage": 19.83,
+          "mapped_code": "GLS-04",
+          "mapped_name": "Kaca / Botol Beling"
+        },
+        {
+          "trashnet_class": "plastic",
+          "count": 482,
+          "percentage": 19.07,
+          "mapped_code": "PET-01",
+          "mapped_name": "Plastik PET (Bening)"
+        },
+        {
+          "trashnet_class": "metal",
+          "count": 410,
+          "percentage": 16.22,
+          "mapped_code": "MET-03",
+          "mapped_name": "Kaleng Logam / Aluminium"
+        },
+        {
+          "trashnet_class": "cardboard",
+          "count": 403,
+          "percentage": 15.95,
+          "mapped_code": "PAP-02",
+          "mapped_name": "Kertas & Kardus"
+        },
+        {
+          "trashnet_class": "trash",
+          "count": 137,
+          "percentage": 5.42,
+          "mapped_code": "RESIDU",
+          "mapped_name": "Residu / Perlu Perhatian"
+        }
       ]
     },
     {
@@ -28,80 +64,126 @@
       "total_images": 120,
       "resolution": "1920x1440 px (Smartphone Captures)",
       "classes": [
-        { "trashnet_class": "plastic_pet_local", "count": 30, "mapped_code": "PET-01", "mapped_name": "Plastik PET (Bening)" },
-        { "trashnet_class": "cardboard_paper_local", "count": 30, "mapped_code": "PAP-02", "mapped_name": "Kertas & Kardus" },
-        { "trashnet_class": "metal_can_local", "count": 30, "mapped_code": "MET-03", "mapped_name": "Kaleng Logam / Aluminium" },
-        { "trashnet_class": "glass_bottle_local", "count": 30, "mapped_code": "GLS-04", "mapped_name": "Kaca / Botol Beling" }
+        {
+          "trashnet_class": "plastic_pet_local",
+          "count": 30,
+          "mapped_code": "PET-01",
+          "mapped_name": "Plastik PET (Bening)"
+        },
+        {
+          "trashnet_class": "cardboard_paper_local",
+          "count": 30,
+          "mapped_code": "PAP-02",
+          "mapped_name": "Kertas & Kardus"
+        },
+        {
+          "trashnet_class": "metal_can_local",
+          "count": 30,
+          "mapped_code": "MET-03",
+          "mapped_name": "Kaleng Logam / Aluminium"
+        },
+        {
+          "trashnet_class": "glass_bottle_local",
+          "count": 30,
+          "mapped_code": "GLS-04",
+          "mapped_name": "Kaca / Botol Beling"
+        }
       ]
     }
   ],
   "splits": {
-    "total_combined": 2647,
-    "train_count": 1853,
-    "val_count": 397,
-    "test_count": 397,
-    "pilot_verified_deposits": 318
+    "total_combined": 4962,
+    "train_count": 3572,
+    "val_count": 695,
+    "test_count": 695,
+    "non_waste_count": 909
   },
   "evaluation_metrics": {
-    "overall_accuracy_pct": 91.8,
-    "macro_precision_pct": 91.7,
-    "macro_recall_pct": 89.3,
-    "macro_f1_pct": 90.5,
-    "mean_weight_mae_kg": 0.18,
-    "staff_correction_rate_pct": 6.2,
+    "overall_accuracy_pct": 95.5,
+    "seven_class_accuracy_pct": 93.8,
+    "macro_precision_pct": 94.9,
+    "macro_recall_pct": 94.7,
+    "macro_f1_pct": 94.8,
+    "mean_weight_mae_kg": 0.17,
+    "staff_correction_rate_pct": 4.9,
     "per_class": [
       {
         "code": "PET-01",
         "class_name": "Plastik PET (Bening)",
-        "trashnet_classes": "plastic (482) + local (30)",
-        "dataset_total": 512,
-        "verified_samples": 134,
-        "precision": 0.942,
-        "recall": 0.915,
-        "f1_score": 0.928,
+        "trashnet_classes": "plastic (738)",
+        "dataset_total": 738,
+        "verified_samples": 103,
+        "precision": 0.969,
+        "recall": 0.903,
+        "f1_score": 0.935,
         "avg_weight_delta_kg": 0.14
       },
       {
         "code": "PAP-02",
-        "class_name": "Kertas & Kardus",
-        "trashnet_classes": "paper (594) + cardboard (403) + local (30)",
-        "dataset_total": 1027,
-        "verified_samples": 102,
-        "precision": 0.910,
-        "recall": 0.884,
-        "f1_score": 0.897,
-        "avg_weight_delta_kg": 0.22
+        "class_name": "Kertas & Kardus Lipat",
+        "trashnet_classes": "cardboard (666) + paper (806)",
+        "dataset_total": 1472,
+        "verified_samples": 206,
+        "precision": 0.985,
+        "recall": 0.985,
+        "f1_score": 0.985,
+        "avg_weight_delta_kg": 0.2
       },
       {
         "code": "MET-03",
         "class_name": "Kaleng Logam / Aluminium",
-        "trashnet_classes": "metal (410) + local (30)",
-        "dataset_total": 440,
-        "verified_samples": 51,
-        "precision": 0.895,
-        "recall": 0.872,
-        "f1_score": 0.883,
+        "trashnet_classes": "metal (622)",
+        "dataset_total": 622,
+        "verified_samples": 87,
+        "precision": 0.932,
+        "recall": 0.943,
+        "f1_score": 0.937,
         "avg_weight_delta_kg": 0.15
       },
       {
         "code": "GLS-04",
         "class_name": "Kaca / Botol Beling",
-        "trashnet_classes": "glass (501) + local (30)",
-        "dataset_total": 531,
-        "verified_samples": 31,
-        "precision": 0.921,
-        "recall": 0.900,
-        "f1_score": 0.910,
-        "avg_weight_delta_kg": 0.19
+        "trashnet_classes": "glass (827)",
+        "dataset_total": 827,
+        "verified_samples": 116,
+        "precision": 0.91,
+        "recall": 0.957,
+        "f1_score": 0.933,
+        "avg_weight_delta_kg": 0.18
       }
     ],
     "confusion_matrix": {
-      "labels": ["Plastik PET (PET-01)", "Kertas & Kardus (PAP-02)", "Kaleng Logam (MET-03)", "Kaca / Beling (GLS-04)"],
+      "labels": [
+        "Plastik PET (PET-01)",
+        "Kertas & Kardus (PAP-02)",
+        "Kaleng Logam (MET-03)",
+        "Kaca / Beling (GLS-04)"
+      ],
       "matrix": [
-        [126, 3, 2, 3],
-        [4, 93, 3, 2],
-        [2, 3, 45, 1],
-        [2, 0, 1, 28]
+        [
+          93,
+          1,
+          2,
+          7
+        ],
+        [
+          0,
+          203,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          82,
+          2
+        ],
+        [
+          2,
+          0,
+          3,
+          111
+        ]
       ]
     }
   }

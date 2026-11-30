@@ -246,17 +246,17 @@ export const AdminUsersPage = ({
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] text-[#6d4ce6] border border-[#ded8fc] flex items-center justify-center">
-              <Building2 size={18} />
+            <div className="w-9 h-9 rounded-xl bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6] flex items-center justify-center">
+              <Building2 size={18} aria-hidden="true" />
             </div>
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
               RW
             </span>
           </div>
           <div>
             <div className="text-xs font-bold text-[#2c2e2a]">Koordinator RW</div>
-            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">{koordinatorCount} Pejabat</div>
-            <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5">Akses agregat hanya-baca</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight tabular-nums">{koordinatorCount} Pejabat</div>
+            <div className="text-[11px] text-[#8a6116] font-semibold mt-0.5">Akses agregat hanya-baca</div>
           </div>
         </button>
 
@@ -424,8 +424,8 @@ export const AdminUsersPage = ({
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                               isKoord
-                                ? 'bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]'
-                                : 'bg-[#effaf4] text-[#1f7a4c] border border-[#c6edda]'
+                                ? 'bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]'
+                                : 'bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]'
                             }`}
                           >
                             {u.role}

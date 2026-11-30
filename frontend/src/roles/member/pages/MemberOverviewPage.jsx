@@ -1,14 +1,30 @@
 import React from 'react';
-import { HeroPersonaPortrait } from '../../../components/flowora/FloworaIcons';
+import {
+  Layers,
+  Camera,
+  BookOpen,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronRight,
+  PieChart,
+  ShieldCheck,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  BankamiTable,
+  BankamiBadge,
+} from '../../../components/common/BankamiTable';
 
 /**
- * MemberOverviewPage - Halaman 1: Beranda & Ringkasan (/member/dashboard)
- * 100% Sesuai FITUR.md Bab 2.2.1
+ * MemberOverviewPage - Halaman 1: Beranda & Ringkasan Warga (/member/dashboard)
+ * Diselaraskan 100% dengan sistem visual Pengurus (2-Layer Structured Ledger Header,
+ * 4 Executive KPI Cards dengan footer strip #faf8f2, Split 7:5, dan BankamiTable).
  */
 export const MemberOverviewPage = ({
-  balance,
-  deposits,
-  ledger,
+  balance = 0,
+  deposits = [],
+  ledger = [],
   latestDeposit,
   setActiveTab,
   handleRetryClassification,
@@ -16,436 +32,530 @@ export const MemberOverviewPage = ({
   memberCode = 'ANG-041',
   unitName = 'Pos Bank Sampah RW 04 Melati',
 }) => {
-                return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* HERO CARD WARGA + 4 METRIK UTAMA */}
-      <section className="flw-hero-card">
-        <div className="flw-hero-banner">
-          <div className="flw-hero-left">
-            <div className="flw-hero-portrait">
-              <HeroPersonaPortrait role="anggota" />
-    </div>
-            <div className="flw-hero-greeting">
-              <div className="flw-hero-hello">Portal Warga Pemilah Sampah • {memberCode}</div>
-              <div className="flw-hero-name">
-                <span>{displayName}</span>
-    </div>
-              <div className="flw-hero-quote">
-                Unit Terdaftar: {unitName} • Jadwal Penimbangan: Sabtu (08:00 - 11:30 WIB)
-    </div>
-    </div>
-    </div>
+  const pendingCount = deposits.filter(
+    (d) => d.status === 'MENUNGGU_VERIFIKASI' || d.status === 'PERLU_PERHATIAN'
+  ).length;
+  const failedCount = deposits.filter((d) => d.status === 'GAGAL_KLASIFIKASI').length;
+  const confirmedCount = deposits.filter(
+    (d) => d.status === 'DIKONFIRMASI' || d.status === 'DIKOREKSI'
+  ).length;
 
-          <div className="flw-hero-right">
-                        <button
-                          type="button"
+  const materialBreakdown = [
+    { name: 'Plastik PET (Bening)', code: 'PET-01', pct: 42, color: '#26541a' },
+    { name: 'Kertas & Kardus Lipat', code: 'PAP-02', pct: 32, color: '#468932' },
+    { name: 'Kaleng Logam / Aluminium', code: 'MET-03', pct: 16, color: '#8a6116' },
+    { name: 'Kaca / Botol Beling', code: 'GLS-04', pct: 10, color: '#7a7d75' },
+  ];
+
+  const ledgerColumns = [
+    {
+      key: 'refCode',
+      label: 'Referensi & Waktu',
+      sortable: true,
+      render: (row) => (
+        <div>
+          <div className="font-bold text-[#2c2e2a]">{row.refCode}</div>
+          <div className="text-[11px] text-[#686b63]">{row.date}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      label: 'Jenis Transaksi',
+      sortable: true,
+      render: (row) => (
+        <BankamiBadge variant={row.isPositive ? 'success' : 'warning'}>
+          {row.type}
+        </BankamiBadge>
+      ),
+    },
+    {
+      key: 'deltaKg',
+      label: 'Perubahan',
+      align: 'right',
+      sortable: true,
+      render: (row) => (
+        <span
+          className={`font-extrabold tabular-nums ${
+            row.isPositive ? 'text-[#166534]' : 'text-[#991b1b]'
+          }`}
+        >
+          {row.deltaKg}
+        </span>
+      ),
+    },
+    {
+      key: 'verifier',
+      label: 'Pengurus Verifikator',
+      render: (row) => <span className="text-xs text-[#2c2e2a] font-medium">{row.verifier}</span>,
+    },
+    {
+      key: 'auditNote',
+      label: 'Catatan Audit',
+      render: (row) => <span className="text-xs text-[#555850]">{row.auditNote}</span>,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* 1. HEADER RINGKASAN WARGA (2-LAYER STRUCTURED LEDGER HEADER) */}
+      <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-5 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#26541a] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Layers size={20} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#2c2e2a] leading-tight">
+                  Ringkasan Tabungan & Setoran {displayName}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                  {memberCode || 'Anggota Aktif'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#5d6058] leading-snug">
+                Pantau saldo resmi hasil timbangan duduk fisik di {unitName}, antrean verifikasi pengurus, dan riwayat buku tabungan digital.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('guide')}
+              className="inline-flex items-center gap-2 bg-[#faf8f2] hover:bg-[#f0ebd9] text-[#2c2e2a] border border-[#d8d2c3] text-xs font-bold px-4 py-2.5 min-h-[40px] rounded-xl transition-all"
+            >
+              <BookOpen size={15} className="text-[#26541a]" aria-hidden="true" />
+              <span>Panduan Pilah & Foto</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('new-deposit')}
-              className="flw-promo-btn"
-              style={{ padding: '10px 18px', fontSize: 13, fontWeight: 700 }}
-                        >
-              + Setoran Baru (Unggah Foto AI)
-                        </button>
-            <div style={{ fontSize: 11, color: '#495a4f', fontWeight: 600 }}>
-              Saldo resmi dihitung murni dari akumulasi mutasi_saldo terverifikasi
-    </div>
-    </div>
-    </div>
+              className="inline-flex items-center gap-2 bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs font-bold px-4 py-2.5 min-h-[40px] rounded-xl transition-all shadow-xs"
+            >
+              <Camera size={15} aria-hidden="true" />
+              <span>+ Setoran Baru</span>
+            </button>
+          </div>
+        </div>
 
-        <div className="flw-stat-row">
-          <div className="flw-stat-pill is-green" onClick={() => setActiveTab('ledger')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#2ea866' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-              </svg>
-    </div>
-                  <div>
-              <div className="flw-stat-label">Saldo Terkonfirmasi</div>
-              <div className="flw-stat-val">{balance.toFixed(1)} kg</div>
-              <div className="flw-stat-sub" style={{ color: '#21834b' }}>
- Buku Tabungan Resmi
-    </div>
-    </div>
-    </div>
+        <div className="px-5 sm:px-6 py-2.5 bg-[#faf8f2] border-t border-[#ede7d8] flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-xs text-[#555850]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[#686b63] font-medium">Unit Pos Terdaftar:</span>
+              <strong className="text-[#2c2e2a] font-bold">{unitName}</strong>
+            </span>
+            <span className="text-[#d4cebe] hidden sm:inline">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[#686b63] font-medium">Jadwal Penimbangan:</span>
+              <strong className="text-[#2c2e2a] font-bold">Sabtu Pagi (08:00 - 11:30 WIB)</strong>
+            </span>
+          </div>
 
-          <div className="flw-stat-pill is-emerald" onClick={() => setActiveTab('ledger')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#2e9e6b' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-              </svg>
-    </div>
-                  <div>
-              <div className="flw-stat-label">Kontribusi Bulan Ini</div>
-              <div className="flw-stat-val">{balance.toFixed(1)} kg</div>
-              <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
-                Sampah Terpilah Bulan Ini
-    </div>
-    </div>
-    </div>
+          <div className="inline-flex items-center gap-1.5 font-semibold text-[#185e33]">
+            <ShieldCheck size={14} className="text-[#16a34a] shrink-0" aria-hidden="true" />
+            <span>Saldo dihitung murni dari akumulasi mutasi_saldo terverifikasi</span>
+          </div>
+        </div>
+      </section>
 
-          <div className="flw-stat-pill is-purple" onClick={() => setActiveTab('deposits')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#7c5dfa' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-    </div>
-                  <div>
-              <div className="flw-stat-label">Menunggu Timbangan</div>
-              <div className="flw-stat-val">
- {deposits.filter((d) => d.status === 'MENUNGGU_VERIFIKASI' || d.status === 'PERLU_PERHATIAN').length} Setoran
-    </div>
-              <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-                Antrean Verifikasi Pengurus
-    </div>
-    </div>
-    </div>
+      {/* 2. 4 KARTU STATISTIK UTAMA (EXECUTIVE LEDGER KPI CARDS IDENTIK PENGURUS) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Card 1: Saldo Terkonfirmasi */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('ledger')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group flex flex-col justify-between"
+        >
+          <div className="p-5 pb-4 w-full space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#26541a] text-white group-hover:bg-[#1a3c11] transition-colors flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={17} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#2c2e2a] truncate">Saldo Terkonfirmasi</div>
+                  <div className="text-[11px] text-[#686b63] truncate">Buku tabungan resmi</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eaf6ee] text-[#166534] border border-[#c4e8d0] shrink-0">
+                Append-Only
+              </span>
+            </div>
 
-          <div className="flw-stat-pill is-pink" onClick={() => setActiveTab('deposits')} style={{ cursor: 'pointer' }}>
-            <div className="flw-stat-icon" style={{ backgroundColor: '#f06a99' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <rect width="18" height="18" x="3" y="3" rx="4" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-    </div>
-                  <div>
-              <div className="flw-stat-label">Perlu Kirim Ulang Foto</div>
-              <div className="flw-stat-val">
-                {deposits.filter((d) => d.status === 'GAGAL_KLASIFIKASI').length} Setoran
-    </div>
-              <div className="flw-stat-sub" style={{ color: '#d9487b' }}>
- Gagal Klasifikasi AI
-    </div>
-    </div>
-    </div>
-    </div>
-        </section>
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#26541a] tabular-nums leading-none">
+                {balance.toFixed(1)}
+              </span>
+              <span className="text-xs font-bold text-[#185e33]">kg Terverifikasi</span>
+            </div>
 
-      <div className="flw-mid-row">
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Akumulasi Kontribusi Sampah Terpilah</h2>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#21834b' }}>November 2026</span>
-    </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#111c15' }}>{balance.toFixed(1)} kg</div>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: '#21834b' }}>
-              ↑ Terkonfirmasi di Buku Besar
-                    </span>
-    </div>
-          <div style={{ flex: 1, minHeight: 110, position: 'relative' }}>
-            <svg width="100%" height="100%" viewBox="0 0 240 95" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="memberContribGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#268f52" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#268f52" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="20" x2="240" y2="20" stroke="#eff4f0" strokeDasharray="3 3" />
-              <line x1="0" y1="55" x2="240" y2="55" stroke="#eff4f0" strokeDasharray="3 3" />
-              <line x1="0" y1="90" x2="240" y2="90" stroke="#eff4f0" />
-              <path
-                d={balance > 0 ? "M0,82 C40,76 70,60 110,56 C150,52 185,30 240,22 L240,92 L0,92 Z" : "M0,90 L240,90 L240,92 L0,92 Z"}
-                fill="url(#memberContribGrad)"
-              />
-              <path
-                d={balance > 0 ? "M0,82 C40,76 70,60 110,56 C150,52 185,30 240,22" : "M0,90 L240,90"}
-                fill="none"
-                stroke="#25854d"
-                strokeWidth="2.5"
-              />
-              </svg>
-    </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#7d8c82', marginTop: 4 }}>
-            <span>Minggu 1</span>
-            <span>Minggu 2</span>
-            <span>Minggu 3</span>
-            <span>Minggu 4</span>
-    </div>
-        </section>
-
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Komposisi Pilahan Anda</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('guide')}>
-              Panduan Pilah →
-                        </button>
-    </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flex: 1 }}>
-            <div style={{ position: 'relative', width: 108, height: 108, margin: '0 auto' }}>
-              <svg width="108" height="108" viewBox="0 0 42 42">
-                <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e9eff2" strokeWidth="4.5" />
-                {balance > 0 && (
-                <>
-                    <circle cx="21" cy="21" r="15.915" fill="none" stroke="#249758" strokeWidth="4.5" strokeDasharray="42 58" strokeDashoffset="25" />
-                    <circle cx="21" cy="21" r="15.915" fill="none" stroke="#3b82f6" strokeWidth="4.5" strokeDasharray="32 68" strokeDashoffset="-17" />
-                    <circle cx="21" cy="21" r="15.915" fill="none" stroke="#8b5cf6" strokeWidth="4.5" strokeDasharray="16 84" strokeDashoffset="-49" />
-                </>
-            )}
-              </svg>
+            <div className="space-y-1.5 pt-1">
+              <div className="w-full h-2 bg-[#f0ebd9] rounded-full overflow-hidden">
                 <div
-                          style={{
-                  position: 'absolute',
-                  inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 17,
-                          fontWeight: 800,
-                          }}
-                        >
-                {balance.toFixed(1)} kg
-    </div>
-    </div>
-            <div style={{ display: 'grid', gap: 7, flex: 1, fontSize: 11.5 }}>
-              {balance > 0 ? (
-                <>
-                  <div><span style={{ color: '#249758' }}>●</span> Plastik PET: <strong>{(balance * 0.42).toFixed(1)} kg (42%)</strong></div>
-                  <div><span style={{ color: '#3b82f6' }}>●</span> Kardus Kering: <strong>{(balance * 0.32).toFixed(1)} kg (32%)</strong></div>
-                  <div><span style={{ color: '#8b5cf6' }}>●</span> Kaleng Logam: <strong>{(balance * 0.16).toFixed(1)} kg (16%)</strong></div>
-                  <div><span style={{ color: '#94a3b8' }}>●</span> Botol Kaca: <strong>{(balance * 0.10).toFixed(1)} kg (10%)</strong></div>
-                </>
-            ) : (
-                <div style={{ color: '#6b7a70', fontSize: 12 }}>
-                  Belum ada sampah terpilah tercatat. Saldo Anda saat ini 0.0 kg.
-    </div>
-            )}
-    </div>
-    </div>
-        </section>
+                  style={{ width: balance > 0 ? '100%' : '0%' }}
+                  className="h-full bg-[#26541a]"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#686b63]">
+                <span>{ledger.length} entri mutasi</span>
+                <span className="font-bold text-[#26541a]">{confirmedCount} setoran sah</span>
+              </div>
+            </div>
+          </div>
 
-        <section className="flw-card">
-          <div className="flw-card-header">
-            <h2 className="flw-card-title">Status Setoran Terakhir ({latestDeposit ? latestDeposit.id : '-'})</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('deposits')}>
-              Semua ({deposits.length}) →
-                        </button>
-    </div>
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Buka buku tabungan digital</span>
+            <ChevronRight size={13} className="text-[#8a8e84] group-hover:text-[#26541a] group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
+          </div>
+        </button>
+
+        {/* Card 2: Kontribusi Bulan Ini */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('ledger')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group flex flex-col justify-between"
+        >
+          <div className="p-5 pb-4 w-full space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#eff8eb] border border-[#cde8c3] text-[#26541a] group-hover:bg-[#26541a] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <PieChart size={17} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#2c2e2a] truncate">Kontribusi Bulan Ini</div>
+                  <div className="text-[11px] text-[#686b63] truncate">Sampah terpilah rumah</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#f4efe2] text-[#2c2e2a] border border-[#e0dbce] shrink-0">
+                Nov 2026
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+                {balance.toFixed(1)}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">kg Terkelola</span>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              <div className="w-full h-2 bg-[#f0ebd9] rounded-full overflow-hidden flex gap-0.5">
+                {balance > 0 &&
+                  materialBreakdown.map((m) => (
+                    <div
+                      key={m.code}
+                      style={{ width: `${m.pct}%`, backgroundColor: m.color }}
+                      className="h-full"
+                    />
+                  ))}
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#686b63]">
+                <span>4 kategori material</span>
+                <span className="font-bold text-[#2c2e2a]">Bebas TPA</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Lihat rincian mutasi bulanan</span>
+            <ChevronRight size={13} className="text-[#8a8e84] group-hover:text-[#26541a] group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
+          </div>
+        </button>
+
+        {/* Card 3: Menunggu Timbangan */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('deposits')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group flex flex-col justify-between"
+        >
+          <div className="p-5 pb-4 w-full space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#faf6eb] border border-[#e9d8a6] text-[#8a6116] group-hover:bg-[#8a6116] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <Clock size={17} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#2c2e2a] truncate">Menunggu Timbangan</div>
+                  <div className="text-[11px] text-[#686b63] truncate">Antrean meja pengurus</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#fef3c7] text-[#92400e] border border-[#fde68a] shrink-0">
+                Estimasi
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+                {pendingCount}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Setoran Aktif</span>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              <div className="w-full h-2 bg-[#f0ebd9] rounded-full overflow-hidden">
+                <div
+                  style={{ width: `${(pendingCount / Math.max(1, deposits.length)) * 100}%` }}
+                  className="h-full bg-[#d97706]"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#686b63]">
+                <span>Total {deposits.length} pengiriman</span>
+                <span className="font-bold text-[#8a6116]">Siap ditimbang</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Pantau status antrean pos</span>
+            <ChevronRight size={13} className="text-[#8a8e84] group-hover:text-[#26541a] group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
+          </div>
+        </button>
+
+        {/* Card 4: Perlu Kirim Ulang Foto */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('deposits')}
+          className="text-left bg-white border border-[#ded8c8] hover:border-[#26541a] rounded-2xl overflow-hidden transition-all shadow-sm hover:shadow-md group flex flex-col justify-between"
+        >
+          <div className="p-5 pb-4 w-full space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#fee2e2] border border-[#fecaca] text-[#991b1b] group-hover:bg-[#991b1b] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                  <AlertTriangle size={17} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#2c2e2a] truncate">Perlu Kirim Ulang</div>
+                  <div className="text-[11px] text-[#686b63] truncate">Gagal klasifikasi AI</div>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#fee2e2] text-[#991b1b] border border-[#fecaca] shrink-0">
+                {failedCount > 0 ? 'Tindakan' : 'Aman'}
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-3xl font-black tracking-tight text-[#2c2e2a] tabular-nums leading-none">
+                {failedCount}
+              </span>
+              <span className="text-xs font-bold text-[#686b63]">Foto Gagal</span>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              <div className="w-full h-2 bg-[#f0ebd9] rounded-full overflow-hidden">
+                <div
+                  style={{ width: failedCount > 0 ? '100%' : '0%' }}
+                  className="h-full bg-[#dc2626]"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#686b63]">
+                <span>Timeout &gt; 30 detik</span>
+                <span className="font-bold text-[#2c2e2a]">Bisa kirim ulang</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full px-5 py-2.5 bg-[#faf8f2] group-hover:bg-[#f1f8ec] border-t border-[#ede7d8] flex items-center justify-between text-[11px] font-semibold text-[#555850] group-hover:text-[#26541a] transition-colors">
+            <span>Periksa status pengiriman</span>
+            <ChevronRight size={13} className="text-[#8a8e84] group-hover:text-[#26541a] group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
+          </div>
+        </button>
+      </div>
+
+      {/* 3. BARIS TENGAH: SPLIT 7:5 (PELACAK SETORAN TERAKHIR & KOMPOSISI PILAHAN) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Kiri (7 Kolom): Pelacak Tahapan Setoran Terakhir */}
+        <section className="lg:col-span-7 bg-white border border-[#ded8c8] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#f0ebd9]">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#2c2e2a]">
+                Pelacak Tahapan Setoran Terakhir {latestDeposit ? `(${latestDeposit.id})` : ''}
+              </h3>
+              <p className="text-[11px] text-[#686b63]">
+                Alur transparan dari unggah foto warga hingga pencatatan buku besar pengurus
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('deposits')}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#26541a] hover:underline"
+            >
+              <span>Semua Setoran ({deposits.length})</span>
+              <ChevronRight size={13} aria-hidden="true" />
+            </button>
+          </div>
+
           {latestDeposit ? (
-          <div style={{ display: 'grid', gap: 8, flex: 1 }}>
+            <div className="space-y-2.5">
               {[
-                { s: 1, title: '1. Diunggah', desc: 'Foto lolos validasi <= 5 MB & bebas TrashNet' },
-                { s: 2, title: '2. Diklasifikasi AI', desc: `${latestDeposit.category} (Skor ${(latestDeposit.confidence * 100).toFixed(0)}%)` },
-                { s: 3, title: '3. Menunggu Verifikasi', desc: `Estimasi ${latestDeposit.estimatedWeightKg} kg (Menunggu Timbangan Fisik Pengurus)` },
-                { s: 4, title: '4. Dikonfirmasi / Mutasi Saldo', desc: 'Pencatatan resmi ke buku tabungan append-only' },
+                {
+                  s: 1,
+                  title: '1. Foto Sampah Diunggah',
+                  desc: `Berkas ${latestDeposit.photoFile} lolos batas ukuran <= 5 MB dan filter dataset publik.`,
+                },
+                {
+                  s: 2,
+                  title: '2. Klasifikasi Kamera AI Selesai',
+                  desc:
+                    latestDeposit.status === 'GAGAL_KLASIFIKASI'
+                      ? 'Layanan klasifikasi melampaui batas waktu tunggu. Silakan kirim ulang foto.'
+                      : `${latestDeposit.category} (Kepercayaan ${(latestDeposit.confidence * 100).toFixed(0)}%)`,
+                },
+                {
+                  s: 3,
+                  title: '3. Menunggu Timbangan Fisik Pengurus',
+                  desc: `Estimasi ${latestDeposit.estimatedWeightKg} kg (Menunggu Timbangan Fisik Pengurus di Pos RW)`,
+                },
+                {
+                  s: 4,
+                  title: '4. Konfirmasi & Pencatatan Mutasi Saldo',
+                  desc:
+                    latestDeposit.confirmedWeightKg !== null
+                      ? `Terkonfirmasi ${latestDeposit.confirmedWeightKg} kg ke buku tabungan append-only.`
+                      : 'Saldo baru bertambah setelah pengurus menimbang fisik di meja pos.',
+                },
               ].map((st) => {
                 const done = (latestDeposit.step || 1) >= st.s;
+                const isFail = latestDeposit.status === 'GAGAL_KLASIFIKASI' && st.s === 2;
                 return (
-                <div
+                  <div
                     key={st.s}
-                          style={{
-                    display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 9,
-                      padding: '6px 9px',
-                      borderRadius: 10,
-                      backgroundColor: done ? '#eef9f2' : '#f7faf8',
-                      border: `1px solid ${done ? '#cce8d6' : '#e6eee8'}`,
-                          }}
-                        >
+                    className={`flex items-start gap-3 p-3 rounded-xl border ${
+                      isFail
+                        ? 'bg-[#fee2e2]/60 border-[#fecaca]'
+                        : done
+                          ? 'bg-[#eff8eb] border-[#cde8c3]'
+                          : 'bg-[#faf8f2] border-[#ede7d8]'
+                    }`}
+                  >
                     <span
-                          style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: '50%',
-                        backgroundColor: done ? '#237443' : '#cbd5e1',
-                            color: '#ffffff',
-                            fontSize: 10,
-                          fontWeight: 800,
-                        display: 'inline-flex',
-                    alignItems: 'center',
-                  justifyContent: 'center',
-                        marginTop: 1,
-                        flexShrink: 0,
-                          }}
-                        >
-                      ✓
+                      className={`w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${
+                        isFail
+                          ? 'bg-[#dc2626] text-white'
+                          : done
+                            ? 'bg-[#26541a] text-white'
+                            : 'bg-[#d8d2c3] text-[#4e5149]'
+                      }`}
+                    >
+                      {isFail ? '!' : done ? '✓' : st.s}
                     </span>
-                  <div>
-                      <div style={{ fontSize: 11.5, fontWeight: 700, color: '#18241c' }}>{st.title}</div>
-                      <div style={{ fontSize: 10.5, color: '#5c6b61' }}>{st.desc}</div>
-    </div>
-    </div>
-  );
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-[#2c2e2a]">{st.title}</div>
+                      <div className="text-[11px] text-[#555850] leading-snug mt-0.5">{st.desc}</div>
+                    </div>
+                  </div>
+                );
               })}
-    </div>
-            ) : (
-                <div
-                          style={{
-                  flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '24px 16px',
-                  textAlign: 'center',
-                  color: '#6b7a70',
-                  fontSize: 12.5,
-                    backgroundColor: '#f7faf8',
-                    borderRadius: 12,
-                  border: '1px dashed #cce0d2',
-                          }}
-                        >
-              Belum ada setoran terkirim. Klik tombol <strong>+ Setoran Baru</strong> untuk mulai memilah dan menyetor sampah.
-    </div>
-            )}
-        </section>
-    </div>
 
-      <div className="flw-lower-row">
-        <section className="flw-card">
-          <div className="flw-card-header">
- <h2 className="flw-card-title">Buku Tabungan Digital & Riwayat Mutasi Pribadi</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('ledger')}>
-              Lihat Buku Tabungan →
-                        </button>
-    </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, textAlign: 'left' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f3f7f4', borderBottom: '1.5px solid #e1ebe4' }}>
-                  <th style={{ padding: '8px 10px' }}>Tanggal & Referensi</th>
-                  <th style={{ padding: '8px 10px' }}>Jenis Transaksi</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'right' }}>Perubahan</th>
-                  <th style={{ padding: '8px 10px' }}>Pengurus Verifikator</th>
-                  <th style={{ padding: '8px 10px' }}>Catatan Audit</th>
-                    </tr>
-              </thead>
-              <tbody>
-                {ledger.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ padding: '24px 10px', textAlign: 'center', color: '#78877d' }}>
-                      Belum ada catatan mutasi saldo di buku tabungan digital.
-                      </td>
-                    </tr>
-            ) : (
-                  ledger.slice(0, 3).map((row) => (
-                    <tr key={row.id} style={{ borderBottom: '1px solid #edf3ef' }}>
-                      <td style={{ padding: '9px 10px' }}>
-                        <strong>{row.refCode}</strong>
-                        <div style={{ fontSize: 10.5, color: '#78877d' }}>{row.date}</div>
-                      </td>
-                      <td style={{ padding: '9px 10px' }}>
-                    <span
-                          style={{
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            padding: '2px 7px',
-                            borderRadius: 6,
-                            backgroundColor: row.isPositive ? '#e8f5ec' : '#fef3c7',
-                            color: row.isPositive ? '#1f6e3d' : '#b45309',
-                          }}
-                        >
-                          {row.type}
-                    </span>
-                      </td>
-                      <td
-                          style={{
-                          padding: '9px 10px',
-                          textAlign: 'right',
-                          fontWeight: 800,
-                          color: row.isPositive ? '#1f7a4c' : '#dc2626',
-                          }}
-                        >
-                        {row.deltaKg}
-                      </td>
-                      <td style={{ padding: '9px 10px' }}>{row.verifier}</td>
-                      <td style={{ padding: '9px 10px', color: '#5c6b61' }}>{row.auditNote}</td>
-                    </tr>
-              ))
-            )}
-              </tbody>
-            </table>
-    </div>
+              {latestDeposit.status === 'GAGAL_KLASIFIKASI' && handleRetryClassification && (
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => handleRetryClassification(latestDeposit.id)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#991b1b] hover:bg-[#7f1d1d] text-white text-xs font-bold"
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    <span>Kirim Ulang Foto Setoran</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-8 rounded-xl bg-[#faf8f2] border border-dashed border-[#d8d2c3] text-center space-y-2">
+              <div className="text-xs font-bold text-[#2c2e2a]">Belum Ada Setoran Terkirim</div>
+              <p className="text-[11px] text-[#555850]">
+                Gunakan tombol <strong>+ Setoran Baru</strong> untuk memotret sampah terpilah dari rumah.
+              </p>
+            </div>
+          )}
         </section>
 
-        <section className="flw-card">
-          <div className="flw-card-header">
- <h2 className="flw-card-title">Status & Antrean Setoran Anda</h2>
-            <button type="button" className="flw-view-all" onClick={() => setActiveTab('deposits')}>
-              Detail Antrean →
-                        </button>
-    </div>
-          <div style={{ display: 'grid', gap: 8, flex: 1 }}>
-            {deposits.length === 0 ? (
-                <div
-                          style={{
-                  flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '24px 16px',
-                  textAlign: 'center',
-                  color: '#6b7a70',
-                  fontSize: 12.5,
-                    backgroundColor: '#f7faf8',
-                    borderRadius: 12,
-                  border: '1px dashed #cce0d2',
-                          }}
-                        >
-                Belum ada antrean setoran aktif saat ini. Klik <strong>+ Setoran Baru</strong> untuk mengirimkan setoran.
-    </div>
+        {/* Kanan (5 Kolom): Komposisi Material Pilahan Warga */}
+        <section className="lg:col-span-5 bg-white border border-[#ded8c8] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
+              <div>
+                <h3 className="text-sm font-extrabold text-[#2c2e2a]">Komposisi Pilahan Anda</h3>
+                <p className="text-[11px] text-[#686b63]">Proporsi akumulasi berat per kategori katalog</p>
+              </div>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#faf8f2] text-[#2c2e2a] border border-[#ded8c8] tabular-nums">
+                Total: {balance.toFixed(1)} kg
+              </span>
+            </div>
+
+            {balance > 0 ? (
+              <div className="space-y-3.5">
+                {materialBreakdown.map((m) => {
+                  const kgVal = (balance * (m.pct / 100)).toFixed(1);
+                  return (
+                    <div key={m.code} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#f0ebd9] text-[#2c2e2a]">
+                            {m.code}
+                          </span>
+                          <span className="font-bold text-[#2c2e2a] truncate">{m.name}</span>
+                        </div>
+                        <span className="font-extrabold text-[#2c2e2a] tabular-nums shrink-0">
+                          {kgVal} kg ({m.pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-[#f0ebd9] rounded-full overflow-hidden">
+                        <div
+                          style={{ width: `${m.pct}%`, backgroundColor: m.color }}
+                          className="h-full rounded-full"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
-              deposits.slice(0, 3).map((dep) => (
-                <div
-                  key={dep.id}
-                          style={{
-                    padding: '10px 12px',
-                    borderRadius: 12,
-                    backgroundColor: '#f7faf8',
-                    border: '1px solid #e5eee8',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 10,
-                          }}
-                        >
-                  <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#18241c' }}>
-                      {dep.id} • {dep.category} ({dep.confirmedWeightKg || dep.estimatedWeightKg} kg)
-    </div>
-                    <div style={{ fontSize: 10.5, color: '#6b7a70', marginTop: 2 }}>{dep.note}</div>
-    </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: '3px 8px',
-                        borderRadius: 9999,
-                        backgroundColor: dep.badgeBg,
-                        color: dep.badgeColor,
-                        display: 'inline-block',
-                          }}
-                        >
-                      {dep.status.replace(/_/g, ' ')}
-                    </span>
-                    {dep.status === 'GAGAL_KLASIFIKASI' && (
-                      <div style={{ marginTop: 4 }}>
-                        <button
-                          type="button"
-                          onClick={() => handleRetryClassification(dep.id)}
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            border: 'none',
-                            backgroundColor: '#dc2626',
-                            color: '#ffffff',
-                            fontSize: 10,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
- Kirim Ulang Foto
-                        </button>
-    </div>
+              <div className="p-6 rounded-xl bg-[#faf8f2] border border-[#ede7d8] text-center space-y-1">
+                <div className="text-xs font-bold text-[#2c2e2a]">Saldo Awal 0,0 kg</div>
+                <p className="text-[11px] text-[#555850]">
+                  Rincian komposisi material akan terisi otomatis setelah setoran pertama Anda ditimbang fisik oleh pengurus pos.
+                </p>
+              </div>
             )}
-    </div>
-    </div>
-              ))
-            )}
-    </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#f0ebd9] flex items-center justify-between text-[11px] text-[#555850]">
+            <span>Butuh panduan cara memilah?</span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('guide')}
+              className="font-bold text-[#26541a] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Baca Standar Pilahan</span>
+              <ChevronRight size={12} aria-hidden="true" />
+            </button>
+          </div>
         </section>
-    </div>
+      </div>
+
+      {/* 4. TABEL BUKU TABUNGAN DIGITAL PRIBADI (MENGGUNAKAN BANKAMITABLE IDENTIK PENGURUS) */}
+      <BankamiTable
+        cardTitle="Buku Tabungan Digital & Riwayat Mutasi Terakhir"
+        cardSubtitle="Seluruh perubahan saldo tercatat permanen (append-only) berdasarkan verifikasi fisik pengurus pos"
+        columns={ledgerColumns}
+        data={ledger}
+        keyField="id"
+        initialPageSize={5}
+        emptyMessage="Belum ada catatan mutasi saldo di buku tabungan digital Anda."
+        searchPlaceholder="Cari kode referensi SET-xxx atau catatan verifikator..."
+        cardAction={
+          <button
+            type="button"
+            onClick={() => setActiveTab('ledger')}
+            className="inline-flex items-center gap-1.5 bg-[#faf8f2] hover:bg-[#f0ebd9] text-[#2c2e2a] border border-[#d8d2c3] text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
+          >
+            <span>Buka Buku Tabungan Penuh</span>
+            <ChevronRight size={13} aria-hidden="true" />
+          </button>
+        }
+      />
     </div>
   );
 };

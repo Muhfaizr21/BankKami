@@ -1318,3 +1318,53 @@ c-deluxe-callout {
   background-color: #2c2e2a;
   color: #ffffff;
 }
+
+/* ==========================================================================
+   ACCESSIBILITY, FOCUS AFFORDANCE, & MOTION GUARD (R-32, R-39)
+   ========================================================================== */
+
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.crd-layout :focus-visible {
+  outline: 2px solid #26541a;
+  outline-offset: 2px;
+}
+
+/* Ensure all secondary/caption stone-gray text inside dashboard shells meets WCAG AA >= 5.5:1 (R-25) */
+.crd-layout .crd-nav-caption,
+.crd-layout .crd-user-sub,
+.crd-layout .text-\[\#80827f\],
+.crd-layout .text-\[\#7a7d75\],
+.crd-layout .text-\[\#71756d\] {
+  color: #5d6058;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crd-layout *,
+  .crd-layout *::before,
+  .crd-layout *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

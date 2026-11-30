@@ -9,7 +9,6 @@ import {
   Database,
   BarChart3,
   Clock,
-  Sparkles,
   Layers,
   FileText,
   Image as ImageIcon,
@@ -250,17 +249,17 @@ export const AdminAiMonitoringPage = ({
 
         <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] text-[#6d4ce6] border border-[#ded8fc] flex items-center justify-center">
-              <Clock size={18} />
+            <div className="w-9 h-9 rounded-xl bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6] flex items-center justify-center">
+              <Clock size={18} aria-hidden="true" />
             </div>
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
               Fisik
             </span>
           </div>
           <div>
             <div className="text-xs font-bold text-[#2c2e2a]">Selisih Bobot vs Timbangan</div>
-            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">±{avgWeightVar} kg</div>
-            <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5">Deviasi rata-rata wajar</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight tabular-nums">±{avgWeightVar} kg</div>
+            <div className="text-[11px] text-[#8a6116] font-semibold mt-0.5">Deviasi rata-rata wajar</div>
           </div>
         </div>
 
@@ -312,7 +311,7 @@ export const AdminAiMonitoringPage = ({
                     <strong className="text-[#2c2e2a]">{cm.name}</strong>
                     <div className="text-[10px] text-[#80827f] font-mono">{cm.code}</div>
                   </td>
-                  <td className="py-3 px-3 font-mono text-[11px] text-[#5538c8]">{cm.aiClass}</td>
+                  <td className="py-3 px-3 font-mono text-[11px] font-bold text-[#26541a]">{cm.aiClass}</td>
                   <td className="py-3 px-3 text-[#4d5147]">{cm.datasetImages} citra</td>
                   <td className="py-3 px-3 font-bold text-[#166534]">{cm.precision}</td>
                   <td className="py-3 px-3 font-bold text-[#166534]">{cm.recall}</td>
@@ -349,8 +348,9 @@ export const AdminAiMonitoringPage = ({
           {testSamples.map((s) => {
             const isSel = s.sample_id === activeSample?.sample_id;
             return (
-              <div
+              <button
                 key={s.sample_id}
+                type="button"
                 onClick={() => setSelectedSampleId(s.sample_id)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1.5 ${
                   isSel
@@ -358,7 +358,7 @@ export const AdminAiMonitoringPage = ({
                     : 'bg-[#faf8f2] border-[#ede7d8] hover:border-[#ded8c8]'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between w-full">
                   <span className="text-[10.5px] font-bold text-[#26541a] font-mono">{s.sample_id}</span>
                   <span
                     className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded ${
@@ -374,7 +374,7 @@ export const AdminAiMonitoringPage = ({
                 </div>
                 <div className="text-xs font-bold text-[#2c2e2a] line-clamp-1">{s.title}</div>
                 <p className="text-[10.5px] text-[#71756d] line-clamp-2">{s.description}</p>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -412,7 +412,7 @@ export const AdminAiMonitoringPage = ({
           <div className="p-4 rounded-xl bg-[#eff8eb] border border-[#c8e6bf] space-y-3">
             <div className="flex items-center justify-between border-b border-[#c8e6bf] pb-2">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-[#166534]" />
+                <CheckCircle2 size={16} className="text-[#166534]" aria-hidden="true" />
                 <h4 className="text-xs font-extrabold text-[#166534]">
                   Hasil Inferensi Worker AI Bankami
                 </h4>

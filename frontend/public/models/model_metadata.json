@@ -1,0 +1,82 @@
+{
+  "model_version": "3.0.0-mobilenetv3-se-wild",
+  "architecture": "MobileNetV3-Large SE-Attention (7-Class Studio + Wild Fine-Tuned + OOD Guard)",
+  "input_size": 224,
+  "imagenet_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "imagenet_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "temperature": 0.6,
+  "ood_thresholds": {
+    "min_group_confidence": 0.6,
+    "live_camera_min_confidence": 0.6,
+    "max_non_waste_prob": 0.36,
+    "min_top2_margin": 0.13,
+    "max_normalized_entropy": 0.62,
+    "ema_alpha": 0.52,
+    "min_consecutive_frames": 2
+  },
+  "class_names": [
+    "plastic",
+    "cardboard",
+    "paper",
+    "metal",
+    "glass",
+    "trash",
+    "non_waste"
+  ],
+  "class_meta": {
+    "plastic": {
+      "code": "PET-01",
+      "category": "Plastik PET (Bening)",
+      "label": "Plastik PET (Botol / Kemasan)",
+      "weight_kg": 1.8
+    },
+    "cardboard": {
+      "code": "PAP-02",
+      "category": "Kertas & Kardus Lipat",
+      "label": "Kardus Karton Cokelat",
+      "weight_kg": 2.8
+    },
+    "paper": {
+      "code": "PAP-02",
+      "category": "Kertas & Kardus Lipat",
+      "label": "Kertas / Buku / Koran",
+      "weight_kg": 2.2
+    },
+    "metal": {
+      "code": "MET-03",
+      "category": "Kaleng Logam / Aluminium",
+      "label": "Kaleng Logam / Aluminium",
+      "weight_kg": 1.4
+    },
+    "glass": {
+      "code": "GLS-04",
+      "category": "Kaca / Botol Beling",
+      "label": "Kaca / Gelas / Beling",
+      "weight_kg": 2.1
+    },
+    "trash": {
+      "code": "RESIDU",
+      "category": "Residu / Perlu Perhatian",
+      "label": "Sampah Residu Campuran",
+      "weight_kg": 1.0
+    },
+    "non_waste": {
+      "code": "NONE",
+      "category": "",
+      "label": "Bukan Objek Sampah",
+      "weight_kg": 0.0
+    }
+  },
+  "metrics": {
+    "seven_class_test_accuracy_pct": 93.81,
+    "catalog_4class_accuracy_pct": 95.51
+  }
+}

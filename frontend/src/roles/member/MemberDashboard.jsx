@@ -1,10 +1,48 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import FloworaShell from '../../components/flowora/FloworaShell';
 import MemberOverviewPage from './pages/MemberOverviewPage';
 import MemberNewDepositPage from './pages/MemberNewDepositPage';
 import MemberDepositsQueuePage from './pages/MemberDepositsQueuePage';
 import MemberLedgerPage from './pages/MemberLedgerPage';
 import MemberGuidePage from './pages/MemberGuidePage';
+import {
+  LayoutDashboard,
+  Camera,
+  Clock,
+  BookOpen,
+  FileText,
+  Search,
+  ShieldCheck,
+  Menu,
+  X,
+  LogOut,
+  ChevronRight,
+  Calendar,
+  Bell,
+  KeyRound,
+} from 'lucide-react';
+
+const LogoSquiggle = () => (
+  <svg
+    width="24"
+    height="20"
+    viewBox="0 0 36 30"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path
+      stroke="#8ED462"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="3.3"
+      d="M3.837 28.21C-3.478 6.354 15.187-1.665 16.235 10.905c.923 11.079-5.601 12.732-5.601 7.213s5.178-11.663 10.613-9.455c6.044 2.455 3.98 17.044-.55 15.424-3.305-1.182-.106-9.393 4.63-11.685 6.551-3.17 12.139 4.752 4.934 15.81"
+    />
+    <path
+      fill="#8ED462"
+      d="M22.502 5.518a2.68 2.68 0 1 0 0-5.359 2.68 2.68 0 0 0 0 5.359"
+    />
+  </svg>
+);
 
 /**
  * MemberDashboard - Role 1: Anggota (Warga - Bu Sari)
@@ -27,6 +65,24 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
   const [balance, setBalance] = useState(isDemoBuSari ? 14.8 : 0.0);
   const [bannerMsg, setBannerMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [oldPass, setOldPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [passMsg, setPassMsg] = useState('');
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMobileNavOpen(false);
+        setNotifOpen(false);
+        setPasswordModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
  // State Halaman 2: Setoran Baru
   const [selectedPos, setSelectedPos] = useState('Pos Bank Sampah RW 04 Melati');
@@ -202,68 +258,122 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
         },
   ] : []);
 
-  // Daftar Kategori Material Resmi (FITUR.md Bab 2.2.5)
+  // Daftar Kategori Material Resmi (Selaras dengan Palet Buku Kas Hijau & Sandstone Pengurus)
   const materialCatalog = [
-        {
+    {
       name: 'Plastik PET (Bening)',
-        code: 'PET-01',
+      code: 'PET-01',
       aiClass: 'plastic_pet',
-      color: '#249758',
-      bg: '#eef9f2',
+      color: '#26541a',
+      bg: '#eff8eb',
       accepted: 'Botol air mineral bening, botol minuman transparan bersih tanpa sisa cairan.',
       preparation: 'Lepaskan label kemasan & tutup botol, bilas air bersih, keringkan, lalu pipihkan.',
       rejected: 'Botol oli, kemasan PVC buram, plastik kresek hitam, atau botol berisi puntung rokok.',
-        },
-        {
- name: 'Kertas & Kardus',
-        code: 'PAP-02',
+    },
+    {
+      name: 'Kertas & Kardus Lipat',
+      code: 'PAP-02',
       aiClass: 'cardboard_paper',
-      color: '#2563eb',
-      bg: '#eef6ff',
+      color: '#468932',
+      bg: '#f1f8ec',
       accepted: 'Kardus karton cokelat, kertas HVS, buku tulis, koran, dan majalah kering.',
       preparation: 'Lepaskan lakban plastik tebal, lipat kardus hingga rata, dan ikat rapi agar tidak tercecer.',
       rejected: 'Kertas nasi berminyak, tisu bekas, kardus basah terkena hujan, atau kertas laminasi plastik.',
-        },
-        {
+    },
+    {
       name: 'Kaleng Logam / Aluminium',
       code: 'MET-03',
       aiClass: 'metal_can',
-      color: '#7c5dfa',
-      bg: '#f4f1fe',
+      color: '#8a6116',
+      bg: '#faf6eb',
       accepted: 'Kaleng minuman soda, kaleng susu kental manis, kaleng biskuit, dan peralatan aluminium.',
       preparation: 'Bilas bagian dalam kaleng agar tidak mengundang semut, keringkan, dan tekan pipih bila memungkinkan.',
       rejected: 'Kaleng cat beracun, kaleng aerosol bertekanan (obat nyamuk semprot), atau besi berkarat tajam.',
-        },
-        {
+    },
+    {
       name: 'Kaca / Botol Beling',
-        code: 'GLS-04',
+      code: 'GLS-04',
       aiClass: 'glass_bottle',
-      color: '#d97706',
-      bg: '#fff8eb',
+      color: '#4d5147',
+      bg: '#f4efe2',
       accepted: 'Botol kecap, botol saus, botol sirup, dan toples kaca bening maupun berwarna yang masih utuh.',
       preparation: 'Cuci bersih bagian dalam botol, tiriskan hingga kering, dan pisahkan di wadah kokoh.',
       rejected: 'Pecahan kaca cermin, lampu neon/bohlam (mengandung merkuri B3), atau kaca jendela pecah.',
-        },
+    },
   ];
 
-  // Struktur Navigasi Sidebar Anggota 100% Sesuai FITUR.md Bab 2.1
-  const navGroups = [
-        {
-      title: 'Menu Utama',
+  const activeQueueCount = deposits.filter(
+    (d) =>
+      d.status === 'MENUNGGU_VERIFIKASI' ||
+      d.status === 'PERLU_PERHATIAN' ||
+      d.status === 'GAGAL_KLASIFIKASI'
+  ).length;
+
+  const navSections = [
+    {
+      title: 'Menu Utama Warga',
       items: [
-        { id: 'dashboard', label: 'Beranda & Ringkasan', iconName: 'home' },
-        { id: 'new-deposit', label: 'Setoran Baru', iconName: 'tasks', badge: '+ Setor' },
+        {
+          id: 'dashboard',
+          label: 'Beranda & Ringkasan',
+          icon: <LayoutDashboard size={18} strokeWidth={2} aria-hidden="true" />,
+        },
+        {
+          id: 'new-deposit',
+          label: 'Setoran Baru',
+          badge: '+ Setor',
+          icon: <Camera size={18} strokeWidth={2} aria-hidden="true" />,
+        },
         {
           id: 'deposits',
-          label: 'Status & Antrean',
-          iconName: 'calendar',
- badge: deposits.filter((d) => d.status === 'MENUNGGU_VERIFIKASI' || d.status === 'PERLU_PERHATIAN' || d.status === 'GAGAL_KLASIFIKASI').length,
+          label: 'Status & Antrean Setoran',
+          badge: activeQueueCount > 0 ? activeQueueCount : undefined,
+          icon: <Clock size={18} strokeWidth={2} aria-hidden="true" />,
         },
-        { id: 'ledger', label: 'Saldo & Riwayat Mutasi', iconName: 'documents' },
-        { id: 'guide', label: 'Panduan Pilah & Foto', iconName: 'goals' },
       ],
+    },
+    {
+      title: 'Pembukuan & Panduan',
+      items: [
+        {
+          id: 'ledger',
+          label: 'Saldo & Riwayat Mutasi',
+          icon: <FileText size={18} strokeWidth={2} aria-hidden="true" />,
         },
+        {
+          id: 'guide',
+          label: 'Panduan Pilah & Foto',
+          icon: <BookOpen size={18} strokeWidth={2} aria-hidden="true" />,
+        },
+      ],
+    },
   ];
+
+  const pageTitles = {
+    dashboard: 'Beranda & Ringkasan Warga',
+    'new-deposit': 'Formulir Setoran Sampah Terpilah',
+    deposits: 'Status & Antrean Setoran Warga',
+    ledger: 'Buku Tabungan & Riwayat Mutasi',
+    guide: 'Panduan Pilah & Foto Sampah',
+  };
+
+  const notifications = isDemoBuSari
+    ? [
+        'Setoran SET-2026-012 (+1,8 kg) telah dikonfirmasi oleh Pak Dedi.',
+        'Setoran SET-2026-014 gagal klasifikasi AI (timeout). Silakan kirim ulang foto.',
+      ]
+    : ['Akun warga aktif dan siap menyetor sampah terpilah ke Pos Bank Sampah.'];
+
+  const handlePasswordSubmit = (e) => {
+    e.preventDefault();
+    if (!oldPass.trim() || newPass.trim().length < 8) {
+      setPassMsg('Password lama wajib diisi dan password baru minimal 8 karakter.');
+      return;
+    }
+    setPassMsg('Password akun warga berhasil diperbarui.');
+    setOldPass('');
+    setNewPass('');
+  };
 
   const syncMemberDashboard = useCallback(async () => {
     try {
@@ -397,37 +507,62 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
         body: JSON.stringify({
           file_name: file.name,
           image_base64: b64,
-          category_hint: currentCat,
+          category_hint: overrideCategory || '',
           estimated_weight_kg: parseFloat(weightEstimate) || 2.0,
           actor_role: 'anggota',
         }),
-  });
+      });
       if (res.ok) {
         const aiData = await res.json();
+        if (aiData.allowed === false || aiData.is_trashnet_blocked) {
+          setErrorMsg(aiData.message || 'Objek pada foto bukan kategori sampah daur ulang Bankami.');
+          setFileInfo((prev) => ({
+            ...prev,
+            name: file.name,
+            sampleId: '',
+            previewUrl: b64,
+            imageBase64: b64,
+            sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+            resolution: aiData.image_width
+              ? `${aiData.image_width} x ${aiData.image_height} px (Piksel Terdekode)`
+              : '1280 x 720 px',
+            meanLuminance: aiData.mean_luminance || 145.0,
+            aiCategory: 'Tidak Terdeteksi (Bukan Sampah)',
+            bankamiCode: aiData.bankami_code || 'NONE',
+            trashnetClass: aiData.trashnet_source_class || 'non_waste',
+            aiConfidence: aiData.confidence || 0,
+            sha256: aiData.sha256_hash || prev.sha256,
+            phash: aiData.phash || prev.phash,
+            idempotencyKey: `IDEMP-${Date.now()}-041`,
+            isTrashNetBlocked: Boolean(aiData.is_trashnet_blocked || aiData.allowed === false),
+            aiMessage: aiData.message,
+          }));
+          return;
+        }
+
         let targetCat = aiData.bankami_category || currentCat;
-        // Cocokkan dengan katalog resmi materialCatalog BankKami
         const matched = materialCatalog.find(
           (m) =>
             m.code === aiData.bankami_code ||
             m.name.toLowerCase().includes(targetCat.toLowerCase()) ||
             targetCat.toLowerCase().includes(m.name.toLowerCase())
-  );
+        );
         if (matched) {
           targetCat = matched.name;
-            }
+        }
         setCategory(targetCat);
 
         setFileInfo({
-      name: file.name,
-      sampleId: '',
-      previewUrl: b64,
+          name: file.name,
+          sampleId: '',
+          previewUrl: b64,
           imageBase64: b64,
-      sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+          sizeMb: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
           resolution: aiData.image_width
             ? `${aiData.image_width} x ${aiData.image_height} px (Piksel Terdekode)`
             : '1280 x 720 px',
           meanLuminance: aiData.mean_luminance || 145.0,
-      format: (file.name.split('.').pop() || 'JPG').toUpperCase() + ' (Valid <= 5 MB)',
+          format: (file.name.split('.').pop() || 'JPG').toUpperCase() + ' (Valid <= 5 MB)',
           aiCategory: targetCat,
           bankamiCode: aiData.bankami_code || (targetCat.includes('Kardus') ? 'PAP-02' : 'PET-01'),
           trashnetClass: aiData.trashnet_source_class || (targetCat.includes('Kardus') ? 'cardboard' : 'plastic'),
@@ -435,14 +570,11 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
           sha256: aiData.sha256_hash || '4a89f10c32b99e11d8201a77c45091ea',
           phash: aiData.phash || 'a4c9e1208b734510',
           idempotencyKey: `IDEMP-${Date.now()}-041`,
-          isTrashNetBlocked: Boolean(aiData.is_trashnet_blocked),
-          aiMessage: aiData.message || 'Foto terklasifikasi otomatis dengan AI Stanford TrashNet BankKami.',
-  });
-        if (aiData.is_trashnet_blocked) {
-          setErrorMsg(aiData.message);
-            }
+          isTrashNetBlocked: false,
+          aiMessage: aiData.message || 'Foto terklasifikasi otomatis dengan CNN MobileNetV2 BankKami.',
+        });
         return;
-            }
+      }
     } catch {
       // Fallback
             }
@@ -773,126 +905,451 @@ export const MemberDashboard = ({ onBackToLanding, currentUser }) => {
   const activeLedgerDetail = ledger.find((l) => l.id === selectedLedgerId) || filteredLedger[0] || ledger[0];
 
   return (
-    <FloworaShell
-      unitLabel={displayUnit}
-      searchPlaceholder="Cari kode setoran (SET-xxx), kategori material, atau mutasi saldo..."
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      userName={displayName}
-      userRoleBadge="Anggota"
-      userInitials={displayInitials}
-      userAvatarBg="#277947"
-      notifCount={2}
-      notifications={[
-        'Setoran SET-2026-012 (+1.8 kg) telah dikonfirmasi oleh Pak Dedi.',
-        'Setoran SET-2026-014 gagal klasifikasi AI (timeout). Silakan kirim ulang foto.',
-      ]}
-      navGroups={navGroups}
-      activeTab={activeTab}
-      onSelectTab={setActiveTab}
-      onBackToLanding={onBackToLanding}
-          >
-      {bannerMsg && (
-        <div
-          style={{
-            backgroundColor: '#dcfce7',
-            border: '1px solid #86efac',
-            color: '#14532d',
-            padding: '10px 16px',
-            borderRadius: 14,
-            fontSize: 12.5,
-            fontWeight: 600,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-          >
-          <span>{bannerMsg}</span>
+    <div className="crd-layout stf-theme">
+      {/* 1. SIDEBAR DESKTOP ELEGAN (IDENTIK DENGAN PENGURUS .crd-sidebar) */}
+      <aside className="crd-sidebar">
+        <div className="crd-sidebar-top overflow-y-auto pr-1">
+          <div className="crd-brand-block">
+            <button
+              type="button"
+              className="crd-brand-row group bg-transparent border-0 p-0 text-left"
+              onClick={onBackToLanding}
+              title="Kembali ke Beranda Utama"
+            >
+              <LogoSquiggle />
+              <span className="crd-brand-title group-hover:text-[#1b3d24] transition-colors">
+                Bankami
+              </span>
+            </button>
+            <div className="crd-role-badge">
+              <span className="crd-role-badge-dot" />
+              <span>Anggota {memberCode ? `• ${memberCode}` : 'Warga'}</span>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            {navSections.map((sec) => (
+              <nav key={sec.title} className="crd-nav-section" aria-label={sec.title}>
+                <div className="crd-nav-caption">{sec.title}</div>
+                {sec.items.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`crd-nav-item ${isActive ? 'is-active' : ''}`}
+                    >
+                      <div className="crd-nav-item-left min-w-0">
+                        <span className={isActive ? 'text-[#8ed462] shrink-0' : 'text-[#71756d] shrink-0'}>
+                          {item.icon}
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </div>
+                      {item.badge !== undefined && (
+                        <span className="crd-nav-count">{item.badge}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            ))}
+          </div>
+        </div>
+
+        <div className="crd-sidebar-footer">
           <button
             type="button"
-            onClick={() => setBannerMsg('')}
-            style={{ border: 'none', background: 'transparent', fontWeight: 700, cursor: 'pointer' }}
+            onClick={() => {
+              setPassMsg('');
+              setPasswordModalOpen(true);
+            }}
+            className="crd-user-card w-full text-left hover:bg-[#eae3d2] transition-colors"
+            title="Klik untuk Ganti Password"
           >
-            ✕
+            <div className="crd-user-avatar">{displayInitials}</div>
+            <div className="crd-user-info flex-1">
+              <div className="crd-user-name">{displayName}</div>
+              <div className="crd-user-unit">{displayUnit}</div>
+            </div>
           </button>
+
+          <button type="button" onClick={onBackToLanding} className="crd-exit-btn min-h-[40px]">
+            <LogOut size={13} aria-hidden="true" />
+            <span>Kembali ke Beranda</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* 2. MOBILE SLIDE-OVER DRAWER */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 z-50 md:hidden flex"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <div
+            className="w-72 bg-[#faf8f3] h-full p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <LogoSquiggle />
+                  <span className="text-lg font-bold text-[#2c2e2a]">Bankami</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-[#ede7d8] text-[#2c2e2a]"
+                  aria-label="Tutup Menu Navigasi"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {navSections.map((sec) => (
+                  <div key={sec.title} className="space-y-1">
+                    <div className="crd-nav-caption">{sec.title}</div>
+                    {sec.items.map((item) => {
+                      const isActive = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(item.id);
+                            setMobileNavOpen(false);
+                          }}
+                          className={`crd-nav-item min-h-[44px] ${isActive ? 'is-active' : ''}`}
+                        >
+                          <div className="crd-nav-item-left">
+                            <span>{item.icon}</span>
+                            <span>{item.label}</span>
+                          </div>
+                          {item.badge !== undefined && (
+                            <span className="crd-nav-count">{item.badge}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button type="button" onClick={onBackToLanding} className="crd-exit-btn min-h-[44px] mt-4">
+              <LogOut size={14} aria-hidden="true" />
+              <span>Kembali ke Beranda</span>
+            </button>
+          </div>
         </div>
       )}
 
-      {activeTab === 'dashboard' && (
-        <MemberOverviewPage
-          balance={balance}
-          deposits={deposits}
-          ledger={ledger}
-          latestDeposit={latestDeposit}
-          setActiveTab={setActiveTab}
-          handleRetryClassification={handleRetryClassification}
-          displayName={displayName}
-          memberCode={memberCode}
-          unitName={displayUnit}
-        />
-      )}
+      {/* 3. MAIN WORKSPACE (IDENTIK DENGAN PENGURUS) */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        <header className="h-[70px] border-b border-[#e2ddd0] bg-[#faf8f3]/95 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 md:px-8 flex items-center justify-between gap-3 transition-all">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#ded8c7] bg-white md:hidden text-[#2c2e2a] hover:bg-[#f3ede0] transition-colors"
+              aria-label="Buka Menu Navigasi"
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
 
-      {activeTab === 'new-deposit' && (
-        <MemberNewDepositPage
-          errorMsg={errorMsg}
-          setErrorMsg={setErrorMsg}
-          selectedPos={selectedPos}
-          setSelectedPos={setSelectedPos}
-          selectedSession={selectedSession}
-          setSelectedSession={setSelectedSession}
-          category={category}
-          setCategory={setCategory}
-          weightEstimate={weightEstimate}
-          setWeightEstimate={setWeightEstimate}
-          checkClean={checkClean}
-          setCheckClean={setCheckClean}
-          checkBright={checkBright}
-          setCheckBright={setCheckBright}
-          fileInfo={fileInfo}
-          setFileInfo={setFileInfo}
-          materialCatalog={materialCatalog}
-          handleFileUpload={handleFileUpload}
-          handleCameraCapture={handleCameraCapture}
-          handleApplyPreset={handleApplyPreset}
-          handleSubmitDeposit={handleSubmitDeposit}
-          setActiveTab={setActiveTab}
-        />
-      )}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="hidden sm:inline-flex items-center gap-1.5 bg-[#ede8d8] text-[#4d5147] px-2.5 py-1 rounded-full text-[11px] font-bold border border-[#ded7c4] shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                <span>{displayUnit}</span>
+              </span>
+              <ChevronRight size={13} className="text-[#71756d] hidden sm:inline shrink-0" aria-hidden="true" />
+              <h1 className="text-sm md:text-base font-extrabold text-[#2c2e2a] tracking-tight truncate">
+                {pageTitles[activeTab]}
+              </h1>
+            </div>
+          </div>
 
-      {activeTab === 'deposits' && (
-        <MemberDepositsQueuePage
-          deposits={deposits}
-          filteredDeposits={filteredDeposits}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-          selectedDepositId={selectedDepositId}
-          setSelectedDepositId={setSelectedDepositId}
-          activeDepositDetail={activeDepositDetail}
-          handleRetryClassification={handleRetryClassification}
-          setActiveTab={setActiveTab}
-        />
-      )}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="hidden xl:inline-flex items-center gap-2 text-xs font-semibold text-[#5a5e55] bg-white/80 px-3 py-1.5 rounded-full border border-[#e0dbce] shadow-xs">
+              <Calendar size={13} className="text-[#185e33]" aria-hidden="true" />
+              <span>Kamis, 26 Nov 2026</span>
+            </div>
 
-      {activeTab === 'ledger' && (
-        <MemberLedgerPage
-          balance={balance}
-          ledger={ledger}
-          filteredLedger={filteredLedger}
-          ledgerFilter={ledgerFilter}
-          setLedgerFilter={setLedgerFilter}
-          setSelectedLedgerId={setSelectedLedgerId}
-          activeLedgerDetail={activeLedgerDetail}
-        />
-      )}
+            <div className="relative w-36 sm:w-60">
+              <label htmlFor="member-global-search" className="sr-only">
+                Cari kode setoran atau mutasi saldo
+              </label>
+              <Search
+                size={14}
+                aria-hidden="true"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#686b63] pointer-events-none"
+              />
+              <input
+                id="member-global-search"
+                type="text"
+                placeholder="Cari kode SET-xxx atau mutasi..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-white border border-[#ded7c7] focus:border-[#2c2e2a] rounded-full py-1.5 pl-9 pr-9 text-xs text-[#2c2e2a] placeholder-[#686b63] outline-none transition-all shadow-xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#555850] hover:text-[#2c2e2a]"
+                  aria-label="Bersihkan pencarian"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
 
-      {activeTab === 'guide' && (
-        <MemberGuidePage
-          materialCatalog={materialCatalog}
-          setCategory={setCategory}
-          setActiveTab={setActiveTab}
-        />
+            <div
+              className="hidden sm:inline-flex items-center gap-2 text-[11px] font-bold text-[#14532d] bg-[#ebf7ef] border border-[#b2e2c2] px-3 py-1.5 rounded-full shadow-xs"
+              title="Buku Tabungan Append-Only & Kamera AI Aktif"
+            >
+              <ShieldCheck size={14} className="text-[#16a34a]" aria-hidden="true" />
+              <span className="hidden md:inline">Tabungan Terlindungi</span>
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((prev) => !prev)}
+                className="p-2 min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full bg-white border border-[#ded7c7] text-[#4e5149] hover:text-[#2c2e2a] hover:border-[#2c2e2a] transition-all relative shadow-xs"
+                title="Notifikasi Akun Warga"
+                aria-label="Notifikasi Akun Warga"
+              >
+                <Bell size={14} aria-hidden="true" />
+                {notifications.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#26541a] text-white text-[9px] font-bold flex items-center justify-center">
+                    {notifications.length}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-11 w-72 bg-white border border-[#ded8c8] rounded-2xl shadow-xl p-4 z-50 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-[#ede7d8] pb-2">
+                    <span className="text-xs font-extrabold text-[#2c2e2a]">
+                      Notifikasi Warga ({notifications.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-xs text-[#555850] hover:text-[#2c2e2a] font-bold px-1"
+                      aria-label="Tutup panel notifikasi"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="space-y-1.5">
+                    {notifications.map((n, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8] text-[11px] text-[#555850] leading-relaxed"
+                      >
+                        {n}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPassMsg('');
+                setPasswordModalOpen(true);
+              }}
+              className="hidden lg:flex items-center gap-2.5 pl-2.5 border-l border-[#ded7c7] bg-transparent border-y-0 border-r-0 text-left"
+              title="Profil & Ganti Password"
+            >
+              <div className="w-8 h-8 rounded-full bg-[#2c2e2a] text-white flex items-center justify-center text-xs font-bold ring-2 ring-[#e0dbce]">
+                {displayInitials}
+              </div>
+              <div className="text-left leading-tight">
+                <div className="text-xs font-bold text-[#2c2e2a]">{displayName}</div>
+                <div className="text-[10.5px] text-[#555850]">Anggota Pos</div>
+              </div>
+            </button>
+          </div>
+        </header>
+
+        <main className="crd-body">
+          {bannerMsg && (
+            <div
+              className="flex items-center justify-between gap-3 bg-[#e8f6ed] border border-[#a8e3bc] text-[#14532d] px-4 py-3 rounded-2xl text-xs font-medium shadow-xs"
+              role="status"
+            >
+              <div className="flex items-center gap-2">
+                <span className="font-bold">✓</span>
+                <span>{bannerMsg}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBannerMsg('')}
+                className="font-bold hover:text-black p-1 text-sm leading-none"
+                aria-label="Tutup pesan status"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'dashboard' && (
+            <MemberOverviewPage
+              balance={balance}
+              deposits={deposits}
+              ledger={ledger}
+              latestDeposit={latestDeposit}
+              setActiveTab={setActiveTab}
+              handleRetryClassification={handleRetryClassification}
+              displayName={displayName}
+              memberCode={memberCode}
+              unitName={displayUnit}
+            />
+          )}
+
+          {activeTab === 'new-deposit' && (
+            <MemberNewDepositPage
+              errorMsg={errorMsg}
+              setErrorMsg={setErrorMsg}
+              selectedPos={selectedPos}
+              setSelectedPos={setSelectedPos}
+              selectedSession={selectedSession}
+              setSelectedSession={setSelectedSession}
+              category={category}
+              setCategory={setCategory}
+              weightEstimate={weightEstimate}
+              setWeightEstimate={setWeightEstimate}
+              checkClean={checkClean}
+              setCheckClean={setCheckClean}
+              checkBright={checkBright}
+              setCheckBright={setCheckBright}
+              fileInfo={fileInfo}
+              setFileInfo={setFileInfo}
+              materialCatalog={materialCatalog}
+              handleFileUpload={handleFileUpload}
+              handleCameraCapture={handleCameraCapture}
+              handleApplyPreset={handleApplyPreset}
+              handleSubmitDeposit={handleSubmitDeposit}
+              setActiveTab={setActiveTab}
+            />
+          )}
+
+          {activeTab === 'deposits' && (
+            <MemberDepositsQueuePage
+              deposits={deposits}
+              filteredDeposits={filteredDeposits}
+              statusFilter={statusFilter}
+              setStatusFilter={setStatusFilter}
+              selectedDepositId={selectedDepositId}
+              setSelectedDepositId={setSelectedDepositId}
+              activeDepositDetail={activeDepositDetail}
+              handleRetryClassification={handleRetryClassification}
+              setActiveTab={setActiveTab}
+            />
+          )}
+
+          {activeTab === 'ledger' && (
+            <MemberLedgerPage
+              balance={balance}
+              ledger={ledger}
+              filteredLedger={filteredLedger}
+              ledgerFilter={ledgerFilter}
+              setLedgerFilter={setLedgerFilter}
+              setSelectedLedgerId={setSelectedLedgerId}
+              activeLedgerDetail={activeLedgerDetail}
+            />
+          )}
+
+          {activeTab === 'guide' && (
+            <MemberGuidePage
+              materialCatalog={materialCatalog}
+              setCategory={setCategory}
+              setActiveTab={setActiveTab}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* MODAL GANTI PASSWORD SENDIRI */}
+      {passwordModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-password-modal-title"
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+          onClick={() => setPasswordModalOpen(false)}
+        >
+          <div
+            className="bg-white border border-[#ded8c8] rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#ede7d8] pb-3">
+              <h2 id="member-password-modal-title" className="text-base font-extrabold text-[#2c2e2a] flex items-center gap-2">
+                <KeyRound size={16} className="text-[#26541a]" aria-hidden="true" />
+                <span>Profil & Ganti Password</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPasswordModalOpen(false)}
+                className="text-xs font-bold text-[#555850] hover:text-[#2c2e2a] p-1"
+                aria-label="Tutup dialog ganti password"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="text-xs text-[#555850]">
+              Akun: <strong className="text-[#2c2e2a]">{displayName}</strong> ({memberCode || 'Anggota'} • {displayUnit})
+            </div>
+            {passMsg && (
+              <div className="p-2.5 rounded-xl bg-[#eff8eb] border border-[#c8e6bf] text-[#22531c] text-xs font-semibold">
+                {passMsg}
+              </div>
+            )}
+            <form onSubmit={handlePasswordSubmit} className="space-y-3">
+              <div>
+                <label htmlFor="member-old-pass" className="block text-xs font-bold text-[#2c2e2a] mb-1">
+                  Password Lama:
+                </label>
+                <input
+                  id="member-old-pass"
+                  type="password"
+                  value={oldPass}
+                  onChange={(e) => setOldPass(e.target.value)}
+                  placeholder="Masukkan password saat ini"
+                  className="w-full px-3 py-2 rounded-xl border border-[#ded8c8] bg-[#faf8f2] text-xs text-[#2c2e2a] outline-none focus:border-[#26541a]"
+                />
+              </div>
+              <div>
+                <label htmlFor="member-new-pass" className="block text-xs font-bold text-[#2c2e2a] mb-1">
+                  Password Baru (Min. 8 Karakter):
+                </label>
+                <input
+                  id="member-new-pass"
+                  type="password"
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  placeholder="Masukkan password baru"
+                  className="w-full px-3 py-2 rounded-xl border border-[#ded8c8] bg-[#faf8f2] text-xs text-[#2c2e2a] outline-none focus:border-[#26541a]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 min-h-[42px] rounded-xl bg-[#26541a] hover:bg-[#1a3c11] text-white text-xs font-bold transition-all shadow-xs"
+              >
+                Simpan Password Baru
+              </button>
+            </form>
+          </div>
+        </div>
       )}
-    </FloworaShell>
+    </div>
   );
 };
 

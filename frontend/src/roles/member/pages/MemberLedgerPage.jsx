@@ -1,14 +1,26 @@
 import React from 'react';
+import {
+  FileText,
+  CheckCircle2,
+  Scale,
+  ShieldCheck,
+  Lock,
+} from 'lucide-react';
+import {
+  BankamiTable,
+  BankamiBadge,
+} from '../../../components/common/BankamiTable';
 
 /**
- * MemberLedgerPage - Halaman 4: Saldo & Riwayat Mutasi (/member/ledger)
- * 100% Sesuai FITUR.md Bab 2.2.4
+ * MemberLedgerPage - Halaman 4: Saldo & Riwayat Mutasi Warga (/member/ledger)
+ * Diselaraskan penuh dengan desain Buku Kas Pengurus (2-Layer Ledger Header,
+ * 4 KPI Cards, BankamiTable Interaktif, dan Slip Rincian Audit Sandstone).
  */
 export const MemberLedgerPage = ({
-  balance,
-  ledger,
-  filteredLedger,
-  ledgerFilter,
+  balance = 0,
+  ledger = [],
+  filteredLedger = [],
+  ledgerFilter = 'ALL',
   setLedgerFilter,
   setSelectedLedgerId,
   activeLedgerDetail,
@@ -23,261 +35,268 @@ export const MemberLedgerPage = ({
     .filter((l) => !l.isPositive)
     .reduce((sum, l) => sum + (parseFloat(l.deltaKg?.replace(/[^\d.-]/g, '')) || 0), 0);
 
-                    return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* 4 Kartu Ringkasan Buku Tabungan */}
-      <div className="flw-stat-row" style={{ padding: 0, backgroundColor: 'transparent' }}>
-        <div className="flw-stat-pill is-green" style={{ backgroundColor: '#ffffff', borderColor: '#d8f0e1' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#2ea866' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-            </svg>
-    </div>
-            <div>
-            <div className="flw-stat-label">Saldo Resmi Saat Ini</div>
-            <div className="flw-stat-val">{balance.toFixed(1)} kg</div>
-            <div className="flw-stat-sub" style={{ color: '#21834b' }}>
-              Akumulasi Murni mutasi_saldo
-    </div>
-    </div>
-    </div>
+  const columns = [
+    {
+      key: 'id',
+      label: 'ID & Waktu',
+      sortable: true,
+      render: (row) => (
+        <div>
+          <div className="font-bold text-[#2c2e2a]">{row.id}</div>
+          <div className="text-[11px] text-[#686b63]">{row.date}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'refCode',
+      label: 'Referensi',
+      sortable: true,
+      render: (row) => <span className="font-bold text-[#26541a]">{row.refCode}</span>,
+    },
+    {
+      key: 'type',
+      label: 'Jenis Transaksi',
+      sortable: true,
+      render: (row) => (
+        <BankamiBadge variant={row.isPositive ? 'success' : 'warning'}>
+          {row.type}
+        </BankamiBadge>
+      ),
+    },
+    {
+      key: 'deltaKg',
+      label: 'Perubahan',
+      align: 'right',
+      sortable: true,
+      render: (row) => (
+        <span
+          className={`font-extrabold tabular-nums ${
+            row.isPositive ? 'text-[#166534]' : 'text-[#991b1b]'
+          }`}
+        >
+          {row.deltaKg}
+        </span>
+      ),
+    },
+    {
+      key: 'runningBalanceKg',
+      label: 'Saldo',
+      align: 'right',
+      render: (row) => (
+        <span className="font-bold text-[#2c2e2a] tabular-nums">{row.runningBalanceKg}</span>
+      ),
+    },
+  ];
 
-        <div className="flw-stat-pill is-emerald" style={{ backgroundColor: '#ffffff', borderColor: '#d6ede2' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#2e9e6b' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-    </div>
-            <div>
-            <div className="flw-stat-label">Total Setoran Masuk</div>
-            <div className="flw-stat-val">+{confirmedTotalKg.toFixed(1)} kg</div>
-            <div className="flw-stat-sub" style={{ color: '#1f7a4c' }}>
-              {confirmedDepositsCount} Setoran Terverifikasi Fisik
-    </div>
-    </div>
-    </div>
+  return (
+    <div className="space-y-6">
+      {/* 1. HEADER BUKU TABUNGAN DIGITAL (2-LAYER STRUCTURED LEDGER HEADER) */}
+      <section className="bg-white border border-[#ded8c8] rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-5 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#26541a] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <FileText size={20} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#2c2e2a] leading-tight">
+                  Buku Tabungan Digital & Riwayat Mutasi
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
+                  Append-Only Ledger
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#5d6058] leading-snug">
+                Daftar mutasi saldo resmi warga berdasarkan penimbangan fisik pengurus pos dan otorisasi koreksi dua orang.
+              </p>
+            </div>
+          </div>
 
-        <div className="flw-stat-pill is-purple" style={{ backgroundColor: '#ffffff', borderColor: '#e4dffc' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#7c5dfa' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-            </svg>
-    </div>
-            <div>
-            <div className="flw-stat-label">Koreksi Dua Orang</div>
-            <div className="flw-stat-val">
-              {correctionsTotalKg !== 0 ? `-${Math.abs(correctionsTotalKg).toFixed(1)} kg` : '0.0 kg'}
-    </div>
-            <div className="flw-stat-sub" style={{ color: '#6d4ce6' }}>
-              {correctionsCount} Penyesuaian Maker-Checker
-    </div>
-    </div>
-    </div>
-
-        <div className="flw-stat-pill is-pink" style={{ backgroundColor: '#ffffff', borderColor: '#fadce4' }}>
-          <div className="flw-stat-icon" style={{ backgroundColor: '#f06a99' }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-    </div>
-            <div>
-            <div className="flw-stat-label">Integritas Buku Besar</div>
-            <div className="flw-stat-val">Append-Only</div>
-            <div className="flw-stat-sub" style={{ color: '#d9487b' }}>
- Tanpa Edit / Hapus
-    </div>
-    </div>
-    </div>
-    </div>
-
-      {/* Filter Bar Jenis Transaksi */}
-      <section className="flw-card" style={{ padding: '12px 16px' }}>
-        <div className="flw-filter-bar">
-          <div className="flw-filter-pills">
+          {/* Filter Pills Jenis Transaksi */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'ALL', label: `Semua Mutasi (${ledger.length})` },
-              { id: 'CONFIRMED', label: 'Setoran Terkonfirmasi' },
-              { id: 'CORRECTED', label: 'Setoran Dikoreksi' },
-              { id: 'DUAL', label: 'Koreksi Saldo Dua Orang' },
+              { id: 'ALL', label: `Semua (${ledger.length})` },
+              { id: 'CONFIRMED', label: 'Terkonfirmasi' },
+              { id: 'CORRECTED', label: 'Dikoreksi' },
+              { id: 'DUAL', label: 'Dua Orang' },
             ].map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setLedgerFilter(f.id)}
-                className={`flw-filter-pill ${ledgerFilter === f.id ? 'is-active' : ''}`}
-          >
+                className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold border transition-all ${
+                  ledgerFilter === f.id
+                    ? 'bg-[#2c2e2a] text-white border-[#2c2e2a]'
+                    : 'bg-[#faf8f2] text-[#4e5149] border-[#ded8c8] hover:border-[#2c2e2a]'
+                }`}
+              >
                 {f.label}
               </button>
             ))}
-    </div>
-          <div style={{ fontSize: 11.5, color: '#5c6b61', fontWeight: 600 }}>
-            Klik baris mutasi untuk melihat bukti verifikasi pengurus & catatan audit
-    </div>
-    </div>
-          </section>
+          </div>
+        </div>
 
-      {/* 2-Column Split: Tabel Buku Tabungan & Panel Detail Baris Mutasi */}
-      <div className="flw-ledger-grid">
-          <section className="flw-card">
-            <div className="flw-card-header">
- <h2 className="flw-card-title">Daftar Mutasi Saldo Append-Only (Tabel mutasi_saldo)</h2>
-    </div>
+        <div className="px-5 sm:px-6 py-2.5 bg-[#faf8f2] border-t border-[#ede7d8] flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-xs text-[#555850]">
+          <div className="inline-flex items-center gap-2">
+            <Lock size={13} className="text-[#686b63]" aria-hidden="true" />
+            <span>Tabel <strong>mutasi_saldo</strong> terkunci dari operasi ubah maupun hapus langsung.</span>
+          </div>
+          <span className="font-semibold text-[#185e33]">
+            Klik baris tabel untuk membaca bukti audit verifikator
+          </span>
+        </div>
+      </section>
 
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f3f7f4', borderBottom: '2px solid #e1ebe4' }}>
-                  <th style={{ padding: 10 }}>ID & Waktu</th>
-                  <th style={{ padding: 10 }}>Referensi</th>
-                  <th style={{ padding: 10 }}>Jenis Transaksi</th>
-                  <th style={{ padding: 10, textAlign: 'right' }}>Perubahan</th>
-                  <th style={{ padding: 10, textAlign: 'right' }}>Saldo</th>
-                  <th style={{ padding: 10 }}>Verifikator</th>
-                      </tr>
-              </thead>
-              <tbody>
-                {filteredLedger.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} style={{ padding: '36px 12px', textAlign: 'center', color: '#78877d' }}>
-                      Belum ada catatan mutasi di buku tabungan digital Anda.
-                        </td>
-                      </tr>
-        ) : (
-                  filteredLedger.map((row) => {
-                    const isSel = row.id === activeLedgerDetail?.id;
-                    return (
-                      <tr
-                        key={row.id}
-                        onClick={() => setSelectedLedgerId(row.id)}
-            style={{
-                          borderBottom: '1px solid #edf3ef',
-                          backgroundColor: isSel ? '#eef9f2' : 'transparent',
-                          cursor: 'pointer',
-            }}
-          >
-                        <td style={{ padding: 10 }}>
-                          <strong>{row.id}</strong>
-                          <div style={{ fontSize: 10.5, color: '#78877d' }}>{row.date}</div>
-                        </td>
-                        <td style={{ padding: 10, fontWeight: 700 }}>{row.refCode}</td>
-                        <td style={{ padding: 10 }}>
-              <span
-            style={{
-                              fontSize: 10.5,
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: 6,
-                              backgroundColor: row.isPositive ? '#e8f5ec' : '#fef3c7',
-                              color: row.isPositive ? '#1f6e3d' : '#b45309',
-            }}
-          >
-                            {row.type}
-              </span>
-                        </td>
-                        <td
-            style={{
-                            padding: 10,
-                            textAlign: 'right',
-                  fontWeight: 800,
-                            color: row.isPositive ? '#1f7a4c' : '#dc2626',
-            }}
-          >
-                          {row.deltaKg}
-                        </td>
-                        <td style={{ padding: 10, textAlign: 'right', fontWeight: 700 }}>{row.runningBalanceKg}</td>
-                        <td style={{ padding: 10, fontSize: 11.5 }}>{row.verifier}</td>
-                      </tr>
-  );
-                  })
-        )}
-              </tbody>
-            </table>
-    </div>
-          </section>
+      {/* 2. 4 KARTU RINGKASAN BUKU TABUNGAN */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="w-9 h-9 rounded-xl bg-[#26541a] text-white flex items-center justify-center">
+              <FileText size={17} aria-hidden="true" />
+            </div>
+            <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eff8eb] text-[#166534] border border-[#c8e6bf]">
+              Resmi
+            </span>
+          </div>
+          <div>
+            <div className="text-xs font-bold text-[#2c2e2a]">Saldo Resmi Saat Ini</div>
+            <div className="text-2xl font-black text-[#26541a] tabular-nums tracking-tight">
+              {balance.toFixed(1)} kg
+            </div>
+            <div className="text-[11px] text-[#555850] mt-0.5">Akumulasi murni mutasi_saldo</div>
+          </div>
+        </div>
 
-        {/* Panel Rincian Baris Mutasi */}
-        {activeLedgerDetail ? (
-          <section className="flw-card">
-            <div className="flw-card-header">
-              <h2 className="flw-card-title">Detail Baris Mutasi: {activeLedgerDetail.id}</h2>
-              <span
-            style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: activeLedgerDetail.isPositive ? '#1f7a4c' : '#dc2626',
-            }}
-          >
-                {activeLedgerDetail.deltaKg}
-              </span>
-    </div>
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="w-9 h-9 rounded-xl bg-[#eff8eb] text-[#166534] border border-[#c8e6bf] flex items-center justify-center">
+              <CheckCircle2 size={17} aria-hidden="true" />
+            </div>
+            <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#eaf6ee] text-[#166534] border border-[#c4e8d0]">
+              Kredit
+            </span>
+          </div>
+          <div>
+            <div className="text-xs font-bold text-[#2c2e2a]">Total Setoran Masuk</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tabular-nums tracking-tight">
+              +{confirmedTotalKg.toFixed(1)} kg
+            </div>
+            <div className="text-[11px] text-[#555850] mt-0.5">{confirmedDepositsCount} setoran terverifikasi</div>
+          </div>
+        </div>
 
-            <div style={{ display: 'grid', gap: 8, fontSize: 12, marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Kode Referensi:</span>
-                <strong>{activeLedgerDetail.refCode}</strong>
-    </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Jenis Transaksi:</span>
-                <strong>{activeLedgerDetail.type}</strong>
-    </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Tanggal & Waktu:</span>
-                <strong>{activeLedgerDetail.date}</strong>
-    </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#f7faf8' }}>
-                <span style={{ color: '#5c6b61' }}>Pengurus Verifikator:</span>
-                <strong>{activeLedgerDetail.verifier}</strong>
-    </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 9, backgroundColor: '#eef9f2' }}>
-                <span style={{ color: '#194d2e' }}>Saldo Setelah Mutasi:</span>
-                <strong style={{ color: '#1f7a4c' }}>{activeLedgerDetail.runningBalanceKg}</strong>
-    </div>
-    </div>
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="w-9 h-9 rounded-xl bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6] flex items-center justify-center">
+              <Scale size={17} aria-hidden="true" />
+            </div>
+            <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
+              Maker-Checker
+            </span>
+          </div>
+          <div>
+            <div className="text-xs font-bold text-[#2c2e2a]">Koreksi Dua Orang</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tabular-nums tracking-tight">
+              {correctionsTotalKg !== 0 ? `-${Math.abs(correctionsTotalKg).toFixed(1)} kg` : '0.0 kg'}
+            </div>
+            <div className="text-[11px] text-[#555850] mt-0.5">{correctionsCount} penyesuaian sah</div>
+          </div>
+        </div>
 
-            <div
-            style={{
-                backgroundColor: '#f7faf8',
-                border: '1px solid #e3ece6',
-                borderRadius: 12,
-                padding: 12,
-                fontSize: 11.5,
-                color: '#2c3d32',
-                lineHeight: 1.5,
-            }}
-          >
-              <div style={{ fontWeight: 800, marginBottom: 4 }}>Catatan Audit Resmi:</div>
-              <div>{activeLedgerDetail.auditNote}</div>
-              <div style={{ fontSize: 10.5, color: '#78877d', marginTop: 6 }}>
-                Audit Hash: <code>{activeLedgerDetail.auditHash}</code>
-    </div>
-    </div>
-          </section>
-        ) : (
-          <section
-            className="flw-card"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: 280,
-              color: '#6b7a70',
-              textAlign: 'center',
-              padding: 24,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#18241c', marginBottom: 6 }}>
-                Rincian Mutasi Saldo
-    </div>
-              <div style={{ fontSize: 12 }}>
-                Belum ada transaksi mutasi yang dipilih. Catatan timbangan dan audit trail akan muncul di sini saat Anda memilih baris mutasi.
-    </div>
-    </div>
-          </section>
-        )}
-    </div>
+        <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="w-9 h-9 rounded-xl bg-[#f4efe2] text-[#2c2e2a] border border-[#ded8c8] flex items-center justify-center">
+              <ShieldCheck size={17} aria-hidden="true" />
+            </div>
+            <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-[#faf8f2] text-[#2c2e2a] border border-[#ded8c8]">
+              Audit
+            </span>
+          </div>
+          <div>
+            <div className="text-xs font-bold text-[#2c2e2a]">Integritas Buku Besar</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">Append-Only</div>
+            <div className="text-[11px] text-[#555850] mt-0.5">Tanpa edit atau hapus data</div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. SPLIT 7:5: TABEL MUTASI & SLIP BUKTI AUDIT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7">
+          <BankamiTable
+            cardTitle="Daftar Mutasi Saldo (Tabel mutasi_saldo)"
+            cardSubtitle="Urutan kronologis seluruh penambahan dan koreksi saldo terverifikasi"
+            columns={columns}
+            data={filteredLedger}
+            keyField="id"
+            selectedKey={activeLedgerDetail?.id}
+            onRowClick={(row) => setSelectedLedgerId(row.id)}
+            initialPageSize={5}
+            emptyMessage="Belum ada catatan mutasi di buku tabungan digital Anda."
+            searchPlaceholder="Cari ID mutasi LDG-xxx atau kode referensi..."
+          />
+        </div>
+
+        <section className="lg:col-span-5 bg-white border border-[#ded8c8] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+          {activeLedgerDetail ? (
+            <>
+              <div className="flex items-center justify-between pb-3 border-b border-[#f0ebd9]">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#2c2e2a]">
+                    Bukti Baris Mutasi: {activeLedgerDetail.id}
+                  </h3>
+                  <p className="text-[11px] text-[#686b63]">Slip audit verifikasi timbangan pos</p>
+                </div>
+                <span
+                  className={`text-sm font-black tabular-nums ${
+                    activeLedgerDetail.isPositive ? 'text-[#166534]' : 'text-[#991b1b]'
+                  }`}
+                >
+                  {activeLedgerDetail.deltaKg}
+                </span>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                {[
+                  ['Kode Referensi', activeLedgerDetail.refCode],
+                  ['Jenis Transaksi', activeLedgerDetail.type],
+                  ['Tanggal & Waktu', activeLedgerDetail.date],
+                  ['Pengurus Verifikator', activeLedgerDetail.verifier],
+                ].map(([label, val]) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8]"
+                  >
+                    <span className="text-[#555850]">{label}:</span>
+                    <strong className="text-[#2c2e2a] text-right">{val}</strong>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#eff8eb] border border-[#cde8c3]">
+                  <span className="text-[#14532d] font-bold">Saldo Setelah Mutasi:</span>
+                  <strong className="text-[#26541a] text-sm font-black tabular-nums">
+                    {activeLedgerDetail.runningBalanceKg}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#faf8f2] border border-[#ede7d8] space-y-1.5 text-xs">
+                <div className="font-extrabold text-[#2c2e2a]">Catatan Audit Resmi:</div>
+                <p className="text-[#555850] leading-relaxed">{activeLedgerDetail.auditNote}</p>
+                <div className="pt-1 text-[10.5px] text-[#686b63] font-mono break-all">
+                  Audit Hash: {activeLedgerDetail.auditHash}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="p-8 rounded-xl bg-[#faf8f2] border border-dashed border-[#d8d2c3] text-center space-y-1">
+              <div className="text-xs font-bold text-[#2c2e2a]">Rincian Mutasi Saldo</div>
+              <p className="text-[11px] text-[#555850]">
+                Pilih salah satu baris mutasi pada tabel di sebelah kiri untuk melihat bukti verifikasi pengurus.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 };

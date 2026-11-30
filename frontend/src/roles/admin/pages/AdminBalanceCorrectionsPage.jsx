@@ -122,24 +122,24 @@ export const AdminBalanceCorrectionsPage = ({
 
         <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] text-[#6d4ce6] border border-[#ded8fc] flex items-center justify-center">
-              <ShieldCheck size={18} />
+            <div className="w-9 h-9 rounded-xl bg-[#eff8eb] text-[#26541a] border border-[#cde8c3] flex items-center justify-center">
+              <ShieldCheck size={18} aria-hidden="true" />
             </div>
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#eff8eb] text-[#22531c] border border-[#c8e6bf]">
               Enforced
             </span>
           </div>
           <div>
             <div className="text-xs font-bold text-[#2c2e2a]">Maker != Checker</div>
-            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">100% Aktif</div>
-            <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5">penyetuju_id != pengaju_id</div>
+            <div className="text-2xl font-black text-[#2c2e2a] tracking-tight tabular-nums">100% Aktif</div>
+            <div className="text-[11px] text-[#166534] font-semibold mt-0.5">penyetuju_id != pengaju_id</div>
           </div>
         </div>
 
         <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-xl bg-[#faf8f2] text-[#2c2e2a] border border-[#ded8c8] flex items-center justify-center">
-              <Lock size={18} />
+              <Lock size={18} aria-hidden="true" />
             </div>
             <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#faf8f2] text-[#2c2e2a] border border-[#ded8c8]">
               Terkunci
@@ -156,7 +156,7 @@ export const AdminBalanceCorrectionsPage = ({
       {/* Banner Aturan Kepatuhan Superadmin */}
       <div className="p-4 rounded-2xl bg-[#eff8eb] border border-[#b8e2af] text-xs font-semibold text-[#1e501a] flex items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2.5">
-          <ShieldCheck size={18} className="text-[#16a34a] shrink-0" />
+          <ShieldCheck size={18} className="text-[#16a34a] shrink-0" aria-hidden="true" />
           <span>
             <strong>Aturan Kepatuhan:</strong> Superadmin dilarang mengubah saldo warga secara langsung di database tanpa tiket permohonan tertulis dari Pengurus Pos (FR-17).
           </span>
@@ -164,9 +164,10 @@ export const AdminBalanceCorrectionsPage = ({
         <button
           type="button"
           onClick={() => setActiveTab('audit')}
-          className="text-xs font-bold text-[#166534] underline shrink-0 cursor-pointer"
+          className="text-xs font-bold text-[#166534] underline shrink-0 cursor-pointer inline-flex items-center gap-0.5"
         >
-          Lihat Log Audit →
+          <span>Lihat Log Audit</span>
+          <ChevronRight size={13} aria-hidden="true" />
         </button>
       </div>
 
@@ -196,10 +197,11 @@ export const AdminBalanceCorrectionsPage = ({
               {corrections.map((c) => {
                 const isSel = c.id === activeTicket?.id;
                 return (
-                  <div
+                  <button
                     key={c.id}
+                    type="button"
                     onClick={() => setSelectedTicketId(c.id)}
-                    className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-2 ${
+                    className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer space-y-2 ${
                       isSel
                         ? 'bg-[#eff8eb] border-[#26541a] shadow-xs'
                         : 'bg-[#faf8f2] border-[#ede7d8] hover:border-[#ded8c8]'
@@ -225,7 +227,7 @@ export const AdminBalanceCorrectionsPage = ({
                     <div className="text-[11px] text-[#71756d]">
                       Pengaju (Maker): <strong className="text-[#2c2e2a]">{c.makerStaff}</strong> ({c.makerId}) • {c.submittedAt}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -247,10 +249,11 @@ export const AdminBalanceCorrectionsPage = ({
                   const isSel = rc.id === activeTicket?.id;
                   const isApproved = rc.status === 'Disetujui';
                   return (
-                    <div
+                    <button
                       key={rc.id}
+                      type="button"
                       onClick={() => setSelectedTicketId(rc.id)}
-                      className={`p-2.5 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all ${
+                      className={`w-full text-left p-2.5 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all ${
                         isSel
                           ? 'bg-[#eff8eb] border-[#26541a]'
                           : 'bg-[#faf8f2] border-[#ede7d8] hover:border-[#ded8c8]'
@@ -273,7 +276,7 @@ export const AdminBalanceCorrectionsPage = ({
                       >
                         {rc.status}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>

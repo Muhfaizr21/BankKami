@@ -84,6 +84,13 @@ func Start() {
 	adminSvc := service.NewAdminService()
 	adminHdl := handler.NewAdminHandler(adminSvc)
 
+	// Panaskan worker inferensi CNN Python (127.0.0.1:5001) di background agar siap tanpa jeda
+	go func() {
+		if service.EnsurePythonAIServerRunning() {
+			log.Println("[SUCCESS] Worker Computer Vision CNN (127.0.0.1:5001) aktif & siap melayani deteksi")
+		}
+	}()
+
 	// Rute Autentikasi
 	mux.HandleFunc("/api/v1/auth/login", authHdl.Login())
 	mux.HandleFunc("/api/v1/auth/register", authHdl.Register())

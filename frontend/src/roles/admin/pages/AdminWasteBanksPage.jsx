@@ -264,17 +264,17 @@ export const AdminWasteBanksPage = ({
 
         <div className="bg-white border border-[#ded8c8] rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-[#f4f1fe] text-[#6d4ce6] border border-[#ded8fc] flex items-center justify-center">
-              <Users size={18} />
+            <div className="w-9 h-9 rounded-xl bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6] flex items-center justify-center">
+              <Users size={18} aria-hidden="true" />
             </div>
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#f4f1fe] text-[#5538c8] border border-[#ded8fc]">
+            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#faf6eb] text-[#8a6116] border border-[#e9d8a6]">
               100%
             </span>
           </div>
           <div>
             <div className="text-xs font-bold text-[#2c2e2a]">Penugasan Petugas</div>
             <div className="text-2xl font-black text-[#2c2e2a] tracking-tight">Terisi Penuh</div>
-            <div className="text-[11px] text-[#5538c8] font-semibold mt-0.5">Pengurus & Koordinator</div>
+            <div className="text-[11px] text-[#8a6116] font-semibold mt-0.5">Pengurus & Koordinator</div>
           </div>
         </div>
       </div>
